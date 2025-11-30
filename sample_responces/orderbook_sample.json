@@ -1,0 +1,59 @@
+{
+  "bestLimits": [
+    {
+      "number": 1,
+      "qTitMeDem": 3,
+      "zOrdMeDem": 1,
+      "pMeDem": 2142,
+      "pMeOf": 2150,
+      "zOrdMeOf": 1,
+      "qTitMeOf": 5,
+      "title": null,
+      "insCode": null
+    },
+    {
+      "number": 2,
+      "qTitMeDem": 1000,
+      "zOrdMeDem": 1,
+      "pMeDem": 2138,
+      "pMeOf": 2160,
+      "zOrdMeOf": 2,
+      "qTitMeOf": 15,
+      "title": null,
+      "insCode": null
+    },
+    {
+      "number": 3,
+      "qTitMeDem": 5,
+      "zOrdMeDem": 1,
+      "pMeDem": 2135,
+      "pMeOf": 2177,
+      "zOrdMeOf": 2,
+      "qTitMeOf": 320,
+      "title": null,
+      "insCode": null
+    },
+    {
+      "number": 4,
+      "qTitMeDem": 2,
+      "zOrdMeDem": 1,
+      "pMeDem": 2133,
+      "pMeOf": 2180,
+      "zOrdMeOf": 1,
+      "qTitMeOf": 3,
+      "title": null,
+      "insCode": null
+    },
+    {
+      "number": 5,
+      "qTitMeDem": 3,
+      "zOrdMeDem": 1,
+      "pMeDem": 2130,
+      "pMeOf": 2190,
+      "zOrdMeOf": 1,
+      "qTitMeOf": 5,
+      "title": null,
+      "insCode": null
+    }
+  ]
+}

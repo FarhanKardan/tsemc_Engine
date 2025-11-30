@@ -1,0 +1,21 @@
+{
+  "allowed_ips": ["*"],
+  "allowed_origins": ["*"],
+  "allowed_stocks": ["اهرم"],
+  "stocks_configs": {
+    "اهرم1028": {
+      "fetch_interval_seconds": 10
+    }
+  },
+  "allowed_stocks_backup": [
+    "اهرم",
+    "شستا",
+    "خودرو",
+    "وبملت",
+    "خساپا",
+    "توان",
+    "فولاد",
+    "ذوب",
+    "وتجارت"
+  ]
+}
