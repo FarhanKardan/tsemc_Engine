@@ -6,7 +6,7 @@ import os
 from custom_logger import get_logger
 from factories.tsetmc_factory import create_client
 from redis_client import get_value, set_value, get_redis_client, get_value_json
-from utils.instrument_utils import get_instrument_name, sort_by_field
+from utils.instrument_utils import get_contract_name, sort_by_field ,get_instrument_name,get_instrument_strikeprice,get_info_for_optionchain_item,get_instrument_expiry
 from models.queue_item import QueueItemModel, QueueItemDataModel
 from models.enums.queue_type import QueueTypeENUM
 from models.enums.orderbook_type import OrderBookENUM
@@ -211,7 +211,7 @@ class TsetmcService:
                 overview_items = result or []
                 for ov_item in overview_items:
                     try:
-                        instrument_name = get_instrument_name(ov_item)
+                        instrument_name = get_contract_name(ov_item)
                     except Exception:
                         continue
 
@@ -273,12 +273,34 @@ class TsetmcService:
                     "overview",
                     json.dumps(sort_by_field(current_overview, SORT_BY, True))
                 )
+                self.update_optionchain(current_overview)
             except Exception as e:
                 logger.exception(f"process_queue: Failed to write overview to redis: {e}")
 
     # -------------------------
     # Public helpers
     # -------------------------
+    def update_optionchain(self, overview: dict):
+        latest_optionchain = {}
+
+        for _, value in overview.items():
+            name = get_instrument_name(value)
+            expiry = get_instrument_expiry(value)
+            strike = str(get_instrument_strikeprice(value))   # stringify keys for JSON
+            info = get_info_for_optionchain_item(value)
+
+            # create nested dicts if not present
+            if name not in latest_optionchain:
+                latest_optionchain[name] = {}
+            if expiry not in latest_optionchain[name]:
+                latest_optionchain[name][expiry] = {}
+            # assign or overwrite the info for this strike
+            latest_optionchain[name][expiry][strike] = info
+
+        set_value("latest_optionchain", json.dumps(latest_optionchain))
+
+        
+
     async def get_overview(self):
         try:
             overview_raw = get_value("overview") or "{}"
@@ -302,25 +324,47 @@ class TsetmcService:
 
         redis_client = get_redis_client()
 
-        last_update_time_diff=[]
+        last_update_time_diffs = []
+        now = time()
 
         for key, value in current_overview.items():
-            fetch_interval_seconds = app_config.get("stocks_configs", {}).get(key, {}).get("fetch_interval_seconds", int(os.getenv("FETCH_INTERVAL_SECONDS",60)))
+            fetch_interval_seconds = app_config.get("stocks_configs", {}) \
+                .get(key, {}) \
+                .get("fetch_interval_seconds", int(os.getenv("FETCH_INTERVAL_SECONDS", 60)))
 
             logger.info(f"Checking orderbook update for {key} with interval {fetch_interval_seconds} seconds")
 
             is_key_exist_in_redis = get_value(key) or None
-
             logger.info(f"Redis key existence for {key}: {is_key_exist_in_redis is not None}")
 
-            # timediff=int(value.get("call_orderbook", {}).get("last_update_timestamp",0))
-            # if timediff!=0:
-            #     last_update_time_diff.append((time()-timediff).total_seconds())
-            
-            # timediff=int(value.get("put_orderbook", {}).get("last_update_timestamp",0))
-            # if timediff!=0:
-            #     last_update_time_diff.append((time()-timediff).total_seconds())
+            # helper to read and normalize a timestamp (returns None if invalid)
+            def _normalize_ts(raw_ts):
+                try:
+                    ts = int(raw_ts)
+                except Exception:
+                    return None
+                if ts <= 0:
+                    return None
+                # If timestamp looks like milliseconds ( > ~10^12 ), convert to seconds
+                if ts > 10**12:
+                    return ts / 1000.0
+                return float(ts)
 
+            # CALL
+            call_ts_raw = value.get("call_orderbook", {}).get("last_update_timestamp", 0)
+            call_ts = _normalize_ts(call_ts_raw)
+            if call_ts is not None:
+                last_update_time_diffs.append(now - call_ts)
+            else:
+                logger.debug(f"Skipping invalid call timestamp for {key}: {call_ts_raw}")
+
+            # PUT
+            put_ts_raw = value.get("put_orderbook", {}).get("last_update_timestamp", 0)
+            put_ts = _normalize_ts(put_ts_raw)
+            if put_ts is not None:
+                last_update_time_diffs.append(now - put_ts)
+            else:
+                logger.debug(f"Skipping invalid put timestamp for {key}: {put_ts_raw}")
 
             if is_key_exist_in_redis:
                 continue
@@ -339,10 +383,17 @@ class TsetmcService:
                 type=QueueTypeENUM.ORDERBOOK,
                 data=QueueItemDataModel(id=value["insCode_P"], orderbook_type=OrderBookENUM.PUT)
             )
-        
+
+        valid_count = len(last_update_time_diffs)
+        average_seconds = (sum(last_update_time_diffs) / valid_count) if valid_count > 0 else 0
+
         set_value("average_orderbook_update_interval_seconds", json.dumps({
-            "average_seconds": sum(last_update_time_diff)/len(last_update_time_diff) if len(last_update_time_diff)>0 else 0,
-            "checked_stocks_count": len(last_update_time_diff)}))
+            "average_seconds": average_seconds,
+            "checked_stocks_count": valid_count
+        }))
+
+    
+    
     # -------------------------
     # Snapshot helpers
     # -------------------------

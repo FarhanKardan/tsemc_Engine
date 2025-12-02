@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Optional
 from configurations import init as init_config,DEBUG
 from custom_logger import get_logger
-from redis_client import init as redis_init , set_value,get_value
+from redis_client import init as redis_init , set_value,get_value,get_value_json
 from services.tsetmc_service import TsetmcService
 from celery_worker import tsetmc_service
 
@@ -48,9 +48,15 @@ with open('configs/app_config.json', 'r',encoding="utf-8") as file:
 async def startup_event():
     await init_config()
 
-@app.get("/overview/get",tags=["overview"],summary="",responses={})
+@app.get("/overview/get_overview",tags=["overview"],summary="",responses={})
 async def get_overview():
     return await tsetmc_service.get_overview()
+
+@app.get("/overview/get_optionchain",tags=["overview"],summary="",responses={})
+async def get_optionchain():
+    return get_value_json("latest_optionchain")
+
+
 
 @app.get("/overview/update",tags=["overview"],summary="",responses={})
 async def update_overview():
