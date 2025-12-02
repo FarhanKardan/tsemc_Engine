@@ -5,22 +5,19 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Type aliases for clarity
-# The input structure is expected to be:
+# Input Data Structure:
 # {
-#   "Expiry T1": {
-#       strike_price (float/str): {
-#           "Put_ob": OrderBookDict,
-#           "Call_ob": OrderBookDict
-#       },
-#       ...
-#   },
-#   ...
+#   Expiry: {
+#       Strike: {
+#           "Call_ob": { "bestLimits": [{ "pMeOf": 100, "qTitMeOf": 50, ... }] },
+#           "Put_ob":  { "bestLimits": [{ "pMeDem": 90, "qTitMeDem": 10, ... }] }
+#       }
+#   }
 # }
 OrderBook = Dict[str, Any]
-StrikeData = Dict[str, OrderBook]  # Keys: "Put_ob", "Call_ob"
-OptionChain = Dict[Any, StrikeData] # Key: Strike Price
-InputData = Dict[str, OptionChain]  # Key: Expiry
+StrikeData = Dict[str, OrderBook]
+OptionChain = Dict[Any, StrikeData]
+InputData = Dict[str, OptionChain]
 
 @dataclass
 class LongBoxOpportunity:
@@ -30,31 +27,23 @@ class LongBoxOpportunity:
     profit: float
     cost: float
     spread_value: float
+    max_contracts: int  # <-- New Field: Max executable volume
     details: str
 
 class LongBoxStrategy:
     """
-    Strategy to find the most profitable Long Box arbitrage opportunity.
-    
-    A Long Box spread consists of:
-    1. Bull Call Spread (Buy Call Low Strike, Sell Call High Strike)
-    2. Bear Put Spread (Buy Put High Strike, Sell Put Low Strike)
-    
-    Payoff at expiration is (High Strike - Low Strike).
-    Profit = (High Strike - Low Strike) - Net Debit Paid.
+    Strategy to find the most profitable Long Box arbitrage opportunity,
+    considering available liquidity (volume) across all 4 legs.
     """
 
-    def find_best_opportunity(self, data: InputData) -> Optional[LongBoxOpportunity]:
+    def find_best_opportunity(self, data: InputData, min_required_volume: int = 1) -> Optional[LongBoxOpportunity]:
         """
-        Analyzes the provided option chain data and returns the single most profitable 
-        Long Box opportunity found across all expiries.
+        Finds the best opportunity where all 4 legs have at least `min_required_volume`.
         """
         best_opp: Optional[LongBoxOpportunity] = None
         max_profit = -float('inf')
 
         for expiry, chain in data.items():
-            # Filter and sort strikes
-            # Ensure keys can be converted to floats
             valid_strikes = []
             strike_map = {}
             
@@ -72,13 +61,12 @@ class LongBoxStrategy:
             if n < 2:
                 continue
 
-            # Iterate through all combinations of Low Strike (K1) and High Strike (K2)
             for i in range(n):
                 for j in range(i + 1, n):
                     k1 = valid_strikes[i]
                     k2 = valid_strikes[j]
                     
-                    opp = self._calculate_box_profit(expiry, k1, k2, strike_map)
+                    opp = self._calculate_box_profit(expiry, k1, k2, strike_map, min_required_volume)
                     
                     if opp and opp.profit > max_profit:
                         max_profit = opp.profit
@@ -86,40 +74,38 @@ class LongBoxStrategy:
 
         return best_opp
 
-    def _calculate_box_profit(self, expiry: str, k1: float, k2: float, chain_map: Dict[float, StrikeData]) -> Optional[LongBoxOpportunity]:
-        """
-        Calculates the cost and profit of a Long Box spread for strikes K1 and K2.
-        K1 < K2 is assumed.
-        """
+    def _calculate_box_profit(self, expiry: str, k1: float, k2: float, chain_map: Dict[float, StrikeData], min_vol: int) -> Optional[LongBoxOpportunity]:
         try:
-            # Retrieve Orderbooks
             data_k1 = chain_map[k1]
             data_k2 = chain_map[k2]
             
-            # Component 1: Bull Call Spread -> Buy C(k1), Sell C(k2)
-            # We need Ask for C(k1) and Bid for C(k2)
-            c_k1_ask = self._get_best_ask(data_k1.get("Call_ob"))
-            c_k2_bid = self._get_best_bid(data_k2.get("Call_ob"))
+            # --- Leg 1: Bull Call Spread (Buy C_k1, Sell C_k2) ---
+            # Buy C_k1 (Need Ask)
+            c_k1_ask, c_k1_vol = self._get_best_ask(data_k1.get("Call_ob"))
+            # Sell C_k2 (Need Bid)
+            c_k2_bid, c_k2_vol = self._get_best_bid(data_k2.get("Call_ob"))
             
-            # Component 2: Bear Put Spread -> Buy P(k2), Sell P(k1)
-            # We need Ask for P(k2) and Bid for P(k1)
-            p_k2_ask = self._get_best_ask(data_k2.get("Put_ob"))
-            p_k1_bid = self._get_best_bid(data_k1.get("Put_ob"))
+            # --- Leg 2: Bear Put Spread (Buy P_k2, Sell P_k1) ---
+            # Buy P_k2 (Need Ask)
+            p_k2_ask, p_k2_vol = self._get_best_ask(data_k2.get("Put_ob"))
+            # Sell P_k1 (Need Bid)
+            p_k1_bid, p_k1_vol = self._get_best_bid(data_k1.get("Put_ob"))
 
-            # Check if all required prices exist
+            # 1. Check Price Existence
             if None in (c_k1_ask, c_k2_bid, p_k2_ask, p_k1_bid):
                 return None
+            
+            # 2. Calculate Max Executable Contracts (Min Volume of all legs)
+            max_contracts = min(c_k1_vol, c_k2_vol, p_k2_vol, p_k1_vol)
+            
+            # 3. Check Volume Constraint
+            if max_contracts < min_vol:
+                return None # Skip if liquidity is too low
 
-            # Calculate Net Debit (Cost to enter)
-            # Cost = (Buy C1 + Buy P2) - (Sell C2 + Sell P1)
-            #      = (Ask C1 + Ask P2) - (Bid C2 + Bid P1)
+            # 4. Calculate Profit
             buy_cost = c_k1_ask + p_k2_ask
             sell_credit = c_k2_bid + p_k1_bid
             net_cost = buy_cost - sell_credit
-
-            # Calculate Profit
-            # Payoff = K2 - K1
-            # Profit = Payoff - Net Cost
             spread_value = k2 - k1
             profit = spread_value - net_cost
 
@@ -130,36 +116,31 @@ class LongBoxStrategy:
                 profit=profit,
                 cost=net_cost,
                 spread_value=spread_value,
+                max_contracts=max_contracts,
                 details=(
-                    f"Box {k1}-{k2}: "
+                    f"Box {k1}-{k2} [Vol:{max_contracts}]: "
                     f"Buy C@{c_k1_ask}, Sell C@{c_k2_bid}, "
                     f"Buy P@{p_k2_ask}, Sell P@{p_k1_bid}"
                 )
             )
 
-        except Exception as e:
-            # Log error if needed, skip this pair
+        except Exception:
             return None
 
-    def _get_best_ask(self, ob: Optional[OrderBook]) -> Optional[float]:
-        """Returns the lowest seller price (Ask/Offer) from the orderbook."""
+    def _get_best_ask(self, ob: Optional[OrderBook]) -> Tuple[Optional[float], int]:
+        """Returns (Price, Volume) for the best seller (Ask)."""
         if not ob or "bestLimits" not in ob or not ob["bestLimits"]:
-            return None
-        
-        # TSETMC structure: "bestLimits" is a list of rows.
-        # Typically row[0] is the best price.
-        # "pMeOf" is the Price Me Offer (Seller Price)
+            return None, 0
         row = ob["bestLimits"][0]
         price = row.get("pMeOf")
-        return float(price) if price and price > 0 else None
+        vol = row.get("qTitMeOf", 0)
+        return (float(price), int(vol)) if price and price > 0 else (None, 0)
 
-    def _get_best_bid(self, ob: Optional[OrderBook]) -> Optional[float]:
-        """Returns the highest buyer price (Bid/Demand) from the orderbook."""
+    def _get_best_bid(self, ob: Optional[OrderBook]) -> Tuple[Optional[float], int]:
+        """Returns (Price, Volume) for the best buyer (Bid)."""
         if not ob or "bestLimits" not in ob or not ob["bestLimits"]:
-            return None
-        
-        # "pMeDem" is the Price Me Demand (Buyer Price)
+            return None, 0
         row = ob["bestLimits"][0]
         price = row.get("pMeDem")
-        return float(price) if price and price > 0 else None
-
+        vol = row.get("qTitMeDem", 0)
+        return (float(price), int(vol)) if price and price > 0 else (None, 0)
