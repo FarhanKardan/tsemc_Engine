@@ -1,4 +1,4 @@
-import requests
+import aiohttp
 import logging
 import json
 import re
@@ -18,28 +18,31 @@ class TelegramSender:
         reserved_chars = r"([_*\[\]()~`>#+\-=|{}.!])"
         return re.sub(reserved_chars, r"\\\1", str(text))
 
-    def send_message(self, text: str) -> bool:
-        """Sends a text message to the configured Telegram API endpoint."""
+    async def send_message(self, text: str) -> bool:
+        """Sends a text message to the configured Telegram API endpoint asynchronously."""
         params = {"text": text}
         try:
             logger.info(f"Sending telegram message: {text[:50]}...")
-            response = requests.get(self.api_url, params=params, timeout=10)
-            
-            # Check for API-specific error even if status is 200
-            try:
-                data = response.json()
-                if isinstance(data, dict) and data.get("message") == "telegram send failed":
-                    logger.error(f"Failed to send telegram message (API Error): {data}")
-                    return False
-            except json.JSONDecodeError:
-                pass # Response might not be JSON, proceed with status code check
+            async with aiohttp.ClientSession() as session:
+                async with session.get(self.api_url, params=params, timeout=10) as response:
+                    
+                    # Read response text
+                    try:
+                        data = await response.json()
+                        if isinstance(data, dict) and data.get("message") == "telegram send failed":
+                            logger.error(f"Failed to send telegram message (API Error): {data}")
+                            return False
+                    except Exception:
+                        pass # Response might not be JSON, proceed with status code check
 
-            if response.status_code == 200:
-                logger.info("Message sent successfully.")
-                return True
-            else:
-                logger.error(f"Failed to send telegram message. Status: {response.status_code}, Body: {response.text}")
-                return False
+                    if response.status == 200:
+                        logger.info("Message sent successfully.")
+                        return True
+                    else:
+                        body = await response.text()
+                        logger.error(f"Failed to send telegram message. Status: {response.status}, Body: {body}")
+                        return False
+
         except Exception as e:
             logger.error(f"Error sending telegram message: {e}")
             return False

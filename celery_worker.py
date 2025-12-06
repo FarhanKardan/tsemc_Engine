@@ -3,7 +3,8 @@ from datetime import datetime, timedelta
 import asyncio
 from core.celery.app import celery_app
 from services.tsetmc_service import TsetmcService
-from services.tasks.arbitrage_scanner import perform_arbitrage_scan
+from services.arbitrage_scanner_service import ArbitrageScannerService
+
 from models.enums.queue_type import QueueTypeENUM
 from core.custom_logger import get_logger
 
@@ -50,8 +51,9 @@ def scan_arbitrage_task():
     """
     Scan for arbitrage opportunities and send to Telegram.
     """
-    # if is_within_schedule(): 
-    asyncio.run(perform_arbitrage_scan())
+    # Create the service instance
+    scanner = ArbitrageScannerService()
+    asyncio.run(scanner.scan())
 
 
 # Beat Schedule Definition
