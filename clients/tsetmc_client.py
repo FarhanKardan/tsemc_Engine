@@ -41,20 +41,22 @@ class TsetmcClient:
     async def get_overview(self) -> dict:
         #https://cdn.tsetmc.com/api/Instrument/GetInstrumentOptionMarketWatch/1
         try:
-            res1, res2 = await asyncio.gather(
+            res1, res2,res3 = await asyncio.gather(
+                self.fetch_data("api/Instrument/GetInstrumentOptionMarketWatch/0"),
                 self.fetch_data("api/Instrument/GetInstrumentOptionMarketWatch/1"),
                 self.fetch_data("api/Instrument/GetInstrumentOptionMarketWatch/2"),
             )
 
-            if res1 and res2:
-                list1 = res1.get("instrumentOptMarketWatch", [])
-                list2 = res2.get("instrumentOptMarketWatch", [])
-                combined = list1 + list2
-                return {"instrumentOptMarketWatch": combined}
-            elif res1:
-                return {"instrumentOptMarketWatch": res1}
+            final_list=[]
+
+            if res1:
+                final_list.append(res1.get("instrumentOptMarketWatch", []))
             elif res2:
-                return {"instrumentOptMarketWatch": res2}
+                final_list.append(res2.get("instrumentOptMarketWatch", []))
+            elif res3:
+                final_list.append(res3.get("instrumentOptMarketWatch", []))
+            
+            return {"instrumentOptMarketWatch": final_list}
 
 
         except HTTPException:
