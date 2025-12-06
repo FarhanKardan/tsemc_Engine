@@ -1,8 +1,8 @@
 import redis
 import os
 import json
-from configurations import DEBUG
-from custom_logger import get_logger,setup_logging
+from core.configurations import DEBUG
+from core.custom_logger import get_logger,setup_logging
 from time import time
 
 setup_logging()

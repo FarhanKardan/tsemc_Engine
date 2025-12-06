@@ -4,15 +4,15 @@ from celery import Celery
 from celery.schedules import crontab
 from celery.utils.log import get_task_logger  
 from celery.signals import after_setup_logger, after_setup_task_logger  
-from custom_logger import setup_logging ,get_logger
+from core.custom_logger import setup_logging ,get_logger
 import asyncio
-from configurations import init as init_config
+from core.configurations import init as init_config
 from models.enums.orderbook_type import OrderBookENUM
 from models.enums.queue_type import QueueTypeENUM
 from models.queue_item import QueueItemDataModel
 from datetime import timedelta
 from services.tsetmc_service import TsetmcService,STOCK_NAME_KEY
-from redis_client import get_value as get_redis_value , get_redis_client , init as redis_init
+from core.redis_client import get_value as get_redis_value , get_redis_client , init as redis_init
 from time import time
 from datetime import datetime
 
@@ -57,7 +57,7 @@ def configure_celery_logging(**kwargs):
         if queue_handler:
             task_logger.addHandler(queue_handler)
         # Use your JSON formatter (it already handles custom fields)
-        from custom_logger import MyJSONFormatter
+        from core.custom_logger import MyJSONFormatter
         json_formatter = MyJSONFormatter(fmt_keys={
             "level": "levelname",
             "message": "message",
@@ -243,8 +243,17 @@ async def perform_arbitrage_scan():
                     best_opp = strategy.find_best_opportunity(strategy_input, min_required_volume=1)
                     
                     if best_opp and best_opp.profit > 0:
+                        # Generate unique ID for deduplication
+                        opp_id = f"{symbol}:{best_opp.expiry}:{best_opp.strike_low}:{best_opp.strike_high}"
+                        redis_key = f"sent_opp:{opp_id}"
+                        
+                        r_client = get_redis_client()
+                        already_sent = False
+                        if r_client:
+                            already_sent = r_client.exists(redis_key)
+
                         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        logger.info(f"💰 FOUND OPP: {symbol} {best_opp.expiry} | Profit: {best_opp.profit:,.0f}")
+                        logger.info(f"💰 FOUND OPP: {symbol} {best_opp.expiry} | Profit: {best_opp.profit:,.0f} | Sent: {already_sent}")
                         
                         opp_dict = {
                             "Timestamp": timestamp,
@@ -260,11 +269,17 @@ async def perform_arbitrage_scan():
                         }
 
                         # Send Telegram
-                        try:
-                            msg = telegram_sender.format_opportunity_message(opp_dict)
-                            telegram_sender.send_message(msg)
-                        except Exception as e:
-                            logger.error(f"Telegram Send Error: {e}")
+                        if not already_sent:
+                            try:
+                                msg = telegram_sender.format_opportunity_message(opp_dict)
+                                telegram_sender.send_message(msg)
+                                if r_client:
+                                    # Cache for 30 minutes (1800 seconds) to avoid duplicates
+                                    r_client.set(redis_key, "1", ex=1800)
+                            except Exception as e:
+                                logger.error(f"Telegram Send Error: {e}")
+                        else:
+                            logger.info(f"Skipping Telegram for {opp_id} (already sent recently)")
 
                         # Write CSV
                         import csv

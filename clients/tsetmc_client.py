@@ -5,7 +5,7 @@ import time
 from typing import Tuple
 import asyncio
 import json
-from custom_logger import get_logger
+from core.custom_logger import get_logger
 
 logger=get_logger()
 

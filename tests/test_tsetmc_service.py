@@ -1,7 +1,7 @@
 import pytest
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
-from tsetmc_service import TsetmcService, STOCK_NAME_KEY
+from services.tsetmc_service import TsetmcService, STOCK_NAME_KEY
 from models.enums.queue_type import QueueTypeENUM
 from models.enums.orderbook_type import OrderBookENUM
 from models.queue_item import QueueItemDataModel
@@ -20,8 +20,8 @@ async def test_add_to_queue_and_process_overview():
     mock_redis = MagicMock()
     mock_redis.get_value.return_value = json.dumps({"allowed_stocks": [STOCK_NAME_KEY]})
 
-    with patch("tsetmc_service.create_client", return_value=mock_client), \
-         patch("tsetmc_service.get_redis_client", return_value=mock_redis):
+    with patch("services.tsetmc_service.create_client", return_value=mock_client), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis):
 
         service = TsetmcService()
         # Add overview item to queue
@@ -47,8 +47,8 @@ async def test_add_to_queue_and_process_orderbook_call():
     mock_redis = MagicMock()
     mock_redis.get_value.return_value = json.dumps({"allowed_stocks": [STOCK_NAME_KEY]})
 
-    with patch("tsetmc_service.create_client", return_value=mock_client), \
-         patch("tsetmc_service.get_redis_client", return_value=mock_redis):
+    with patch("services.tsetmc_service.create_client", return_value=mock_client), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis):
 
         service = TsetmcService()
         data_model = QueueItemDataModel(orderbook_type=OrderBookENUM.CALL)
@@ -75,8 +75,8 @@ async def test_token_bucket_rate_limit():
     mock_redis = MagicMock()
     mock_redis.get_value.return_value = json.dumps({"allowed_stocks": [STOCK_NAME_KEY]})
 
-    with patch("tsetmc_service.create_client", return_value=mock_client), \
-         patch("tsetmc_service.get_redis_client", return_value=mock_redis):
+    with patch("services.tsetmc_service.create_client", return_value=mock_client), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis):
 
         service = TsetmcService()
         # Simulate tokens exhausted

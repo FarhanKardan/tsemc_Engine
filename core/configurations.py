@@ -1,6 +1,6 @@
 import os
 import json
-from custom_logger import setup_logging,get_logger
+from core.custom_logger import setup_logging,get_logger
 
 
 logger=get_logger()
