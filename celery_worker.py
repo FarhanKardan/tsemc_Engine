@@ -20,8 +20,7 @@ def is_within_schedule():
     if now.hour == 13:
         time_ok = (now.minute == 0 and now.second == 0)  # only exactly 13:00:00
     
-    day_ok = weekday != 4  # exclude Friday
-    day_ok = weekday != 3  # exclude Friday
+    day_ok = weekday != 4 and weekday != 3  # exclude Friday and Thursday
     
     return day_ok and time_ok
 
