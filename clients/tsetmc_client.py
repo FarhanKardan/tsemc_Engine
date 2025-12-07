@@ -31,6 +31,8 @@ class TsetmcClient:
                     except Exception:
                         # Fallback: replace invalid bytes to avoid raising
                         text = raw.decode("utf-8", errors="replace")
+                    
+                    #logger.info(f"Response text: {await response.text()}")
                     data = json.loads(text)
                     return data
         except Exception as e:
