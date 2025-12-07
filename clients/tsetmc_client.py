@@ -52,11 +52,11 @@ class TsetmcClient:
             final_list=[]
 
             if res1:
-                final_list.append(res1.get("instrumentOptMarketWatch", []))
+                final_list.extend(res1.get("instrumentOptMarketWatch", []) or [])
             elif res2:
-                final_list.append(res2.get("instrumentOptMarketWatch", []))
+                final_list.extend(res2.get("instrumentOptMarketWatch", []) or [])
             elif res3:
-                final_list.append(res3.get("instrumentOptMarketWatch", []))
+                final_list.extend(res3.get("instrumentOptMarketWatch", []) or [])
             
             return {"instrumentOptMarketWatch": final_list}
 
