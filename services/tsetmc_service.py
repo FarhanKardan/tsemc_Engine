@@ -17,8 +17,8 @@ SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
 
 
 class TsetmcService:
-    MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", 10))
-    RATE_LIMIT_MAX_ITEMS = int(os.getenv("RATE_LIMIT_MAX_ITEMS", 200))
+    MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", 30))
+    RATE_LIMIT_MAX_ITEMS = int(os.getenv("RATE_LIMIT_MAX_ITEMS", 1200))
     RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW", 60))
     TOKEN_REFILL_RATE = RATE_LIMIT_MAX_ITEMS / RATE_LIMIT_WINDOW
 
@@ -43,7 +43,22 @@ class TsetmcService:
     # -------------------------
     # Token bucket
     # -------------------------
+    def _update_rate_limits(self):
+        """
+        Dynamically update rate limits from app_config in Redis if available.
+        """
+        try:
+            app_config = get_value_json("app_config")
+            if app_config:
+                self.RATE_LIMIT_MAX_ITEMS = int(app_config.get("rate_limit_max_items", self.RATE_LIMIT_MAX_ITEMS))
+                self.RATE_LIMIT_WINDOW = int(app_config.get("rate_limit_window", self.RATE_LIMIT_WINDOW))
+                self.MAX_BATCH_SIZE = int(app_config.get("max_batch_size", self.MAX_BATCH_SIZE))
+                self.TOKEN_REFILL_RATE = self.RATE_LIMIT_MAX_ITEMS / self.RATE_LIMIT_WINDOW
+        except Exception:
+            pass # fallback to existing values if config read fails
+
     def _refill_tokens(self) -> None:
+        self._update_rate_limits()
         now = time()
         elapsed = now - self._last_refill
         if elapsed <= 0:

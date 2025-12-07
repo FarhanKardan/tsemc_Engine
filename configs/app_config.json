@@ -4,7 +4,7 @@
   "allowed_stocks": ["اهرم"],
   "stocks_configs": {
     "اهرم1028": {
-      "fetch_interval_seconds": 10
+      "fetch_interval_seconds": 5
     }
   },
   "allowed_stocks_backup": [
