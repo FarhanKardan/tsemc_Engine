@@ -22,6 +22,7 @@ def is_within_schedule():
     
     day_ok = weekday != 4 and weekday != 3  # exclude Friday and Thursday
     
+    #eturn True,True
     return day_ok and time_ok
 
 @celery_app.task(name="tasks.update_overview")
