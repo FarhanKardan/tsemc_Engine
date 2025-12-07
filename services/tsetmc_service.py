@@ -11,103 +11,49 @@ from models.queue_item import QueueItemModel, QueueItemDataModel
 from models.enums.queue_type import QueueTypeENUM
 from models.enums.orderbook_type import OrderBookENUM
 
+from core.rate_limiter import RateLimiter
+
+logger = get_logger()
+STOCK_NAME_KEY = "lval30_UA"
+SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
+
+
+from core.rate_limiter import RateLimiter
+from core.queue_manager import RedisQueueManager
+
 logger = get_logger()
 STOCK_NAME_KEY = "lval30_UA"
 SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
 
 
 class TsetmcService:
-    MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", 30))
-    RATE_LIMIT_MAX_ITEMS = int(os.getenv("RATE_LIMIT_MAX_ITEMS", 1200))
-    RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW", 60))
-    TOKEN_REFILL_RATE = RATE_LIMIT_MAX_ITEMS / RATE_LIMIT_WINDOW
-
-    # Redis queue keys
-    QUEUE_KEY = "tsetmc:queue"
-    PROCESSING_KEY = "tsetmc:processing"
-
     def __init__(self, singleton: bool = False):
         self.client = create_client(singleton=singleton)
         self._process_lock = asyncio.Lock()
-        self._tokens = float(self.RATE_LIMIT_MAX_ITEMS)
-        self._last_refill = float(time())
+        
+        # Initialize Core Components
+        self.rate_limiter = RateLimiter()
+        self.queue_manager = RedisQueueManager()
+
         self._loop = None
         try:
             self._loop = asyncio.get_event_loop()
         except RuntimeError:
             self._loop = None
 
-        # Redis client
+        # Redis client (retaining for other ops, though queue_manager handles queueing)
         self._redis = get_redis_client()
-
-    # -------------------------
-    # Token bucket
-    # -------------------------
-    def _update_rate_limits(self):
-        """
-        Dynamically update rate limits from app_config in Redis if available.
-        """
-        try:
-            app_config = get_value_json("app_config")
-            if app_config:
-                self.RATE_LIMIT_MAX_ITEMS = int(app_config.get("rate_limit_max_items", self.RATE_LIMIT_MAX_ITEMS))
-                self.RATE_LIMIT_WINDOW = int(app_config.get("rate_limit_window", self.RATE_LIMIT_WINDOW))
-                self.MAX_BATCH_SIZE = int(app_config.get("max_batch_size", self.MAX_BATCH_SIZE))
-                self.TOKEN_REFILL_RATE = self.RATE_LIMIT_MAX_ITEMS / self.RATE_LIMIT_WINDOW
-        except Exception:
-            pass # fallback to existing values if config read fails
-
-    def _refill_tokens(self) -> None:
-        self._update_rate_limits()
-        now = time()
-        elapsed = now - self._last_refill
-        if elapsed <= 0:
-            return
-        self._tokens = min(
-            float(self.RATE_LIMIT_MAX_ITEMS),
-            self._tokens + elapsed * float(self.TOKEN_REFILL_RATE)
-        )
-        self._last_refill = now
-
-    # -------------------------
-    # Serialization helpers
-    # -------------------------
-    def _serialize_item(self, item: QueueItemModel) -> str:
-        try:
-            return item.json()
-        except Exception:
-            try:
-                return json.dumps(item.dict())
-            except Exception:
-                return json.dumps({
-                    "instrument": item.instrument,
-                    "type": str(item.type),
-                    "data": getattr(item.data, "dict", lambda: item.data)()
-                })
-
-    def _deserialize_item(self, raw: str) -> QueueItemModel:
-        obj = json.loads(raw)
-        data = obj.get("data")
-        qdata = QueueItemDataModel(**data) if data else None
-        qtype = QueueTypeENUM[obj.get("type")] if isinstance(obj.get("type"), str) and obj.get("type") in QueueTypeENUM.__members__ else obj.get("type")
-        return QueueItemModel(instrument=obj.get("instrument"), type=qtype, data=qdata)
 
     # -------------------------
     # Producers
     # -------------------------
     async def add_to_queue(self, instrument: str, type: QueueTypeENUM, data: QueueItemDataModel = None):
         item = QueueItemModel(instrument=instrument, type=type, data=data)
-        payload = self._serialize_item(item)
-        loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, self._redis.rpush, self.QUEUE_KEY, payload)
+        await self.queue_manager.add_to_queue(item)
 
     def add_to_queue_threadsafe(self, instrument: str, type: QueueTypeENUM, data: QueueItemDataModel = None):
         item = QueueItemModel(instrument=instrument, type=type, data=data)
-        payload = self._serialize_item(item)
-        try:
-            self._redis.rpush(self.QUEUE_KEY, payload)
-        except Exception:
-            logger.exception("add_to_queue_threadsafe: failed to rpush")
+        self.queue_manager.add_to_queue_threadsafe(item)
 
     # -------------------------
     # Core async methods
@@ -134,60 +80,36 @@ class TsetmcService:
     # -------------------------
     async def process_queue(self):
         # check queue length
-        try:
-            qlen = self._redis.llen(self.QUEUE_KEY)
-            if qlen == 0:
-                return
-        except Exception:
-            logger.exception("process_queue: failed to llEN on redis")
+        if self.queue_manager.get_queue_length() == 0:
             return
 
         async with self._process_lock:
-            # refill tokens
-            self._refill_tokens()
-            available_tokens = int(self._tokens)
+            available_tokens = self.rate_limiter.get_available_tokens()
             if available_tokens <= 0:
                 logger.warning("Rate limit: no tokens available now (token-bucket). Returning.")
                 return
 
-            num_to_process = min(self.MAX_BATCH_SIZE, available_tokens, qlen)
+            num_to_process = min(self.rate_limiter.batch_size, available_tokens)
             if num_to_process <= 0:
                 return
 
-            # atomically move items to processing list
-            loop = asyncio.get_event_loop()
-            serialized_items = []
-
-            def pop_batch():
-                batch = []
-                for _ in range(num_to_process):
-                    payload = self._redis.rpoplpush(self.QUEUE_KEY, self.PROCESSING_KEY)
-                    if not payload:
-                        break
-                    batch.append(payload.decode() if isinstance(payload, bytes) else payload)
-                return batch
-
-            serialized_items = await loop.run_in_executor(None, pop_batch)
-
-            if not serialized_items:
+            # Fetch batch from queue manager
+            # Returns list of (QueueItemModel, raw_payload)
+            queue_items = await self.queue_manager.pop_batch(num_to_process)
+            
+            if not queue_items:
                 return
 
-            self._tokens -= len(serialized_items)
-            if self._tokens < 0:
-                self._tokens = 0.0
+            self.rate_limiter.consume(len(queue_items))
 
         # build coroutines
         coros = []
-        for raw in serialized_items:
-            try:
-                item = self._deserialize_item(raw)
-            except Exception:
-                logger.exception("Failed to deserialize queue item, removing from processing list")
-                try:
-                    self._redis.lrem(self.PROCESSING_KEY, 1, raw)
-                except Exception:
-                    pass
-                continue
+        valid_items = []
+        raw_payloads = []
+
+        for item, raw_payload in queue_items:
+            valid_items.append(item)
+            raw_payloads.append(raw_payload)
 
             if item.type == QueueTypeENUM.OVERVIEW:
                 coros.append(self._update_overview())
@@ -216,7 +138,7 @@ class TsetmcService:
 
         changed = False
 
-        for raw_payload, item, result in zip(serialized_items, [self._deserialize_item(r) for r in serialized_items], results):
+        for raw_payload, item, result in zip(raw_payloads, valid_items, results):
             if isinstance(result, Exception):
                 logger.exception(f"Error processing queue item {item}: {result}")
                 continue
@@ -276,10 +198,7 @@ class TsetmcService:
                 changed = True
 
             # acknowledge processed item
-            try:
-                self._redis.lrem(self.PROCESSING_KEY, 1, raw_payload)
-            except Exception:
-                logger.exception("Failed to remove item from processing list (LREM)")
+            self.queue_manager.remove_from_processing(raw_payload)
 
         # write overview if changed
         if changed:
@@ -413,40 +332,7 @@ class TsetmcService:
     # Snapshot helpers
     # -------------------------
     def _get_queue(self) -> list:
-        """
-        Return a list of queue items currently in the pending Redis queue (QUEUE_KEY).
-        """
-        try:
-            # LRANGE 0 -1 gets all items in the list
-            raw_items = self._redis.lrange(self.QUEUE_KEY, 0, -1)
-            items = []
-            for raw in raw_items:
-                if isinstance(raw, bytes):
-                    raw = raw.decode()
-                try:
-                    items.append(self._deserialize_item(raw))
-                except Exception:
-                    logger.exception("Failed to deserialize item in _get_queue")
-            return items
-        except Exception:
-            logger.exception("Failed to get queue snapshot from Redis")
-            return []
+        return self.queue_manager.get_queue_snapshot()
 
     def _get_processing_queue(self) -> list:
-        """
-        Return a list of queue items currently being processed (PROCESSING_KEY).
-        """
-        try:
-            raw_items = self._redis.lrange(self.PROCESSING_KEY, 0, -1)
-            items = []
-            for raw in raw_items:
-                if isinstance(raw, bytes):
-                    raw = raw.decode()
-                try:
-                    items.append(self._deserialize_item(raw))
-                except Exception:
-                    logger.exception("Failed to deserialize item in _get_processing_queue")
-            return items
-        except Exception:
-            logger.exception("Failed to get processing queue snapshot from Redis")
-            return []
+        return self.queue_manager.get_processing_snapshot()
