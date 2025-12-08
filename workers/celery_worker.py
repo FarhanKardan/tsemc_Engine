@@ -52,9 +52,10 @@ def scan_arbitrage_task():
     """
     Scan for arbitrage opportunities and send to Telegram.
     """
-    # Create the service instance
-    scanner = ArbitrageScannerService()
-    asyncio.run(scanner.scan())
+    if is_within_schedule():
+        # Create the service instance
+        scanner = ArbitrageScannerService()
+        asyncio.run(scanner.scan())
 
 
 # Beat Schedule Definition
@@ -76,7 +77,7 @@ celery_app.conf.beat_schedule = {
     },
     "scan_arbitrage": {
         "task": "tasks.scan_arbitrage",
-        "schedule": timedelta(seconds=int(os.getenv("SCAN_ARBITRAGE_TASK_INTERVAL", 60))),
+        "schedule": timedelta(seconds=int(os.getenv("SCAN_ARBITRAGE_TASK_INTERVAL", 20))),
         "args": (),
     },
 }
