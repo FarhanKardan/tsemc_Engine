@@ -1,7 +1,7 @@
 {
   "allowed_ips": ["*"],
   "allowed_origins": ["*"],
-  "allowed_stocks": ["اهرم", "شستا"],
+  "allowed_stocks": ["اهرم"],
   "stocks_configs": {},
   "allowed_stocks_backup": [
     "اهرم",
