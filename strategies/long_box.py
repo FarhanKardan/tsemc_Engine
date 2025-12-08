@@ -25,10 +25,22 @@ class LongBoxOpportunity:
     strike_low: float
     strike_high: float
     profit: float
+    profit_percent: float
     cost: float
     spread_value: float
-    max_contracts: int  # <-- New Field: Max executable volume
-    details: str
+    max_contracts: int
+    
+    # Detailed Leg Info (Price, Volume)
+    buy_call_price: float = 0.0
+    buy_call_vol: int = 0
+    buy_put_price: float = 0.0
+    buy_put_vol: int = 0
+    sell_call_price: float = 0.0
+    sell_call_vol: int = 0
+    sell_put_price: float = 0.0
+    sell_put_vol: int = 0
+    
+    details: str = ""
 
 class LongBoxStrategy:
     """
@@ -108,20 +120,34 @@ class LongBoxStrategy:
             net_cost = buy_cost - sell_credit
             spread_value = k2 - k1
             profit = spread_value - net_cost
+            
+            # Calculate Profit Percent
+            if net_cost > 0:
+                profit_percent = (profit / net_cost) * 100
+            else:
+                profit_percent = 0.0
 
             return LongBoxOpportunity(
                 expiry=expiry,
                 strike_low=k1,
                 strike_high=k2,
                 profit=profit,
+                profit_percent=profit_percent,
                 cost=net_cost,
                 spread_value=spread_value,
                 max_contracts=max_contracts,
-                details=(
-                    f"Box {k1}-{k2} [Vol:{max_contracts}]: "
-                    f"Buy C@{c_k1_ask}, Sell C@{c_k2_bid}, "
-                    f"Buy P@{p_k2_ask}, Sell P@{p_k1_bid}"
-                )
+                
+                # Assign new fields
+                buy_call_price=c_k1_ask,
+                buy_call_vol=c_k1_vol,
+                buy_put_price=p_k2_ask,
+                buy_put_vol=p_k2_vol,
+                sell_call_price=c_k2_bid,
+                sell_call_vol=c_k2_vol,
+                sell_put_price=p_k1_bid,
+                sell_put_vol=p_k1_vol,
+                
+                details="" # No longer used for packing all info
             )
 
         except Exception:

@@ -46,16 +46,25 @@ class ArbitrageScannerService:
             return ["اهرم", "شستا", "خودرو", "فولاد"]
 
     def _ensure_csv_headers(self):
+        # Always overwrite to ensure clean slate with new headers if headers changed, 
+        # or if user requested cleanup.
         if not os.path.exists(self.csv_file):
-            headers = [
-                "Timestamp", "Symbol", "Expiry", 
-                "Strike_Low", "Strike_High", 
-                "Profit", "Cost", "Spread_Value", 
-                "Max_Contracts", "Details"
-            ]
-            with open(self.csv_file, mode='w', newline='', encoding='utf-8-sig') as f:
-                writer = csv.writer(f)
-                writer.writerow(headers)
+            self._create_csv_with_headers()
+
+    def _create_csv_with_headers(self):
+        headers = [
+            "Timestamp", "Symbol", "Expiry", 
+            "Strike_Low", "Strike_High", 
+            "Profit", "Profit_Percent", "Cost", "Spread_Value", 
+            "Max_Contracts", 
+            "Buy_Call_Price", "Buy_Call_Vol",
+            "Buy_Put_Price", "Buy_Put_Vol",
+            "Sell_Call_Price", "Sell_Call_Vol",
+            "Sell_Put_Price", "Sell_Put_Vol"
+        ]
+        with open(self.csv_file, mode='w', newline='', encoding='utf-8-sig') as f:
+            writer = csv.writer(f)
+            writer.writerow(headers)
 
     async def scan(self):
         logger.info("Starting Arbitrage Scan Task")
@@ -121,7 +130,7 @@ class ArbitrageScannerService:
             already_sent = self.redis_client.exists(redis_key)
 
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        logger.info(f"💰 FOUND OPP: {symbol} {opp.expiry} | Profit: {opp.profit:,.0f} | Sent: {already_sent}")
+        logger.info(f"💰 FOUND OPP: {symbol} {opp.expiry} | Profit: {opp.profit:,.0f} ({opp.profit_percent:.2f}%) | Sent: {already_sent}")
         
         opp_dict = {
             "Timestamp": timestamp,
@@ -130,10 +139,19 @@ class ArbitrageScannerService:
             "Strike_Low": opp.strike_low,
             "Strike_High": opp.strike_high,
             "Profit": opp.profit,
+            "Profit_Percent": opp.profit_percent,
             "Cost": opp.cost,
             "Spread_Value": opp.spread_value,
             "Max_Contracts": opp.max_contracts,
-            "Details": opp.details
+            
+            "Buy_Call_Price": opp.buy_call_price,
+            "Buy_Call_Vol": opp.buy_call_vol,
+            "Buy_Put_Price": opp.buy_put_price,
+            "Buy_Put_Vol": opp.buy_put_vol,
+            "Sell_Call_Price": opp.sell_call_price,
+            "Sell_Call_Vol": opp.sell_call_vol,
+            "Sell_Put_Price": opp.sell_put_price,
+            "Sell_Put_Vol": opp.sell_put_vol
         }
 
         # Send Telegram
@@ -153,12 +171,18 @@ class ArbitrageScannerService:
         self._write_to_csv(opp, symbol, timestamp)
 
     def _write_to_csv(self, opp: LongBoxOpportunity, symbol: str, timestamp: str):
+        if not os.path.exists(self.csv_file):
+            self._create_csv_with_headers()
+            
         with open(self.csv_file, mode='a', newline='', encoding='utf-8-sig') as f:
             writer = csv.writer(f)
             writer.writerow([
                 timestamp, symbol, opp.expiry,
                 opp.strike_low, opp.strike_high,
-                opp.profit, opp.cost, opp.spread_value, 
-                opp.max_contracts, opp.details
+                opp.profit, f"{opp.profit_percent:.2f}%", opp.cost, opp.spread_value, 
+                opp.max_contracts,
+                opp.buy_call_price, opp.buy_call_vol,
+                opp.buy_put_price, opp.buy_put_vol,
+                opp.sell_call_price, opp.sell_call_vol,
+                opp.sell_put_price, opp.sell_put_vol
             ])
-

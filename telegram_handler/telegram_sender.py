@@ -56,13 +56,23 @@ class TelegramSender:
 
         symbol = esc(opportunity.get("Symbol", "Unknown"))
         profit = esc(opportunity.get("Profit", "0"))
+        profit_percent = esc(f"{opportunity.get('Profit_Percent', 0):.2f}%")
         cost = esc(opportunity.get("Cost", "0"))
         expiry = esc(opportunity.get("Expiry", "Unknown"))
         strike_low = esc(opportunity.get("Strike_Low", ""))
         strike_high = esc(opportunity.get("Strike_High", ""))
         max_contracts = esc(opportunity.get("Max_Contracts", ""))
-        details = esc(opportunity.get("Details", ""))
         timestamp = esc(opportunity.get("Timestamp", ""))
+        
+        # New detailed fields
+        bc_price = esc(opportunity.get("Buy_Call_Price", 0))
+        bc_vol = esc(opportunity.get("Buy_Call_Vol", 0))
+        bp_price = esc(opportunity.get("Buy_Put_Price", 0))
+        bp_vol = esc(opportunity.get("Buy_Put_Vol", 0))
+        sc_price = esc(opportunity.get("Sell_Call_Price", 0))
+        sc_vol = esc(opportunity.get("Sell_Call_Vol", 0))
+        sp_price = esc(opportunity.get("Sell_Put_Price", 0))
+        sp_vol = esc(opportunity.get("Sell_Put_Vol", 0))
 
         # We keep the bold markers * * around the title, but escape the hyphen in the range.
         message = (
@@ -71,9 +81,16 @@ class TelegramSender:
             f"🔠 Symbol: {symbol}\n"
             f"⏳ Expiry: {expiry}\n"
             f"📉 Strike Range: {strike_low} \\- {strike_high}\n"
-            f"💵 Profit: {profit}\n"
+            f"💵 Profit: {profit} \\({profit_percent}\\)\n"
             f"💸 Cost: {cost}\n"
             f"🔢 Max Contracts: {max_contracts}\n\n"
-            f"📝 Details: {details}"
+            
+            f"🔵 *Buy Legs:*\n"
+            f"Call: {bc_price} \\(Vol: {bc_vol}\\)\n"
+            f"Put: {bp_price} \\(Vol: {bp_vol}\\)\n\n"
+            
+            f"🔴 *Sell Legs:*\n"
+            f"Call: {sc_price} \\(Vol: {sc_vol}\\)\n"
+            f"Put: {sp_price} \\(Vol: {sp_vol}\\)"
         )
         return message
