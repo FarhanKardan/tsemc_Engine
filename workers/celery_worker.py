@@ -15,16 +15,16 @@ tsetmc_service = TsetmcService(singleton=True)
 
 def is_within_schedule():
     # BYPASS: Always return True to run tasks even when market is closed
-    return True
+    #return True
     
     # Original Schedule Logic (Commented Out)
-    # now = datetime.now()
-    # weekday = now.weekday()  # 0=Mon, ..., 4=Fri, 5=Sat, 6=Sun
-    # time_ok = 9 <= now.hour <= 13  # 8 AM to 1 PM inclusive
-    # if now.hour == 13:
-    #     time_ok = (now.minute == 0 and now.second == 0)  # only exactly 13:00:00
-    # day_ok = weekday != 4 and weekday != 3  # exclude Friday and Thursday
-    # return day_ok and time_ok
+    now = datetime.now()
+    weekday = now.weekday()  # 0=Mon, ..., 4=Fri, 5=Sat, 6=Sun
+    time_ok = 9 <= now.hour <= 13  # 8 AM to 1 PM inclusive
+    if now.hour == 13:
+        time_ok = (now.minute == 0 and now.second == 0)  # only exactly 13:00:00
+    day_ok = weekday != 4 and weekday != 3  # exclude Friday and Thursday
+    return day_ok and time_ok
 
 @celery_app.task(name="tasks.update_overview")
 def update_overview_task():

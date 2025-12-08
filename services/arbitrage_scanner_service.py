@@ -33,14 +33,14 @@ class ArbitrageScannerService:
     def _load_symbols_from_config(self) -> List[str]:
         # Try to load from Redis first
         config = get_value_json("app_config")
-        if config and "allowed_stocks_backup" in config:
-            return config["allowed_stocks_backup"]
+        if config and "allowed_stocks" in config:
+            return config["allowed_stocks"]
             
         # Fallback to file system
         try:
             with open("configs/app_config.json", "r", encoding="utf-8") as f:
                 config = json.load(f)
-                return config.get("allowed_stocks_backup", ["اهرم", "شستا", "خودرو", "فولاد"])
+                return config.get("allowed_stocks", ["اهرم", "شستا", "خودرو", "فولاد"])
         except Exception as e:
             logger.error(f"Failed to load symbols from config: {e}")
             return ["اهرم", "شستا", "خودرو", "فولاد"]

@@ -1,22 +1,8 @@
 {
   "allowed_ips": ["*"],
   "allowed_origins": ["*"],
-  "allowed_stocks": [
-    "اهرم",
-    "شستا",
-    "خودرو",
-    "وبملت",
-    "خساپا",
-    "توان",
-    "فولاد",
-    "ذوب",
-    "وتجارت"
-  ],
-  "stocks_configs": {
-    "اهرم1028": {
-      "fetch_interval_seconds": 10
-    }
-  },
+  "allowed_stocks": ["اهرم", "شستا"],
+  "stocks_configs": {},
   "allowed_stocks_backup": [
     "اهرم",
     "شستا",
@@ -27,5 +13,10 @@
     "فولاد",
     "ذوب",
     "وتجارت"
-  ]
+  ],
+  "stocks_configs_backup": {
+    "اهرم1028": {
+      "fetch_interval_seconds": 10
+    }
+  }
 }
