@@ -18,6 +18,39 @@ class TelegramSender:
         reserved_chars = r"([_*\[\]()~`>#+\-=|{}.!])"
         return re.sub(reserved_chars, r"\\\1", str(text))
 
+    def _money_bags_for_profit_percent(self, profit_percent: float) -> str:
+        """
+        Returns 💰 repeated based on profit percent thresholds:
+        - < 3%: none
+        - 3% to <5%: 💰
+        - 5% to <10%: 💰💰
+        - 10% to <15%: 💰💰💰
+        - >= 15%: 💰💰💰💰
+        """
+        if profit_percent < 3:
+            return ""
+        if profit_percent < 5:
+            return "💰"
+        if profit_percent < 10:
+            return "💰💰"
+        if profit_percent < 15:
+            return "💰💰💰"
+        return "💰💰💰💰"
+
+    def _safe_float(self, val: Any, default: float = 0.0) -> float:
+        """Best-effort conversion to float (handles '12.3%' strings too)."""
+        try:
+            return float(val)
+        except Exception:
+            pass
+        try:
+            s = str(val).strip().replace(",", "")
+            if s.endswith("%"):
+                s = s[:-1]
+            return float(s)
+        except Exception:
+            return default
+
     async def send_message(self, text: str) -> bool:
         """Sends a text message to the configured Telegram API endpoint asynchronously."""
         params = {"text": text}
@@ -56,7 +89,8 @@ class TelegramSender:
 
         symbol = esc(opportunity.get("Symbol", "Unknown"))
         profit = esc(opportunity.get("Profit", "0"))
-        profit_percent = esc(f"{opportunity.get('Profit_Percent', 0):.2f}%")
+        profit_percent_value = self._safe_float(opportunity.get("Profit_Percent", 0), default=0.0)
+        profit_percent = esc(f"{profit_percent_value:.2f}%")
         cost = esc(opportunity.get("Cost", "0"))
         expiry = esc(opportunity.get("Expiry", "Unknown"))
         strike_low = esc(opportunity.get("Strike_Low", ""))
@@ -74,9 +108,14 @@ class TelegramSender:
         sp_price = esc(opportunity.get("Sell_Put_Price", 0))
         sp_vol = esc(opportunity.get("Sell_Put_Vol", 0))
 
+        money_bags = self._money_bags_for_profit_percent(profit_percent_value)
+        title = "*New Arbitrage Opportunity*"
+        if money_bags:
+            title = f"{money_bags} {title} {money_bags}"
+
         # We keep the bold markers * * around the title, but escape the hyphen in the range.
         message = (
-            f"💰 *New Arbitrage Opportunity* 💰\n\n"
+            f"{title}\n\n"
             f"📅 Time: {timestamp}\n"
             f"🔠 Symbol: {symbol}\n"
             f"⏳ Expiry: {expiry}\n"
