@@ -10,6 +10,14 @@ A high-performance arbitrage scanner and data aggregator for the Tehran Stock Ex
 - **Data Aggregation**: Fetches and caches Market Overview and Orderbook data.
 - **Scalable Architecture**: Uses Celery for background tasks and Redis for caching and message brokerage.
 
+## Docs
+
+- `docs/ARCHITECTURE.md`: durable architecture + data-flow overview
+- `docs/CONVENTIONS.md`: confirmed conventions/constants (pricing side, contract size, YTM day-count, etc.)
+- `planning/CONTEXT.md`: deeper context snapshot (schemas, integration details)
+- `planning/PLAN.md`: exported planning/tasks for upcoming option strategies (generated from `task_app`)
+- `planning/STATUS.md`: **planning progress summary** (completed vs remaining strategy specs)
+
 ## Project Structure
 
 ```

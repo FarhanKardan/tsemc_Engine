@@ -1,0 +1,197 @@
+{
+  "meta": {
+    "version": "1",
+    "created_at": "2025-12-30",
+    "repo": "tsetmc",
+    "purpose": "Planning store for implementing option strategies + opportunity finder for Tehran market.",
+    "confirmed_conventions": "docs/CONVENTIONS.md"
+  },
+  "context_md": "This plan is tied to the current repo workflow:\n\n- Canonical API option chain: `GET /overview/get_optionchain` (Redis key: `latest_optionchain`).\n- Overview: `GET /overview/get_overview` (Redis key: `overview`).\n- Current implemented strategy: `strategies/long_box.py` used by `services/arbitrage_scanner_service.py`.\n- Telegram formatting/sending: `telegram_handler/telegram_sender.py`.\n\nConfirmed conventions live in `docs/CONVENTIONS.md`.\nDeep architecture + schemas live in `planning/CONTEXT.md`.\n",
+  "opportunity_output_schema_md": "Target output for `find_opportunities` results (per opportunity):\n\n- `underlying_asset`\n- `underlying_price`\n- `max_profit`\n- `max_profit_percent`\n- `max_loss`\n- `max_loss_percent`\n- `ytm`\n- `contract_names: []`\n- `orderbook: []`\n- `strike_prices: []`\n- `remaining_days_to_expiry`\n- `expiry_date`\n- `margin`\n- `RiskReward`\n\nConfirmed decisions:\n- `underlying_price` uses `pClosing_UA` for now (keep as a constant so we can switch later).\n- Execution pricing is top-of-book only: buy at Ask (`pMeOf`), sell at Bid (`pMeDem`) — no mid pricing.\n- Contract size is 1000; orderbook prices are Rials. If we present Tomans, we will format accordingly.\n- Margin is left null/empty until margin formula is provided.\n- For unlimited max-profit strategies (e.g. LONG_CALL), represent `max_profit = inf` (or null + unlimited flag).\n- Filtering must be supported across multiple fields.\n",
+  "option_chain_schema_md": "Canonical option chain (from `/overview/get_optionchain`, Redis `latest_optionchain`):\n\n```json\n{\n  \"اهرم\": {\n    \"20251217\": {\n      \"13000\": {\n        \"strike_price\": 13000,\n        \"puts_contract_name\": \"طهرم9012\",\n        \"calls_contract_name\": \"ضهرم9012\",\n        \"put_orderbook\": {\"bestLimits\": [], \"last_update_timestamp\": 0, \"last_update_datetime\": \"\"},\n        \"call_orderbook\": {\"bestLimits\": [], \"last_update_timestamp\": 0, \"last_update_datetime\": \"\"},\n        \"puts_sell_price\": 1,\n        \"puts_buy_price\": 0,\n        \"calls_sell_price\": 18239,\n        \"calls_buy_price\": 18070\n      }\n    }\n  }\n}\n```\n\nSource of truth:\n- `utils/instrument_utils.py:get_info_for_optionchain_item`\n- `services/tsetmc_service.py:update_optionchain`\n",
+  "overview_schema_md": "Overview is sourced from TSETMC option market watch endpoints and cached in Redis.\n\nShape (simplified):\n\n```json\n{\n  \"instrumentOptMarketWatch\": [\n    {\n      \"lval30_UA\": \"اهرم\",\n      \"endDate\": \"20251217\",\n      \"remainedDay\": 24,\n      \"strikePrice\": 20000,\n      \"insCode_P\": \"...\",\n      \"insCode_C\": \"...\",\n      \"lVal18AFC_P\": \"طهرم9017\",\n      \"lVal18AFC_C\": \"ضهرm9017\",\n      \"pMeDem_P\": 95,\n      \"pMeOf_P\": 106,\n      \"pMeDem_C\": 6401,\n      \"pMeOf_C\": 6546\n    }\n  ]\n}\n```\n\nStored/served by:\n- `clients/tsetmc_client.py:get_overview`\n- `services/tsetmc_service.py:process_queue` (writes Redis `overview`)\n- `main.py:/overview/get_overview`\n",
+  "strategy_types": [
+    "LONG_CALL",
+    "BULL_CALL_SPREAD",
+    "BULL_PUT_SPREAD",
+    "SHORT_PUT",
+    "LONG_PUT",
+    "BEAR_CALL_SPREAD",
+    "BEAR_PUT_SPREAD",
+    "SHORT_CALL",
+    "STRADDLE",
+    "STRANGLE",
+    "INVERSE_IRON_CONDOR",
+    "CONVERSION",
+    "BOX",
+    "SHORT_STRANGLE",
+    "SHORT_STRADDLE"
+  ],
+  "tasks": [
+    {
+      "id": "PLAN-001",
+      "title": "Freeze and document canonical schemas (optionchain, overview, orderbook)",
+      "status": "pending",
+      "tags": ["schemas", "docs"],
+      "details_md": "Acceptance:\n- `planning/CONTEXT.md` is updated if schema changes are discovered.\n- We explicitly document which fields are used for pricing/volume (bid/ask) and timestamps.\n"
+    },
+    {
+      "id": "PLAN-002",
+      "title": "Define opportunity result model + required fields (your 'find opportunities' format)",
+      "status": "pending",
+      "tags": ["output", "models"],
+      "depends_on": ["PLAN-001"],
+      "details_md": "Deliverables:\n- A single dataclass / pydantic model that represents an opportunity.\n- Field-level rules: units, per-contract vs total, rounding, percent definitions.\n- A stable serialization format (JSON for API + CSV for logs + Telegram summary).\n"
+    },
+    {
+      "id": "PLAN-002A",
+      "title": "Lock conventions/constants (European/cash, pricing side, contract size, day-count, underlying field)",
+      "status": "completed",
+      "tags": ["constants", "conventions", "docs"],
+      "details_md": "Confirmed:\n- European, cash settlement\n- contractSize=1000\n- buy at Ask (pMeOf), sell at Bid (pMeDem), no mid\n- min volume configurable (default 1)\n- margin null for now\n- underlying price field: pClosing_UA (constant)\n- YTM + annualized yield, day-count=365 (constants)\n- max_profit can be inf\n"
+    },
+    {
+      "id": "PLAN-003",
+      "title": "Create strategy framework (common leg/pricing helpers + StrategyType enum)",
+      "status": "pending",
+      "tags": ["framework", "strategies"],
+      "depends_on": ["PLAN-001", "PLAN-002"],
+      "details_md": "Goal: every strategy implementation becomes small and consistent.\n\nIncludes:\n- `StrategyType` enum (matching your list).\n- Common helpers: pick bid/ask, validate liquidity, compute net debit/credit, compute payoff, compute risk/reward, compute percent metrics.\n- Adapters: use canonical `latest_optionchain` input.\n"
+    },
+    {
+      "id": "SCAN-001",
+      "title": "Implement unified scanner: iterate `latest_optionchain` and run selected strategies",
+      "status": "pending",
+      "tags": ["scanner", "services"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Goal: stop having per-strategy bespoke chain fetchers when possible.\n\nAcceptance:\n- Scanner can run one or many strategies.\n- Produces standardized opportunities matching PLAN-002 schema.\n- Includes dedupe + persistence + Telegram hooks.\n"
+    },
+    {
+      "id": "STRAT-001",
+      "title": "Implement LONG_CALL opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "LONG_CALL"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/LONG_CALL.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null\n\nConfirmed decisions:\n- Unbounded values represented as `inf`\n- Ranking: lowest premium (net_debit), then closest break-even\n"
+    },
+    {
+      "id": "STRAT-002",
+      "title": "Implement LONG_PUT opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "LONG_PUT"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/LONG_PUT.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null\n"
+    },
+    {
+      "id": "STRAT-003",
+      "title": "Implement SHORT_CALL opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "SHORT_CALL"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/SHORT_CALL.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.\n- Max loss is unbounded (inf).\n"
+    },
+    {
+      "id": "STRAT-004",
+      "title": "Implement SHORT_PUT opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "SHORT_PUT"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/SHORT_PUT.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.\n"
+    },
+    {
+      "id": "STRAT-005",
+      "title": "Implement BULL_CALL_SPREAD opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "BULL_CALL_SPREAD"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/BULL_CALL_SPREAD.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n"
+    },
+    {
+      "id": "STRAT-006",
+      "title": "Implement BEAR_CALL_SPREAD opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "BEAR_CALL_SPREAD"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/BEAR_CALL_SPREAD.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.\n"
+    },
+    {
+      "id": "STRAT-007",
+      "title": "Implement BULL_PUT_SPREAD opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "BULL_PUT_SPREAD"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/BULL_PUT_SPREAD.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.\n"
+    },
+    {
+      "id": "STRAT-008",
+      "title": "Implement BEAR_PUT_SPREAD opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "BEAR_PUT_SPREAD"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/BEAR_PUT_SPREAD.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nDebit strategy yield:\n- ytm = max_profit/net_debit\n- annualized_yield = ytm * (365 / remaining_days_to_expiry)\n"
+    },
+    {
+      "id": "STRAT-009",
+      "title": "Implement STRADDLE opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "STRADDLE"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/STRADDLE.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null\n\nNotes:\n- STRADDLE is confirmed as **long straddle** (short version is `SHORT_STRADDLE`).\n- Yield metrics (ytm/annualized) are skipped unless scenario-based yield is later defined.\n"
+    },
+    {
+      "id": "STRAT-010",
+      "title": "Implement STRANGLE opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "STRANGLE"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/STRANGLE.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Buy at Ask (pMeOf), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null\n\nConfirmed decisions:\n- STRANGLE is **long strangle** (short version is `SHORT_STRANGLE`).\n- Strike constraint enforced: `K_p < S0 < K_c`.\n- Yield metrics (ytm/annualized) are skipped.\n"
+    },
+    {
+      "id": "STRAT-011",
+      "title": "Implement SHORT_STRADDLE opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "SHORT_STRADDLE"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/SHORT_STRADDLE.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.\n- Max loss is unbounded (inf).\n- max_profit_percent is null.\n"
+    },
+    {
+      "id": "STRAT-012",
+      "title": "Implement SHORT_STRANGLE opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "SHORT_STRANGLE"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/SHORT_STRANGLE.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled\n- Sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.\n- Max loss is unbounded (inf).\n- Strike constraint enforced: `K_p < S0 < K_c`.\n- max_profit_percent is null.\n"
+    },
+    {
+      "id": "STRAT-013",
+      "title": "Implement CONVERSION (put-call parity arb) opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "CONVERSION"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/CONVERSION.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled options\n- Options: buy at Ask (pMeOf), sell at Bid (pMeDem), no mid pricing\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null for now\n\nNotes:\n- Underlying execution price source is a placeholder for now (use `pClosing_UA` constant) and will be replaced by an underlying endpoint/orderbook.\n- Reverse conversion likely needs margin/shorting rules.\n"
+    },
+    {
+      "id": "STRAT-014",
+      "title": "Implement BOX (long box / short box) opportunity finder using canonical chain",
+      "status": "pending",
+      "tags": ["strategy", "BOX"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Spec doc: `docs/strategies/BOX.md`\n\nKey conventions:\n- European, cash-settled\n- Use bid/ask only (no mid)\n- contractSize=1000\n- min volume configurable (default 1)\n\nNotes:\n- Long box matches existing `strategies/long_box.py` logic.\n- Short box yield likely skipped until margin/capital rule is defined.\n"
+    },
+    {
+      "id": "STRAT-015",
+      "title": "Implement INVERSE_IRON_CONDOR (a.k.a inverse iron butterfly variant) opportunity finder",
+      "status": "pending",
+      "tags": ["strategy", "INVERSE_IRON_CONDOR"],
+      "depends_on": ["PLAN-003"],
+      "details_md": "Note: your enum line said `INVERSE_IRON_BUTTERFLY = \"INVERSE_IRON_CONDOR\"`.\nWe should lock the naming/definition first (wings, strikes, and whether centered).\n"
+    },
+    {
+      "id": "QA-001",
+      "title": "Add unit tests for each strategy payoff + pricing selection (bid/ask) + liquidity constraints",
+      "status": "pending",
+      "tags": ["tests", "qa"],
+      "depends_on": ["PLAN-003"]
+    }
+  ]
+}
