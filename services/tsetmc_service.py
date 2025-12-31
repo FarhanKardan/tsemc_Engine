@@ -319,7 +319,6 @@ class TsetmcService:
                 if instrument_name not in underlying_overview:
                     underlying_overview[instrument_name] = {}
                 
-                logger.warning(f"FETCH_UNDERLYING: {underlying}")
                 
                 underlying_overview[instrument_name]["data"] = underlying
                 underlying_overview[instrument_name].update({
