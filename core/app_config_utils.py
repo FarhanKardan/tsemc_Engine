@@ -60,3 +60,25 @@ def is_symbol_allowed(symbol: str, *, config_no: Optional[str] = None) -> bool:
     return sym in set(get_allowed_stocks(config_no=config_no))
 
 
+def get_staleness_thresholds_seconds(app_config: Dict[str, Any]) -> List[int]:
+    """
+    Read staleness thresholds from app_config.
+    Location: app_config["metrics"]["staleness_thresholds_seconds"]
+    """
+    metrics = app_config.get("metrics")
+    if not isinstance(metrics, dict):
+        return [10, 30, 60, 300]
+    raw = metrics.get("staleness_thresholds_seconds")
+    if not isinstance(raw, list):
+        return [10, 30, 60, 300]
+    out: List[int] = []
+    for x in raw:
+        try:
+            v = int(x)
+        except Exception:
+            continue
+        if v > 0:
+            out.append(v)
+
+    out = sorted(set(out))
+    return out if out else [10, 30, 60, 300]

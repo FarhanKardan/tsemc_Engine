@@ -13,6 +13,7 @@ A high-performance arbitrage scanner and data aggregator for the Tehran Stock Ex
 ## Docs
 
 - `docs/ARCHITECTURE.md`: durable architecture + data-flow overview
+- `docs/METRICS.md`: cache freshness/staleness metrics (and `/metrics/get_staleness`)
 - `docs/CONVENTIONS.md`: confirmed conventions/constants (pricing side, contract size, YTM day-count, etc.)
 - `docs/OPPORTUNITY_SCHEMA.md`: unified opportunity output schema (fields/types/legs)
 - `docs/STRATEGY_FRAMEWORK_MODELS.md`: planning doc for internal models (Leg/Position → Opportunity)

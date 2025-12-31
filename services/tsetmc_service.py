@@ -15,6 +15,8 @@ from models.enums.orderbook_type import OrderBookENUM
 from core.rate_limiter import RateLimiter
 from core.queue_manager import RedisQueueManager
 from core.app_config_utils import get_allowed_stocks
+from core.app_config_utils import get_staleness_thresholds_seconds
+from services.staleness_metrics import build_staleness_metrics
 
 logger = get_logger()
 STOCK_NAME_KEY = "lval30_UA"
@@ -61,6 +63,32 @@ class TsetmcService:
         except Exception:
             # fall back to global helper (which logs appropriately)
             return set_value(key, value)
+
+    def _refresh_staleness_metrics(self) -> None:
+        """
+        Compute cache staleness metrics (overview/orderbooks/underlying) and store to Redis.
+        Low overhead: single pass over cached dicts; no network calls.
+        """
+        try:
+            app_config = get_value_json("app_config") or {}
+            thresholds = get_staleness_thresholds_seconds(app_config) if isinstance(app_config, dict) else [10, 30, 60, 300]
+
+            overview = get_value_json("overview") or {}
+            underlying_overview = get_value_json("underlying_overview") or {}
+
+            if not isinstance(overview, dict):
+                overview = {}
+            if not isinstance(underlying_overview, dict):
+                underlying_overview = {}
+
+            payload = build_staleness_metrics(
+                overview=overview,
+                underlying_overview=underlying_overview,
+                thresholds_seconds=thresholds,
+            )
+            self._redis_set("metrics:staleness", json.dumps(payload, ensure_ascii=False))
+        except Exception as e:
+            logger.exception(f"_refresh_staleness_metrics: failed: {e}")
 
     # -------------------------
     # Producers
@@ -372,6 +400,7 @@ class TsetmcService:
                     json.dumps(underlying_symbol_to_inscode, ensure_ascii=False),
                 )
                 self.update_optionchain(current_overview)
+                self._refresh_staleness_metrics()
             except Exception as e:
                 logger.exception(f"process_queue: Failed to write overview to redis: {e}")
 
@@ -559,6 +588,8 @@ class TsetmcService:
             "average_seconds": average_seconds,
             "checked_stocks_count": valid_count
         }))
+        # Also store full staleness metrics snapshot
+        self._refresh_staleness_metrics()
     
     async def check_for_underlying_updates(self):
 
@@ -605,6 +636,8 @@ class TsetmcService:
                 "average_seconds": average_seconds,
                 "checked_underlying_count": valid_count
             }))
+            # Also store full staleness metrics snapshot
+            self._refresh_staleness_metrics()
 
 
         

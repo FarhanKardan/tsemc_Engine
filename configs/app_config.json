@@ -8,6 +8,9 @@
     "4": ["خودرو"],
     "5": ["وبملت"]
   },
+  "metrics": {
+    "staleness_thresholds_seconds": [10, 30, 60, 300]
+  },
   "stocks_configs": {},
   "stocks_configs_backup": {
     "اهرم1028": {

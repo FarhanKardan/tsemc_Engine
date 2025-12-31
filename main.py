@@ -122,6 +122,11 @@ async def get_queue():
 @app.get("/report/get_average_orderbooks_interval",tags=["utils"],summary="",responses={})
 async def get_average_orderbooks_interval():
     return {"status":True,"message":"","data":get_value("average_orderbook_update_interval_seconds")}
+
+
+@app.get("/metrics/get_staleness", tags=["metrics"], summary="Get cache staleness metrics (overview/orderbooks/underlying)", responses={})
+async def get_staleness_metrics():
+    return get_value_json("metrics:staleness") or {}
         
 
 @app.post("/scanner/scan", tags=["scanner"], summary="Run one strategy scan for a symbol and return opportunities", responses={})

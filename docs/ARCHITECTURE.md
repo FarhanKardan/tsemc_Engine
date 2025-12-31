@@ -72,6 +72,13 @@ The repo supports an underlying pipeline:
 - **`GET /utils/process_queue`**
   - Processes queued tasks (overview/orderbook) and updates Redis
 
+- **`POST /scanner/scan`**
+  - Runs one strategy scan for a symbol and returns opportunities (per-strategy; no merging)
+- **`GET /scanner/get_available_strategies`**
+  - Lists supported `StrategyType` values registered in the app
+- **`GET /metrics/get_staleness`**
+  - Returns cache freshness metrics from Redis key `metrics:staleness`
+
 ## Redis Keys (Important)
 
 - **`app_config`**: configuration (allowed stocks, per-stock settings, etc.)
@@ -81,6 +88,7 @@ The repo supports an underlying pipeline:
 - **`underlying_symbol_to_inscode`**: raw symbol → `insCode` mapping used to query `underlying_overview`
 - **`average_orderbook_update_interval_seconds`**: monitoring metric
 - **`average_underlying_update_interval_seconds`**: monitoring metric
+- **`metrics:staleness`**: cache freshness metrics (overview/orderbooks/underlying); see `docs/METRICS.md`
 - **`sent_opp:*`**: dedupe keys for Telegram alerts (used by scanner)
 
 ## Scanning & Alerts (Current Long Box Flow)
