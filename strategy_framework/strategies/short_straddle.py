@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
-from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, inf
+from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, inf, safe_rr
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
@@ -133,7 +133,7 @@ class ShortStraddleStrategy(Strategy):
                     annualized_yield=None,
                     max_contracts=max_contracts,
                     margin=None,
-                    RiskReward=None,
+                    RiskReward=safe_rr(net_credit, inf()),
                     break_even_lower=break_even_lower,
                     break_even_upper=break_even_upper,
                     notes="ytm/annualized_yield skipped until margin/capital formula exists",

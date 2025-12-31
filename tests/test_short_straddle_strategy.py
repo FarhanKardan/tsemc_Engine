@@ -68,6 +68,7 @@ def test_short_straddle_computes_net_credit_break_evens_and_inf_loss():
     assert opp.max_loss == "inf"
     assert opp.max_loss_percent == "inf"
     assert opp.max_profit_percent is None
+    assert opp.RiskReward == 0.0
     assert opp.break_even_lower == 92.0
     assert opp.break_even_upper == 108.0
     assert opp.ytm is None
