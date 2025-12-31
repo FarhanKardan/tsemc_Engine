@@ -32,11 +32,13 @@ From `latest_optionchain` (`GET /overview/get_optionchain`) at strike \(K\):
 
 We need an executable underlying price \(S_0\).
 
-For now (planning default):
-- Use `pClosing_UA` as a proxy for `underlying_price` (constant; see `docs/CONVENTIONS.md`)
+Preferred (available now via service cache):
+- Use `underlying_overview` (backed by `ClosingPrice/GetClosingPriceInfo/{insCode}`) via:
+  - `GET /overview/get_underlying_overview_by_symbol?symbol_name=...`
+  - This accepts **raw symbol** (resolved internally) or **insCode** (direct lookup)
 
-Later (preferred):
-- Use a dedicated endpoint / orderbook for the underlying so we have a real bid/ask for \(S_0\)
+Fallback:
+- Use `pClosing_UA` as a proxy when underlying snapshot is not available yet (see `docs/CONVENTIONS.md`)
 
 ## Conversion (Long Underlying + Long Put + Short Call)
 

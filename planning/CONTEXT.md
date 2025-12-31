@@ -123,7 +123,9 @@ These are also captured in `docs/CONVENTIONS.md`:
 - **Pricing**: buy at Ask (`pMeOf`), sell at Bid (`pMeDem`), no mid-pricing
 - **Liquidity**: min volume configurable, default 1; multi-leg max contracts is min leg volume
 - **Margin**: keep empty/null until margin formula is provided
-- **Underlying price (for now)**: `pClosing_UA` (keep as constant; later fetch from a dedicated endpoint)
+- **Underlying price**:
+  - Prefer `underlying_overview` (closingPriceInfo) when available (see `docs/CONVENTIONS.md`)
+  - Fallback: `pClosing_UA`
 - **YTM/annualization**: include YTM + annualized yield, day-count 365 (keep constants)
 - **Unlimited max profit**: represent as `inf`/unbounded
 - **Strategy enums**: use user-provided `StrategyType` values as-is

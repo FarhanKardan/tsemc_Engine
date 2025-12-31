@@ -37,12 +37,34 @@ For deeper schema notes and strategy integration details, also see `planning/CON
 - `GET /utils/process_queue` fetches orderbooks and merges into `overview`
 - Then `TsetmcService.update_optionchain()` builds **`latest_optionchain`** and stores it in Redis
 
+## Data Flow (Underlying Discovery → Underlying Overview)
+
+Some strategies (e.g., `CONVERSION`, strike constraints like \(K_p < S_0 < K_c\)) need a more direct **underlying snapshot**.
+
+The repo supports an underlying pipeline:
+
+1) **Search underlying insCode**
+- `TsetmcClient.search_underlying(symbol)` resolves a raw symbol (e.g., `"اهرم"`) to an `insCode`
+- Queued via `QueueTypeENUM.SEARCH_UNDERLYING`
+
+2) **Fetch underlying closingPriceInfo**
+- `TsetmcClient.fetch_underlying(insCode)` fetches `ClosingPrice/GetClosingPriceInfo/{insCode}`
+- Queued via `QueueTypeENUM.FETCH_UNDERLYING`
+
+3) **Persist**
+- Results are cached in Redis key: **`underlying_overview`** (canonical key is `insCode`)
+- A symbol→insCode mapping is cached in Redis key: **`underlying_symbol_to_inscode`**
+
 ## API Endpoints (Primary)
 
 - **`GET /overview/get_overview`**
   - Returns Redis key: `overview`
 - **`GET /overview/get_optionchain`**
   - Returns Redis key: `latest_optionchain`
+- **`GET /overview/get_underlying_overview`**
+  - Returns Redis key: `underlying_overview`
+- **`GET /overview/get_underlying_overview_by_symbol`**
+  - Returns a single underlying snapshot by raw symbol name (resolved internally to `insCode`)
 - **`GET /overview/update`**
   - Enqueue overview refresh
 - **`GET /orderbook/update`**
@@ -55,7 +77,10 @@ For deeper schema notes and strategy integration details, also see `planning/CON
 - **`app_config`**: configuration (allowed stocks, per-stock settings, etc.)
 - **`overview`**: merged overview + embedded orderbooks + timestamps
 - **`latest_optionchain`**: canonical nested option chain used by the app/API
+- **`underlying_overview`**: underlying snapshots keyed by `insCode` (contains `closingPriceInfo` payload)
+- **`underlying_symbol_to_inscode`**: raw symbol → `insCode` mapping used to query `underlying_overview`
 - **`average_orderbook_update_interval_seconds`**: monitoring metric
+- **`average_underlying_update_interval_seconds`**: monitoring metric
 - **`sent_opp:*`**: dedupe keys for Telegram alerts (used by scanner)
 
 ## Scanning & Alerts (Current Long Box Flow)

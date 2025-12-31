@@ -13,9 +13,13 @@ These are intentionally centralized so we can change them later via constants.
 
 ## Underlying Price Source
 
-- For now, use **`pClosing_UA`** as `underlying_price`
-- Keep the chosen field name as a **constant** so we can switch later
-- Later we will read spot/underlying price from a dedicated endpoint via `TsetmcClient`
+- Prefer **underlying snapshots** from `underlying_overview` (via `TsetmcService`) when available
+  - `GET /overview/get_underlying_overview_by_symbol?symbol_name=...` should work for **raw symbol** and **insCode**
+  - Under the hood this is backed by:
+    - `TsetmcClient.search_underlying(symbol)` → insCode
+    - `TsetmcClient.fetch_underlying(insCode)` → `closingPriceInfo`
+- Fallback to overview’s **`pClosing_UA`** when underlying snapshot is not available yet
+- Keep the chosen underlying-price field as a **constant** so we can switch later (e.g., which field inside `closingPriceInfo` we treat as “current price”)
 
 ## Execution / Pricing Rules (No Theoretical “Mid”)
 
