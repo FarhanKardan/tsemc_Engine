@@ -1,0 +1,70 @@
+from strategy_framework.interface import StrategyConfig, StrategyContext
+from strategy_framework.strategies.long_put import LongPutStrategy
+
+
+def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
+    return {
+        "bestLimits": [
+            {
+                "pMeDem": bid,
+                "qTitMeDem": bid_vol,
+                "pMeOf": ask,
+                "qTitMeOf": ask_vol,
+            }
+        ],
+        "last_update_timestamp": 1,
+        "last_update_datetime": "x",
+    }
+
+
+def test_long_put_skips_when_leg_not_executable():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(min_required_volume=1, day_count=365)
+
+    strikes = {
+        "100": {
+            "puts_contract_name": "P100",
+            "put_orderbook": {"bestLimits": []},  # not executable
+        }
+    }
+
+    opps = LongPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert opps == []
+
+
+def test_long_put_computes_profit_break_even_and_yield():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(min_required_volume=1, day_count=365)
+
+    # K=110, put ask 5 -> net_debit=5
+    # max_profit = 110-5=105
+    # break_even = 105
+    strikes = {
+        "110": {
+            "puts_contract_name": "P110",
+            "put_orderbook": _bestlimits(bid=4, bid_vol=10, ask=5, ask_vol=10),
+        }
+    }
+
+    opps = LongPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+    assert opp.net_debit == 5.0
+    assert opp.max_profit == 105.0
+    assert opp.max_loss == 5.0
+    assert opp.break_even == 105.0
+    assert opp.ytm == 105.0 / 5.0
+    assert opp.annualized_yield == opp.ytm * (365 / 10)
+    assert opp.max_contracts == 10
+
+
