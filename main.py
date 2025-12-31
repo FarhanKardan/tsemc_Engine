@@ -5,13 +5,20 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 import json
 from datetime import datetime
-from typing import Optional
+from typing import Any, List, Optional, Sequence
+
+from pydantic import BaseModel, Field
 from core.configurations import init as init_config,DEBUG
 from core.custom_logger import get_logger
 from core.redis_client import init as redis_init , set_value,get_value,get_value_json
 from services.tsetmc_service import TsetmcService
+from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
+from strategy_framework.interface import StrategyConfig
+from strategy_framework.scanner import FilterRule, SortRule
+from strategy_framework.strategy_type import StrategyType
 
 tsetmc_service = TsetmcService(singleton=True)
+strategy_scanner_service = StrategyScannerService(tsetmc_service)
 
 
 
@@ -108,4 +115,51 @@ async def get_queue():
 async def get_queue():
     return {"status":True,"message":"","data":get_value("average_orderbook_update_interval_seconds")}
         
+
+class ScanFilterModel(BaseModel):
+    field: str = Field(..., description="Opportunity field name to filter on (e.g. max_profit_percent)")
+    op: str = Field(..., description="One of: gte, lte, eq, in")
+    value: Any = Field(..., description="Threshold / value")
+
+
+class ScanSortModel(BaseModel):
+    field: str = Field(..., description="Opportunity field name to sort on")
+    desc: bool = True
+    nulls_last: bool = True
+
+
+class ScanRequestModel(BaseModel):
+    symbol: str
+    strategy_type: StrategyType
+    expiry_date: Optional[str] = None
+
+    # post-processing
+    filters: List[ScanFilterModel] = Field(default_factory=list)
+    sort: Optional[List[ScanSortModel]] = None
+    top_n: Optional[int] = None
+
+    # strategy runtime config
+    min_required_volume: int = 1
+    day_count: int = 365
+
+
+@app.post("/scan", tags=["scanner"], summary="Run one strategy scan for a symbol and return opportunities", responses={})
+async def scan(req: ScanRequestModel):
+    cfg = StrategyConfig(min_required_volume=req.min_required_volume, day_count=req.day_count)
+    filters: Sequence[FilterRule] = [FilterRule(field=f.field, op=f.op, value=f.value) for f in req.filters]
+    sort: Optional[Sequence[SortRule]] = (
+        [SortRule(field=s.field, desc=s.desc, nulls_last=s.nulls_last) for s in req.sort] if req.sort else None
+    )
+
+    return await strategy_scanner_service.scan(
+        StrategyScanRequest(
+            symbol=req.symbol,
+            strategy_type=req.strategy_type,
+            expiry_date=req.expiry_date,
+            filters=filters,
+            sort=sort,
+            top_n=req.top_n,
+            strategy_config=cfg,
+        )
+    )
         
