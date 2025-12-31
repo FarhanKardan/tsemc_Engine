@@ -36,8 +36,30 @@ class RedisQueueManager:
                 raw = raw.decode()
             obj = json.loads(raw)
             data = obj.get("data")
-            qdata = QueueItemDataModel(**data) if data else None
-            qtype = QueueTypeENUM[obj.get("type")] if isinstance(obj.get("type"), str) and obj.get("type") in QueueTypeENUM.__members__ else obj.get("type")
+
+            # Parse queue type robustly:
+            # - Newer payloads may store Enum name (string)
+            # - Older payloads may store Enum value (int)
+            raw_type = obj.get("type")
+            if isinstance(raw_type, str) and raw_type in QueueTypeENUM.__members__:
+                qtype = QueueTypeENUM[raw_type]
+            else:
+                try:
+                    qtype = QueueTypeENUM(int(raw_type))
+                except Exception:
+                    qtype = raw_type
+
+            # Parse data based on queue type:
+            # - ORDERBOOK expects QueueItemDataModel (id, orderbook_type)
+            # - Underlying discovery jobs carry dict payloads (instrument/insCode/etc)
+            qdata = None
+            if data:
+                if qtype == QueueTypeENUM.ORDERBOOK:
+                    qdata = QueueItemDataModel(**data)
+                else:
+                    # Keep raw dict payloads for SEARCH_UNDERLYING/FETCH_UNDERLYING and future types.
+                    qdata = data if isinstance(data, dict) else getattr(data, "dict", lambda: data)()
+
             return QueueItemModel(instrument=obj.get("instrument"), type=qtype, data=qdata)
         except Exception:
             logger.exception(f"Failed to deserialize item: {raw}")

@@ -43,29 +43,29 @@
   },
   "loggers": {
     "root": {
-      "level": "INFO",
+      "level": "WARNING",
       "handlers": ["stderr"]
     },
     "flights_node_release": {
-      "level": "INFO",
+      "level": "WARNING",
       "handlers": ["stderr"]
     },
     "flights_node_development": {
-      "level": "INFO",
+      "level": "WARNING",
       "handlers": ["stderr"]
     },
     "celery": {
-      "level": "INFO",
+      "level": "WARNING",
       "handlers": ["stderr"],
       "propagate": true
     },
     "celery.task": {
-      "level": "INFO",
+      "level": "WARNING",
       "handlers": ["stderr"],
       "propagate": false
     },
     "celery.worker": {
-      "level": "INFO",
+      "level": "WARNING",
       "handlers": ["stderr"],
       "propagate": true
     }

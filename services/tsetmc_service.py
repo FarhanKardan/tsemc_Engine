@@ -234,13 +234,25 @@ class TsetmcService:
                             current_overview[instrument_name]["call_orderbook"] = {}
 
                         if "underlying_code" not in current_overview[instrument_name]:
-                            current_overview[instrument_name]["underlying_code"] = None
+                            current_overview[instrument_name]["underlying_code"] =  current_overview[instrument_name]["uaInsCode"]
 
 
                         current_overview[instrument_name].update({
                             "last_update_timestamp": int(time()),
                             "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
                         })
+
+
+                        if current_overview[instrument_name]["uaInsCode"] not in underlying_overview:
+                            underlying_overview[current_overview[instrument_name]["uaInsCode"]] = {}
+
+                        underlying_overview[current_overview[instrument_name]["uaInsCode"]].update({
+                            "data":{},
+                            "last_update_timestamp": int(time()),
+                            "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                        })
+
+
                     changed = True
 
             # Process orderbook
@@ -287,7 +299,9 @@ class TsetmcService:
                 if underlying_symbol:
                     underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
 
-                underlying_overview[underlying["insCode"]] = {}
+                if underlying["insCode"] not in underlying_overview:
+                    underlying_overview[underlying["insCode"]] = {}
+
                 underlying_overview[underlying["insCode"]].update({
                     "data":{},
                     "last_update_timestamp": int(time()),
@@ -296,6 +310,7 @@ class TsetmcService:
                 changed = True
             
             elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
+                
                 underlying = result
                 if underlying == {}:
                     continue
@@ -303,6 +318,8 @@ class TsetmcService:
                 instrument_name = item.instrument
                 if instrument_name not in underlying_overview:
                     underlying_overview[instrument_name] = {}
+                
+                logger.warning(f"FETCH_UNDERLYING: {underlying}")
                 
                 underlying_overview[instrument_name]["data"] = underlying
                 underlying_overview[instrument_name].update({
@@ -513,17 +530,20 @@ class TsetmcService:
         }))
     
     async def check_for_underlying_updates(self):
+
         app_config = get_value_json("app_config") or None
         if not app_config:
             return {"status": False, "message": "App config not found in redis."}
 
-        underlying_overview = get_value_json("underlying_overview") or None
+        underlying_overview = get_value_json("underlying_overview") or {}
         if not underlying_overview:
             return {"status": False, "message": "Underlying overview data not found in redis."}
         
         redis_client = get_redis_client()
         last_update_time_diffs = []
         now = time()
+
+        
 
         for key, value in underlying_overview.items():
             
@@ -544,7 +564,7 @@ class TsetmcService:
             await self.add_to_queue(
                 instrument=key,
                 type=QueueTypeENUM.FETCH_UNDERLYING,
-                data={"insCode":value["underlying_code"]}
+                data={"insCode":key}
             )
 
             valid_count = len(last_update_time_diffs)

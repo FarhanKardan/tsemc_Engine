@@ -15,7 +15,7 @@ tsetmc_service = TsetmcService(singleton=True)
 
 def is_within_schedule():
     # BYPASS: Always return True to run tasks even when market is closed
-    #return True
+    return True
     
     # Original Schedule Logic (Commented Out)
     now = datetime.now()
@@ -40,9 +40,11 @@ def update_orderbook_task():
     Fetch orderbook for a given instrument and type.
     """
     if is_within_schedule():
-        asyncio.run(tsetmc_service.check_for_orderbook_updates())
-        asyncio.run(tsetmc_service.check_for_underlying_updates())
+        asyncio.run(tsetmc_service.check_for_orderbook_updates())        
         
+        result = asyncio.run(tsetmc_service.check_for_underlying_updates())
+        #logger.warning(f"[check_for_underlying_updates] check_for_orderbook_updates result: {result}")
+
 
 @celery_app.task(name="tasks.process_queue")
 def process_queue_task():
@@ -54,6 +56,8 @@ def scan_arbitrage_task():
     """
     Scan for arbitrage opportunities and send to Telegram.
     """
+    return 
+
     if is_within_schedule():
         # Create the service instance
         scanner = ArbitrageScannerService()

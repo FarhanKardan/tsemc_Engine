@@ -81,10 +81,10 @@ class TsetmcClient:
             return None
     
     async def search_underlying(self, instrument: str) -> dict:
-        # https://cdn.tsetmc.com/api/Instrument/SearchUnderlying?instrument=اهرم
+        
 
         try:
-            res= await self.fetch_data("api/Instrument/SearchUnderlying", {"instrument": instrument})
+            res= await self.fetch_data(f"api/Instrument/GetInstrumentSearch/{instrument}")
             if "instrumentSearch" in res:
                 return res["instrumentSearch"][0] if len(res["instrumentSearch"]) > 0 else {}
             return {}
