@@ -53,14 +53,14 @@ def _mk_leg(
 
 
 @dataclass(frozen=True)
-class BoxStrategy(Strategy):
+class LongBoxStrategy(Strategy):
     """
-    BOX strategy implementation (starting with Long Box).
+    LONG_BOX strategy implementation.
 
     Produces ALL long box candidates for the given expiry slice.
     """
 
-    type: StrategyType = StrategyType.BOX
+    type: StrategyType = StrategyType.LONG_BOX
 
     def find_opportunities(
         self,
@@ -236,5 +236,170 @@ class BoxStrategy(Strategy):
             notes=notes,
         )
         return opp
+
+
+@dataclass(frozen=True)
+class ShortBoxStrategy(Strategy):
+    """
+    SHORT_BOX strategy implementation.
+
+    Produces ALL short box candidates for the given expiry slice.
+    """
+
+    type: StrategyType = StrategyType.SHORT_BOX
+
+    def find_opportunities(
+        self,
+        *,
+        ctx: StrategyContext,
+        strikes: LatestOptionChainExpirySlice,
+        config: StrategyConfig,
+    ) -> List[Opportunity]:
+        # Parse and sort strikes
+        strike_vals: List[Tuple[float, str]] = []
+        for k in strikes.keys():
+            fv = _as_float_strike(k)
+            if fv is None:
+                continue
+            strike_vals.append((fv, k))
+        strike_vals.sort(key=lambda x: x[0])
+
+        out: List[Opportunity] = []
+        n = len(strike_vals)
+        if n < 2:
+            return out
+
+        for i in range(n):
+            k1_val, k1_key = strike_vals[i]
+            info1 = _get_strike_info(strikes, k1_key)
+            if not info1:
+                continue
+
+            for j in range(i + 1, n):
+                k2_val, k2_key = strike_vals[j]
+                info2 = _get_strike_info(strikes, k2_key)
+                if not info2:
+                    continue
+
+                opp = self._short_box_candidate(
+                    ctx=ctx,
+                    k1=k1_val,
+                    info1=info1,
+                    k2=k2_val,
+                    info2=info2,
+                    config=config,
+                )
+                if opp is not None:
+                    out.append(opp)
+
+        return out
+
+    def _short_box_candidate(
+        self,
+        *,
+        ctx: StrategyContext,
+        k1: float,
+        info1: dict,
+        k2: float,
+        info2: dict,
+        config: StrategyConfig,
+    ) -> Optional[Opportunity]:
+        """
+        Short Box legs (K1 < K2), same expiry:
+        - Sell Call K1 @ bid
+        - Buy  Call K2 @ ask
+        - Sell Put  K2 @ bid
+        - Buy  Put  K1 @ ask
+        """
+        call1_name = str(info1.get("calls_contract_name") or "")
+        put1_name = str(info1.get("puts_contract_name") or "")
+        call2_name = str(info2.get("calls_contract_name") or "")
+        put2_name = str(info2.get("puts_contract_name") or "")
+        if not (call1_name and put1_name and call2_name and put2_name):
+            return None
+
+        call1_ob = info1.get("call_orderbook") if isinstance(info1.get("call_orderbook"), dict) else None
+        put1_ob = info1.get("put_orderbook") if isinstance(info1.get("put_orderbook"), dict) else None
+        call2_ob = info2.get("call_orderbook") if isinstance(info2.get("call_orderbook"), dict) else None
+        put2_ob = info2.get("put_orderbook") if isinstance(info2.get("put_orderbook"), dict) else None
+
+        # Legs (skip if any not executable)
+        leg_sc1, sc1_price, sc1_vol, err = _mk_leg(
+            leg_type=InstrumentType.CALL,
+            side=Side.SELL,
+            strike=k1,
+            contract_name=call1_name,
+            best_limits_blob=call1_ob,
+        )
+        if err:
+            return None
+        leg_bp2, bp2_price, bp2_vol, err = _mk_leg(
+            leg_type=InstrumentType.CALL,
+            side=Side.BUY,
+            strike=k2,
+            contract_name=call2_name,
+            best_limits_blob=call2_ob,
+        )
+        if err:
+            return None
+        leg_sp2, sp2_price, sp2_vol, err = _mk_leg(
+            leg_type=InstrumentType.PUT,
+            side=Side.SELL,
+            strike=k2,
+            contract_name=put2_name,
+            best_limits_blob=put2_ob,
+        )
+        if err:
+            return None
+        leg_bp1, bp1_price, bp1_vol, err = _mk_leg(
+            leg_type=InstrumentType.PUT,
+            side=Side.BUY,
+            strike=k1,
+            contract_name=put1_name,
+            best_limits_blob=put1_ob,
+        )
+        if err:
+            return None
+
+        vols = [sc1_vol, bp2_vol, sp2_vol, bp1_vol]
+        max_contracts = min(int(v) for v in vols)  # type: ignore[arg-type]
+        if max_contracts < int(config.min_required_volume):
+            return None
+
+        net_credit = float(sc1_price) + float(sp2_price) - float(bp2_price) - float(bp1_price)
+        width = float(k2 - k1)
+        profit = net_credit - width
+
+        max_profit = max(profit, 0.0)
+        max_loss = max(-profit, 0.0)
+
+        # As per spec: skip ytm/annualized until margin/capital rules exist.
+        notes = "ytm/annualized_yield skipped until margin/capital rules exist"
+
+        contract_names = [call1_name, call2_name, put2_name, put1_name]
+        orderbook = [leg_sc1, leg_bp2, leg_sp2, leg_bp1]
+
+        return Opportunity(
+            strategy_type=self.type,
+            underlying_asset=ctx.underlying_asset,
+            underlying_price=float(ctx.underlying_price),
+            expiry_date=ctx.expiry_date,
+            remaining_days_to_expiry=ctx.remaining_days_to_expiry,
+            strike_prices=[float(k1), float(k2)],
+            contract_names=contract_names,
+            orderbook=orderbook,  # type: ignore[arg-type]
+            net_credit=net_credit,
+            max_profit=max_profit,
+            max_loss=max_loss,
+            ytm=None,
+            annualized_yield=None,
+            max_contracts=max_contracts,
+            RiskReward=safe_rr(max_profit, max_loss),
+            notes=notes,
+        )
+
+
+# Backward compatible alias (older naming in code/history)
+BoxStrategy = LongBoxStrategy
 
 

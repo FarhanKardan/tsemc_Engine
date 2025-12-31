@@ -1,5 +1,5 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.box import BoxStrategy
+from strategy_framework.strategies.box import LongBoxStrategy, ShortBoxStrategy
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -42,7 +42,7 @@ def test_box_strategy_skips_when_leg_not_executable():
         },
     }
 
-    opps = BoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert opps == []
 
 
@@ -78,7 +78,7 @@ def test_box_strategy_computes_long_box_profit():
         },
     }
 
-    opps = BoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 8.0
@@ -86,4 +86,46 @@ def test_box_strategy_computes_long_box_profit():
     assert opp.max_loss == 0.0
     assert opp.max_contracts == 10
     assert opp.max_profit_percent == 25.0
+
+
+def test_box_strategy_computes_short_box_profit_and_skips_yield():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(min_required_volume=1, day_count=365)
+
+    # K1=100, K2=110, width=10
+    # Short box:
+    # sell call K1 @ bid 5
+    # buy  call K2 @ ask 1
+    # sell put  K2 @ bid 5
+    # buy  put  K1 @ ask 1
+    # net_credit = (5+5)-(1+1)=8
+    # profit = 8-10=-2
+    strikes = {
+        "100": {
+            "calls_contract_name": "C100",
+            "puts_contract_name": "P100",
+            "call_orderbook": _bestlimits(bid=5, bid_vol=10, ask=6, ask_vol=10),
+            "put_orderbook": _bestlimits(bid=5, bid_vol=10, ask=1, ask_vol=10),
+        },
+        "110": {
+            "calls_contract_name": "C110",
+            "puts_contract_name": "P110",
+            "call_orderbook": _bestlimits(bid=1, bid_vol=10, ask=1, ask_vol=10),
+            "put_orderbook": _bestlimits(bid=5, bid_vol=10, ask=6, ask_vol=10),
+        },
+    }
+
+    opps = ShortBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+    assert opp.net_credit == 8.0
+    assert opp.max_profit == 0.0
+    assert opp.max_loss == 2.0
+    assert opp.ytm is None
+    assert opp.annualized_yield is None
 

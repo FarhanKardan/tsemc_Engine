@@ -17,6 +17,10 @@ class StrategyType(str, Enum):
     STRANGLE = "STRANGLE"
     INVERSE_IRON_CONDOR = "INVERSE_IRON_CONDOR"
     CONVERSION = "CONVERSION"
+    # Split BOX into two separate strategies (confirmed by user)
+    LONG_BOX = "LONG_BOX"
+    SHORT_BOX = "SHORT_BOX"
+    # Keep BOX for backward compatibility with older planning/docs.
     BOX = "BOX"
     SHORT_STRANGLE = "SHORT_STRANGLE"
     SHORT_STRADDLE = "SHORT_STRADDLE"
