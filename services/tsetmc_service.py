@@ -74,6 +74,20 @@ class TsetmcService:
         except Exception as e:
             logger.exception(f"_get_orderbook: failed to fetch orderbook for {stock_id}: {e}")
             return None
+    
+    async def _search_underlying(self, instrument: str) -> dict:
+        try:
+            return await self.client.search_underlying(instrument)
+        except Exception as e:
+            logger.exception(f"_search_underlying: failed to search underlying for {instrument}: {e}")
+            return None
+    
+    async def _fetch_underlying(self, insCode: str) -> dict:
+        try:
+            return await self.client.fetch_underlying(insCode)
+        except Exception as e:
+            logger.exception(f"_fetch_underlying: failed to fetch underlying for {insCode}: {e}")
+            return None
 
     # -------------------------
     # Consumer
@@ -115,6 +129,10 @@ class TsetmcService:
                 coros.append(self._update_overview())
             elif item.type == QueueTypeENUM.ORDERBOOK:
                 coros.append(self._get_orderbook(item.data.id))
+            elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
+                coros.append(self._search_underlying(item.data.instrument))
+            elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
+                coros.append(self._fetch_underlying(item.data.insCode))
             else:
                 async def _noop(): return None
                 coros.append(_noop())
@@ -130,6 +148,16 @@ class TsetmcService:
                 current_overview = current_overview_raw if isinstance(current_overview_raw, dict) else {}
         except Exception:
             current_overview = {}
+        
+        # load underlying  overview
+        try:
+            underlying_overview_raw = get_value("underlying_overview") or "{}"
+            try:
+                underlying_overview = json.loads(underlying_overview_raw)
+            except Exception:
+                underlying_overview = underlying_overview_raw if isinstance(underlying_overview_raw, dict) else {}
+        except Exception:
+            underlying_overview = {}
 
         try:
             allowed_stocks = json.loads(get_value("app_config") or "{}").get("allowed_stocks", [])
@@ -164,6 +192,10 @@ class TsetmcService:
                         if "call_orderbook" not in current_overview[instrument_name]:
                             current_overview[instrument_name]["call_orderbook"] = {}
 
+                        if "underlying_code" not in current_overview[instrument_name]:
+                            current_overview[instrument_name]["underlying_code"] = None
+
+
                         current_overview[instrument_name].update({
                             "last_update_timestamp": int(time()),
                             "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
@@ -192,10 +224,50 @@ class TsetmcService:
                     "last_update_timestamp": int(time()),
                     "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
                 })
+                changed = True
+            
+            elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
+                underlying = result
+                if underlying == {}:
+                    continue
 
+                instrument_name = item.instrument
+                if instrument_name not in current_overview:
+                    current_overview[instrument_name] = {}
                 
+                current_overview[instrument_name]["underlying_code"] = underlying["insCode"]
+                underlying_overview[underlying["insCode"]] = {}
+                underlying_overview[underlying["insCode"]].update({
+                    "data":{},
+                    "last_update_timestamp": int(time()),
+                    "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                })
+                changed = True
+            
+            elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
+                underlying = result
+                if underlying == {}:
+                    continue
+
+                instrument_name = item.instrument
+                if instrument_name not in underlying_overview:
+                    underlying_overview[instrument_name] = {}
+                
+                underlying_overview[instrument_name]["data"] = underlying
+                underlying_overview[instrument_name].update({
+                    "last_update_timestamp": int(time()),
+                    "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                })
 
                 changed = True
+
+
+
+
+
+
+
+            
 
             # acknowledge processed item
             self.queue_manager.remove_from_processing(raw_payload)
@@ -246,6 +318,44 @@ class TsetmcService:
         except Exception as e:
             logger.exception(f"get_overview: failed to get overview from redis: {e}")
             return {}
+    
+    async def get_overview(self,symbol_name: str):
+        overview = get_value_json("overview") 
+        if not overview:
+            return {}
+        return overview.get(symbol_name, {})
+    
+    async def get_underlying_overview(self):
+        underlying_overview = get_value_json("underlying_overview") 
+        if not underlying_overview:
+            return {}
+        return underlying_overview
+    
+    async def get_underlying_overview(self,symbol_name: str):
+        underlying_overview = get_value_json("underlying_overview") 
+        if not underlying_overview:
+            return {}
+        return underlying_overview.get(symbol_name, {})    
+    
+
+    async def get_optionchain(self):
+        try:
+            optionchain_raw = get_value("latest_optionchain") or "{}"
+            try:
+                optionchain = json.loads(optionchain_raw)
+            except Exception:
+                optionchain = optionchain_raw if isinstance(optionchain_raw, dict) else {}
+            return optionchain
+        except Exception as e:
+            logger.exception(f"get_optionchain: failed to get optionchain from redis: {e}")
+            return {}
+    
+    async def get_optionchain(self,symbol_name: str):
+        optionchain = get_value_json("latest_optionchain") 
+        if not optionchain:
+            return {}
+        return optionchain.get(symbol_name, {})        
+    
 
     async def check_for_orderbook_updates(self):
         app_config = get_value_json("app_config") or None
@@ -318,6 +428,14 @@ class TsetmcService:
                 data=QueueItemDataModel(id=value["insCode_P"], orderbook_type=OrderBookENUM.PUT)
             )
 
+            if  value["underlying_code"] is None:
+                await self.add_to_queue(
+                    instrument=key,
+                    type=QueueTypeENUM.SEARCH_UNDERLYING,
+                    data={"instrument":get_instrument_name(value)}
+                )
+
+
         valid_count = len(last_update_time_diffs)
         average_seconds = (sum(last_update_time_diffs) / valid_count) if valid_count > 0 else 0
 
@@ -325,6 +443,52 @@ class TsetmcService:
             "average_seconds": average_seconds,
             "checked_stocks_count": valid_count
         }))
+    
+    async def check_for_underlying_updates(self):
+        app_config = get_value_json("app_config") or None
+        if not app_config:
+            return {"status": False, "message": "App config not found in redis."}
+
+        underlying_overview = get_value_json("underlying_overview") or None
+        if not underlying_overview:
+            return {"status": False, "message": "Underlying overview data not found in redis."}
+        
+        redis_client = get_redis_client()
+        last_update_time_diffs = []
+        now = time()
+
+        for key, value in underlying_overview.items():
+            
+            underlying_key=f'underlying_{key}'
+
+
+            fetch_interval_seconds = app_config.get("app_configs", {}) \
+                .get(underlying_key, {}) \
+                .get("fetch_interval_seconds", int(os.getenv("FETCH_INTERVAL_SECONDS", 60)))
+
+            logger.info(f"Checking underlying update for {underlying_key} with interval {fetch_interval_seconds} seconds")
+            
+            is_key_exist_in_redis = get_value(underlying_key) or None
+            if is_key_exist_in_redis:
+                continue
+            redis_client.setex(underlying_key, fetch_interval_seconds, time())
+
+            await self.add_to_queue(
+                instrument=key,
+                type=QueueTypeENUM.FETCH_UNDERLYING,
+                data={"insCode":key}
+            )
+
+            valid_count = len(last_update_time_diffs)
+            average_seconds = (sum(last_update_time_diffs) / valid_count) if valid_count > 0 else 0
+
+            set_value("average_underlying_update_interval_seconds", json.dumps({
+                "average_seconds": average_seconds,
+                "checked_underlying_count": valid_count
+            }))
+
+
+        
 
     
     

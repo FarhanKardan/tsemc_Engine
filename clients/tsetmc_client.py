@@ -79,7 +79,36 @@ class TsetmcClient:
             logger.error(f"Error in get_orderbook: {e}")
             #raise HTTPException(status_code=500, detail="Internal Server Error")
             return None
-        
+    
+    async def search_underlying(self, instrument: str) -> dict:
+        # https://cdn.tsetmc.com/api/Instrument/SearchUnderlying?instrument=اهرم
+
+        try:
+            res= await self.fetch_data("api/Instrument/SearchUnderlying", {"instrument": instrument})
+            if "instrumentSearch" in res:
+                return res["instrumentSearch"][0] if len(res["instrumentSearch"]) > 0 else {}
+            return {}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error in search_underlying: {e}")
+            #raise HTTPException(status_code=500, detail="Internal Server Error")
+            return {}
+    
+    async def fetch_underlying(self, insCode: str) -> dict:
+        # https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/17914401175772326
+
+        try:
+            res= await self.fetch_data(f"api/ClosingPrice/GetClosingPriceInfo/{insCode}")
+            if "closingPriceInfo" in res:
+                return res["closingPriceInfo"]
+            return {}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error in search_underlying: {e}")
+            #raise HTTPException(status_code=500, detail="Internal Server Error")
+            return {}
 
     # async def get_stock_info(self, stock_id: str) -> dict:
     #     cache_key = f"stock_info:{stock_id}"
