@@ -5,6 +5,7 @@ import json
 import os
 from typing import Optional
 from core.custom_logger import get_logger
+from core.decorators import require_allowed_symbol_name
 from factories.tsetmc_factory import create_client
 from core.redis_client import get_value, set_value, get_redis_client, get_value_json
 from utils.instrument_utils import get_contract_name, sort_by_field ,get_instrument_name,get_instrument_strikeprice,get_info_for_optionchain_item,get_instrument_expiry
@@ -233,8 +234,10 @@ class TsetmcService:
                         if "call_orderbook" not in current_overview[instrument_name]:
                             current_overview[instrument_name]["call_orderbook"] = {}
 
+                        # Some overview rows may not include uaInsCode (tests / partial payloads).
+                        # Keep this optional and prefer explicit underlying jobs for durability.
                         if "underlying_code" not in current_overview[instrument_name]:
-                            current_overview[instrument_name]["underlying_code"] =  current_overview[instrument_name]["uaInsCode"]
+                            current_overview[instrument_name]["underlying_code"] = current_overview[instrument_name].get("uaInsCode")
 
 
                         current_overview[instrument_name].update({
@@ -251,10 +254,16 @@ class TsetmcService:
                         # if underlying_symbol:
                         #     underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
 
-                        underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = current_overview[instrument_name]["uaInsCode"]
+                        # underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = current_overview[instrument_name]["uaInsCode"]
 
-                        if current_overview[instrument_name]["uaInsCode"] not in underlying_overview:
-                            underlying_overview[current_overview[instrument_name]["uaInsCode"]] = {}
+                        # if current_overview[instrument_name]["uaInsCode"] not in underlying_overview:
+                        #     underlying_overview[current_overview[instrument_name]["uaInsCode"]] = {}
+
+                        ua_inscode = current_overview[instrument_name].get("uaInsCode")
+                        if ua_inscode:
+                            underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = ua_inscode
+                            if ua_inscode not in underlying_overview:
+                                underlying_overview[ua_inscode] = {}
 
                         underlying_overview[current_overview[instrument_name]["uaInsCode"]].update({
                             "last_update_timestamp": int(time()),
@@ -402,6 +411,7 @@ class TsetmcService:
             logger.exception(f"get_overview: failed to get overview from redis: {e}")
             return {}
     
+    @require_allowed_symbol_name()
     async def get_overview_by_symbol(self,symbol_name: str):
         overview = get_value_json("overview") 
         if not overview:
@@ -414,6 +424,7 @@ class TsetmcService:
             return {}
         return underlying_overview
     
+    @require_allowed_symbol_name(allow_inscode=True)
     async def get_underlying_overview_by_symbol(self,symbol_name: str):
         """
         Lookup underlying data by either:
@@ -448,11 +459,21 @@ class TsetmcService:
             logger.exception(f"get_optionchain: failed to get optionchain from redis: {e}")
             return {}
     
+    @require_allowed_symbol_name()
     async def get_optionchain_by_symbol(self,symbol_name: str):
         optionchain = get_value_json("latest_optionchain") 
         if not optionchain:
             return {}
-        return optionchain.get(symbol_name, {})        
+        return optionchain.get(symbol_name, {}) 
+
+    async def get_symbols(self,use_app_config: bool = False):
+        if use_app_config:
+            app_config = get_value_json("app_config") or None
+            if not app_config:
+                return []
+            return app_config.get("allowed_stocks", [])
+        else:
+            return get_value_json("underlying_symbol_to_inscode") 
     
 
     async def check_for_orderbook_updates(self):

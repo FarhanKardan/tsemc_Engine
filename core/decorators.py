@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import inspect
+from functools import wraps
+from typing import Any, Callable, Optional, TypeVar, cast
+
+from fastapi import HTTPException
+
+from core.redis_client import get_value_json
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+def _is_inscode(s: str) -> bool:
+    # TSETMC insCode is numeric-as-string.
+    return s.isdigit() and len(s) >= 10
+
+
+def _validate_symbol_name_or_raise(symbol_name: str, *, allow_inscode: bool) -> None:
+    sym = (symbol_name or "").strip()
+    if not sym:
+        raise HTTPException(status_code=400, detail="symbol_name is required")
+
+    app_config = get_value_json("app_config") or None
+    if not app_config:
+        # Refuse queries if config is missing (safe default).
+        raise HTTPException(status_code=503, detail="app_config not available")
+
+    allowed = app_config.get("allowed_stocks", []) or []
+    allowed_set = set(str(x) for x in allowed if x is not None)
+
+    # Raw symbol allowed.
+    if sym in allowed_set:
+        return
+
+    # Optional: allow insCode only if it belongs to an allowed symbol.
+    if allow_inscode and _is_inscode(sym):
+        mapping = get_value_json("underlying_symbol_to_inscode") or {}
+        if isinstance(mapping, dict):
+            for k, v in mapping.items():
+                if str(k) in allowed_set and str(v) == sym:
+                    return
+
+    raise HTTPException(status_code=403, detail=f"symbol not allowed: {sym}")
+
+
+def require_allowed_symbol_name(*, allow_inscode: bool = False) -> Callable[[F], F]:
+    """
+    Decorator: validate any function with a `symbol_name` parameter against app_config.allowed_stocks.
+    - If `allow_inscode=True`, accept numeric insCode only when it maps to an allowed symbol via
+      `underlying_symbol_to_inscode` (symbol -> insCode) in Redis.
+    """
+
+    def deco(fn: F) -> F:
+        sig = inspect.signature(fn)
+
+        if inspect.iscoroutinefunction(fn):
+
+            @wraps(fn)
+            async def aw(*args: Any, **kwargs: Any):
+                bound = sig.bind_partial(*args, **kwargs)
+                sym = bound.arguments.get("symbol_name")
+                _validate_symbol_name_or_raise(str(sym) if sym is not None else "", allow_inscode=allow_inscode)
+                return await cast(Any, fn)(*args, **kwargs)
+
+            return cast(F, aw)
+
+        @wraps(fn)
+        def sw(*args: Any, **kwargs: Any):
+            bound = sig.bind_partial(*args, **kwargs)
+            sym = bound.arguments.get("symbol_name")
+            _validate_symbol_name_or_raise(str(sym) if sym is not None else "", allow_inscode=allow_inscode)
+            return fn(*args, **kwargs)
+
+        return cast(F, sw)
+
+    return deco
+
+

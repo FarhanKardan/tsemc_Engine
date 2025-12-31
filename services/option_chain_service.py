@@ -4,6 +4,7 @@ import logging
 from typing import Dict, List, Any, Optional
 from clients.tsetmc_client import TsetmcClient
 from utils.data_aggregator import DataAggregator
+from core.decorators import require_allowed_symbol_name
 
 logger = logging.getLogger(__name__)
 
@@ -12,6 +13,7 @@ class OptionChainFetcher:
         self.client = client or TsetmcClient()
         self.aggregator = DataAggregator()
 
+    @require_allowed_symbol_name()
     async def get_option_chain(self, symbol_name: str, expiry_date: str) -> Dict[str, Any]:
         """
         Builds a complete option chain for a given symbol and expiry.
