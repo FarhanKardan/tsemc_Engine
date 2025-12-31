@@ -41,6 +41,8 @@ def update_orderbook_task():
     """
     if is_within_schedule():
         asyncio.run(tsetmc_service.check_for_orderbook_updates())
+        asyncio.run(tsetmc_service.check_for_underlying_updates())
+        
 
 @celery_app.task(name="tasks.process_queue")
 def process_queue_task():
