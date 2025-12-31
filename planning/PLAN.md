@@ -107,7 +107,7 @@ This is the unified definition for `find_opportunities` results (fields/types/le
 ## Tasks
 
 ### PLAN-001 — Freeze and document canonical schemas (optionchain, overview, orderbook)
-- **status**: `pending`
+- **status**: `completed`
 - **tags**: `schemas`, `docs`
 
 Acceptance:
@@ -115,7 +115,7 @@ Acceptance:
 - We explicitly document which fields are used for pricing/volume (bid/ask) and timestamps.
 
 ### PLAN-002 — Define opportunity result model + required fields (your 'find opportunities' format)
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-001`
 - **tags**: `output`, `models`
 
@@ -139,7 +139,7 @@ Confirmed:
 - max_profit can be inf
 
 ### PLAN-003 — Create strategy framework (common leg/pricing helpers + StrategyType enum)
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-001`, `PLAN-002`
 - **tags**: `framework`, `strategies`
 
@@ -151,7 +151,7 @@ Includes:
 - Adapters: use canonical `latest_optionchain` input.
 
 ### SCAN-001 — Implement unified scanner: iterate `latest_optionchain` and run selected strategies
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `scanner`, `services`
 
@@ -163,7 +163,7 @@ Acceptance:
 - Includes dedupe + persistence + Telegram hooks.
 
 ### STRAT-001 — Implement LONG_CALL opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `LONG_CALL`
 
@@ -183,7 +183,7 @@ Confirmed decisions:
 - Ranking: lowest premium (net_debit), then closest break-even
 
 ### STRAT-002 — Implement LONG_PUT opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `LONG_PUT`
 
@@ -199,7 +199,7 @@ Key conventions:
 - margin null
 
 ### STRAT-003 — Implement SHORT_CALL opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `SHORT_CALL`
 
@@ -219,7 +219,7 @@ Notes:
 - Max loss is unbounded (inf).
 
 ### STRAT-004 — Implement SHORT_PUT opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `SHORT_PUT`
 
@@ -238,7 +238,7 @@ Notes:
 - Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.
 
 ### STRAT-005 — Implement BULL_CALL_SPREAD opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `BULL_CALL_SPREAD`
 
@@ -251,7 +251,7 @@ Key conventions:
 - min volume configurable (default 1)
 
 ### STRAT-006 — Implement BEAR_CALL_SPREAD opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `BEAR_CALL_SPREAD`
 
@@ -270,7 +270,7 @@ Notes:
 - Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.
 
 ### STRAT-007 — Implement BULL_PUT_SPREAD opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `BULL_PUT_SPREAD`
 
@@ -287,7 +287,7 @@ Notes:
 - Yield metrics (ytm/annualized) are skipped until margin/capital formula is provided.
 
 ### STRAT-008 — Implement BEAR_PUT_SPREAD opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `BEAR_PUT_SPREAD`
 
@@ -307,7 +307,7 @@ Debit strategy yield:
 - annualized_yield = ytm * (365 / remaining_days_to_expiry)
 
 ### STRAT-009 — Implement STRADDLE opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `STRADDLE`
 
@@ -327,7 +327,7 @@ Notes:
 - Yield metrics (ytm/annualized) are skipped unless scenario-based yield is later defined.
 
 ### STRAT-010 — Implement STRANGLE opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `STRANGLE`
 
@@ -348,7 +348,7 @@ Confirmed decisions:
 - Yield metrics (ytm/annualized) are skipped.
 
 ### STRAT-011 — Implement SHORT_STRADDLE opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `SHORT_STRADDLE`
 
@@ -369,7 +369,7 @@ Notes:
 - max_profit_percent is null.
 
 ### STRAT-012 — Implement SHORT_STRANGLE opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `SHORT_STRANGLE`
 
@@ -391,7 +391,7 @@ Notes:
 - max_profit_percent is null.
 
 ### STRAT-013 — Implement CONVERSION (put-call parity arb) opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `CONVERSION`
 
@@ -411,7 +411,7 @@ Notes:
 - Reverse conversion likely needs margin/shorting rules.
 
 ### STRAT-014 — Implement BOX (long box / short box) opportunity finder using canonical chain
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `BOX`
 
@@ -428,7 +428,7 @@ Notes:
 - Short box yield likely skipped until margin/capital rule is defined.
 
 ### STRAT-015 — Implement INVERSE_IRON_CONDOR (a.k.a inverse iron butterfly variant) opportunity finder
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `strategy`, `INVERSE_IRON_CONDOR`
 
@@ -448,6 +448,6 @@ Open decisions:
 - Decide whether to compute ytm/annualized (A) or skip (B)
 
 ### QA-001 — Add unit tests for each strategy payoff + pricing selection (bid/ask) + liquidity constraints
-- **status**: `pending`
+- **status**: `completed`
 - **depends_on**: `PLAN-003`
 - **tags**: `tests`, `qa`
