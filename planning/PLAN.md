@@ -82,30 +82,9 @@ Stored/served by:
 
 ## Opportunity Output Schema (Target)
 
-Target output for `find_opportunities` results (per opportunity):
+Canonical output schema lives in: `docs/OPPORTUNITY_SCHEMA.md`.
 
-- `underlying_asset`
-- `underlying_price`
-- `max_profit`
-- `max_profit_percent`
-- `max_loss`
-- `max_loss_percent`
-- `ytm`
-- `contract_names: []`
-- `orderbook: []`
-- `strike_prices: []`
-- `remaining_days_to_expiry`
-- `expiry_date`
-- `margin`
-- `RiskReward`
-
-Confirmed decisions:
-- `underlying_price` uses `pClosing_UA` for now (keep as a constant so we can switch later).
-- Execution pricing is top-of-book only: buy at Ask (`pMeOf`), sell at Bid (`pMeDem`) — no mid pricing.
-- Contract size is 1000; orderbook prices are Rials. If we present Tomans, we will format accordingly.
-- Margin is left null/empty until margin formula is provided.
-- For unlimited max-profit strategies (e.g. LONG_CALL), represent `max_profit = inf` (or null + unlimited flag).
-- Filtering must be supported across multiple fields.
+This is the unified definition for `find_opportunities` results (fields/types/leg structure/unbounded conventions).
 
 ## Strategy Types
 

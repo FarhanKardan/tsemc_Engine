@@ -14,6 +14,11 @@ A high-performance arbitrage scanner and data aggregator for the Tehran Stock Ex
 
 - `docs/ARCHITECTURE.md`: durable architecture + data-flow overview
 - `docs/CONVENTIONS.md`: confirmed conventions/constants (pricing side, contract size, YTM day-count, etc.)
+- `docs/OPPORTUNITY_SCHEMA.md`: unified opportunity output schema (fields/types/legs)
+- `docs/STRATEGY_FRAMEWORK_MODELS.md`: planning doc for internal models (Leg/Position → Opportunity)
+- `docs/STRATEGY_FRAMEWORK_PRICING.md`: planning doc for pricing/liquidity helpers (BestLimits extraction)
+- `docs/STRATEGY_FRAMEWORK_INTERFACE.md`: planning doc for strategy interface contract (strategies return all opps)
+- `docs/STRATEGY_FRAMEWORK_SCANNER.md`: planning doc for scanner orchestration (filter/sort/top‑N)
 - `planning/CONTEXT.md`: deeper context snapshot (schemas, integration details)
 - `planning/PLAN.md`: exported planning/tasks for upcoming option strategies (generated from `task_app`)
 - `planning/STATUS.md`: **planning progress summary** (completed vs remaining strategy specs)
