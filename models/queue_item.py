@@ -8,9 +8,11 @@ class QueueItemDataModel(BaseModel):
     id:str
     orderbook_type:OrderBookENUM
 
+
+
 class QueueItemModel(BaseModel):
-    instrument:str
+    instrument: str
     type: QueueTypeENUM
-    data:Optional[QueueItemDataModel] = None
+    data: Optional[QueueItemDataModel | dict] = None
     
     

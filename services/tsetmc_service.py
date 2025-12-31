@@ -3,6 +3,7 @@ from datetime import datetime
 import asyncio
 import json
 import os
+from typing import Optional
 from core.custom_logger import get_logger
 from factories.tsetmc_factory import create_client
 from core.redis_client import get_value, set_value, get_redis_client, get_value_json
@@ -47,11 +48,11 @@ class TsetmcService:
     # -------------------------
     # Producers
     # -------------------------
-    async def add_to_queue(self, instrument: str, type: QueueTypeENUM, data: QueueItemDataModel = None):
+    async def add_to_queue(self, instrument: str, type: QueueTypeENUM, data: Optional[QueueItemDataModel | dict]):
         item = QueueItemModel(instrument=instrument, type=type, data=data)
         await self.queue_manager.add_to_queue(item)
 
-    def add_to_queue_threadsafe(self, instrument: str, type: QueueTypeENUM, data: QueueItemDataModel = None):
+    def add_to_queue_threadsafe(self, instrument: str, type: QueueTypeENUM, data: Optional[QueueItemDataModel | dict]):
         item = QueueItemModel(instrument=instrument, type=type, data=data)
         self.queue_manager.add_to_queue_threadsafe(item)
 
@@ -130,9 +131,19 @@ class TsetmcService:
             elif item.type == QueueTypeENUM.ORDERBOOK:
                 coros.append(self._get_orderbook(item.data.id))
             elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
-                coros.append(self._search_underlying(item.data.instrument))
+                symbol = None
+                if isinstance(item.data, dict):
+                    symbol = item.data.get("instrument")
+                else:
+                    symbol = getattr(item.data, "instrument", None)
+                coros.append(self._search_underlying(symbol or item.instrument))
             elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
-                coros.append(self._fetch_underlying(item.data.insCode))
+                inscode = None
+                if isinstance(item.data, dict):
+                    inscode = item.data.get("insCode")
+                else:
+                    inscode = getattr(item.data, "insCode", None)
+                coros.append(self._fetch_underlying(inscode or item.instrument))
             else:
                 async def _noop(): return None
                 coros.append(_noop())
@@ -158,6 +169,20 @@ class TsetmcService:
                 underlying_overview = underlying_overview_raw if isinstance(underlying_overview_raw, dict) else {}
         except Exception:
             underlying_overview = {}
+
+        # load underlying symbol -> insCode mapping
+        try:
+            underlying_symbol_to_inscode_raw = get_value("underlying_symbol_to_inscode") or "{}"
+            try:
+                underlying_symbol_to_inscode = json.loads(underlying_symbol_to_inscode_raw)
+            except Exception:
+                underlying_symbol_to_inscode = (
+                    underlying_symbol_to_inscode_raw
+                    if isinstance(underlying_symbol_to_inscode_raw, dict)
+                    else {}
+                )
+        except Exception:
+            underlying_symbol_to_inscode = {}
 
         try:
             allowed_stocks = json.loads(get_value("app_config") or "{}").get("allowed_stocks", [])
@@ -236,6 +261,16 @@ class TsetmcService:
                     current_overview[instrument_name] = {}
                 
                 current_overview[instrument_name]["underlying_code"] = underlying["insCode"]
+
+                # Persist raw-symbol -> insCode mapping for consumers (so they can query by symbol or insCode)
+                underlying_symbol = None
+                if isinstance(item.data, dict):
+                    underlying_symbol = item.data.get("instrument")
+                else:
+                    underlying_symbol = getattr(item.data, "instrument", None)
+                if underlying_symbol:
+                    underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
+
                 underlying_overview[underlying["insCode"]] = {}
                 underlying_overview[underlying["insCode"]].update({
                     "data":{},
@@ -279,6 +314,14 @@ class TsetmcService:
                     "overview",
                     json.dumps(sort_by_field(current_overview, SORT_BY, True))
                 )
+                set_value(
+                    "underlying_overview",
+                    json.dumps(sort_by_field(underlying_overview, SORT_BY, True))
+                )
+                set_value(
+                    "underlying_symbol_to_inscode",
+                    json.dumps(underlying_symbol_to_inscode, ensure_ascii=False)
+                )
                 self.update_optionchain(current_overview)
             except Exception as e:
                 logger.exception(f"process_queue: Failed to write overview to redis: {e}")
@@ -319,7 +362,7 @@ class TsetmcService:
             logger.exception(f"get_overview: failed to get overview from redis: {e}")
             return {}
     
-    async def get_overview(self,symbol_name: str):
+    async def get_overview_by_symbol(self,symbol_name: str):
         overview = get_value_json("overview") 
         if not overview:
             return {}
@@ -331,11 +374,26 @@ class TsetmcService:
             return {}
         return underlying_overview
     
-    async def get_underlying_overview(self,symbol_name: str):
-        underlying_overview = get_value_json("underlying_overview") 
-        if not underlying_overview:
+    async def get_underlying_overview_by_symbol(self,symbol_name: str):
+        """
+        Lookup underlying data by either:
+        - insCode (canonical key in `underlying_overview`), OR
+        - raw symbol name (via `underlying_symbol_to_inscode` mapping stored in Redis).
+        """
+        if not symbol_name:
             return {}
-        return underlying_overview.get(symbol_name, {})    
+
+        underlying_overview = get_value_json("underlying_overview") or {}
+        # direct insCode lookup
+        if symbol_name in underlying_overview:
+            return underlying_overview.get(symbol_name, {})
+
+        symbol_to_inscode = get_value_json("underlying_symbol_to_inscode") or {}
+        inscode = symbol_to_inscode.get(symbol_name)
+        if inscode and inscode in underlying_overview:
+            return underlying_overview.get(inscode, {})
+
+        return {}    
     
 
     async def get_optionchain(self):
@@ -350,7 +408,7 @@ class TsetmcService:
             logger.exception(f"get_optionchain: failed to get optionchain from redis: {e}")
             return {}
     
-    async def get_optionchain(self,symbol_name: str):
+    async def get_optionchain_by_symbol(self,symbol_name: str):
         optionchain = get_value_json("latest_optionchain") 
         if not optionchain:
             return {}
@@ -476,7 +534,7 @@ class TsetmcService:
             await self.add_to_queue(
                 instrument=key,
                 type=QueueTypeENUM.FETCH_UNDERLYING,
-                data={"insCode":key}
+                data={"insCode":value["underlying_code"]}
             )
 
             valid_count = len(last_update_time_diffs)

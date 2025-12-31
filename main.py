@@ -55,7 +55,7 @@ async def get_overview():
 
 @app.get("/overview/get_overview_by_symbol",tags=["overview"],summary="",responses={})
 async def get_overview_by_symbol(symbol_name: str):
-    return await tsetmc_service.get_overview(symbol_name)
+    return await tsetmc_service.get_overview_by_symbol(symbol_name)
 
 @app.get("/overview/get_underlying_overview",tags=["overview"],summary="",responses={})
 async def get_underlying_overview():
@@ -63,7 +63,7 @@ async def get_underlying_overview():
 
 @app.get("/overview/get_underlying_overview_by_symbol",tags=["overview"],summary="",responses={})
 async def get_underlying_overview_by_symbol(symbol_name: str):
-    return await tsetmc_service.get_underlying_overview(symbol_name)
+    return await tsetmc_service.get_underlying_overview_by_symbol(symbol_name)
 
 @app.get("/overview/get_optionchain",tags=["overview"],summary="",responses={})
 async def get_optionchain():
@@ -71,7 +71,7 @@ async def get_optionchain():
 
 @app.get("/overview/get_optionchain_by_symbol",tags=["overview"],summary="",responses={})
 async def get_optionchain_by_symbol(symbol_name: str):
-    return await tsetmc_service.get_optionchain(symbol_name)
+    return await tsetmc_service.get_optionchain_by_symbol(symbol_name)
 
 
 
