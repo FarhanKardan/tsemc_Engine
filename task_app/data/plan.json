@@ -184,7 +184,7 @@
       "status": "pending",
       "tags": ["strategy", "INVERSE_IRON_CONDOR"],
       "depends_on": ["PLAN-003"],
-      "details_md": "Note: your enum line said `INVERSE_IRON_BUTTERFLY = \"INVERSE_IRON_CONDOR\"`.\nWe should lock the naming/definition first (wings, strikes, and whether centered).\n"
+      "details_md": "Spec doc: `docs/strategies/INVERSE_IRON_CONDOR.md`\n\nGlobal rules: `docs/strategies/COMMON_RULES.md`\n\nKey conventions:\n- European, cash-settled options\n- Use bid/ask only (no mid)\n- contractSize=1000\n- min volume configurable (default 1)\n- margin null (debit)\n\nOpen decisions:\n- Confirm strike constraint (K2 < S0 < K3)\n- Decide whether to compute ytm/annualized (A) or skip (B)\n"
     },
     {
       "id": "QA-001",

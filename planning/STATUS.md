@@ -3,7 +3,7 @@
 **Last Updated**: 2025-12-30  
 **Purpose**: Track progress on option strategy planning/specification work
 
-## ✅ Completed Strategy Specs (14/15)
+## ✅ Completed Strategy Specs (15/15)
 
 All confirmed strategy specs are in `docs/strategies/`:
 
@@ -21,10 +21,11 @@ All confirmed strategy specs are in `docs/strategies/`:
 12. ✅ `SHORT_STRANGLE.md` — Short strangle (K_p < S_0 < K_c), max_loss=inf, skip yield until margin
 13. ✅ `BOX.md` — Long box (YTM/annualized) + Short box (skip yield until margin)
 14. ✅ `CONVERSION.md` — Conversion (YTM/annualized) + Reverse conversion (skip yield until margin)
+15. ✅ `INVERSE_IRON_CONDOR.md` — Debit long-vol 4-leg (ytm/annualized via max_profit/net_debit), requires \(K_2 < S_0 < K_3\)
 
-## ⏳ Remaining Strategy Specs (1/15)
+## ⏳ Remaining Strategy Specs (0/15)
 
-- ⏳ `INVERSE_IRON_CONDOR.md` — Not yet drafted
+(none)
 
 ## 📚 Durable Documentation
 
@@ -37,19 +38,13 @@ All planning artifacts are saved and linked:
 - **Planning Store**: `task_app/data/plan.json` (task tracking)
 - **Exported Plan**: `planning/PLAN.md` (human-readable export)
 
-## 🔄 Next Steps (When Resuming)
+## 🔄 Next Steps (When Resuming / Implementation Phase)
 
-1. Draft `docs/strategies/INVERSE_IRON_CONDOR.md`
-   - Confirm exact 4-leg structure (strikes, call/put mix)
-   - Define profit/loss formulas
-   - Confirm yield handling (likely skip until margin formula)
-   - Link into `task_app/data/plan.json` and re-export `planning/PLAN.md`
-
-2. After all specs are done:
-   - Review all specs for consistency
-   - Define unified opportunity output model (per `PLAN-002`)
-   - Create strategy framework/interface (per `PLAN-003`)
-   - Begin implementation phase
+Now that all strategy specs are done:
+- Review all specs for consistency
+- Define unified opportunity output model (per `PLAN-002`)
+- Create strategy framework/interface (per `PLAN-003`)
+- Begin implementation phase
 
 ## 📝 Notes
 

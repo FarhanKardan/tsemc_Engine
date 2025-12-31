@@ -36,5 +36,6 @@ Architecture/data inputs are defined in:
 - `SHORT_STRANGLE.md` (confirmed)
 - `BOX.md` (confirmed)
 - `CONVERSION.md` (confirmed)
+- `INVERSE_IRON_CONDOR.md` (confirmed)
 
 
