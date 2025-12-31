@@ -242,15 +242,28 @@ class TsetmcService:
                             "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
                         })
 
+                        # Persist raw-symbol -> insCode mapping for consumers (so they can query by symbol or insCode)
+                        # underlying_symbol = None
+                        # if isinstance(item.data, dict):
+                        #     underlying_symbol = item.data.get("instrument")
+                        # else:
+                        #     underlying_symbol = getattr(item.data, "instrument", None)
+                        # if underlying_symbol:
+                        #     underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
+
+                        underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = current_overview[instrument_name]["uaInsCode"]
 
                         if current_overview[instrument_name]["uaInsCode"] not in underlying_overview:
                             underlying_overview[current_overview[instrument_name]["uaInsCode"]] = {}
 
                         underlying_overview[current_overview[instrument_name]["uaInsCode"]].update({
-                            "data":{},
                             "last_update_timestamp": int(time()),
                             "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
                         })
+
+                        if "data" not in underlying_overview[current_overview[instrument_name]["uaInsCode"]]:
+                            underlying_overview[current_overview[instrument_name]["uaInsCode"]]["data"] = {}
+
 
 
                     changed = True
@@ -303,10 +316,11 @@ class TsetmcService:
                     underlying_overview[underlying["insCode"]] = {}
 
                 underlying_overview[underlying["insCode"]].update({
-                    "data":{},
                     "last_update_timestamp": int(time()),
                     "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
                 })
+                if "data" not in underlying_overview[underlying["insCode"]]:
+                    underlying_overview[underlying["insCode"]]["data"] = underlying
                 changed = True
             
             elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
