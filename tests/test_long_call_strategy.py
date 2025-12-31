@@ -1,0 +1,70 @@
+from strategy_framework.interface import StrategyConfig, StrategyContext
+from strategy_framework.strategies.long_call import LongCallStrategy
+
+
+def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
+    return {
+        "bestLimits": [
+            {
+                "pMeDem": bid,
+                "qTitMeDem": bid_vol,
+                "pMeOf": ask,
+                "qTitMeOf": ask_vol,
+            }
+        ],
+        "last_update_timestamp": 1,
+        "last_update_datetime": "x",
+    }
+
+
+def test_long_call_skips_when_leg_not_executable():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(min_required_volume=1, day_count=365)
+
+    strikes = {
+        "100": {
+            "calls_contract_name": "C100",
+            "call_orderbook": {"bestLimits": []},  # not executable
+        }
+    }
+
+    opps = LongCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert opps == []
+
+
+def test_long_call_computes_net_debit_break_even_and_inf_profit():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(min_required_volume=1, day_count=365)
+
+    # K=100, call ask 5 => net_debit=5, break_even=105
+    strikes = {
+        "100": {
+            "calls_contract_name": "C100",
+            "call_orderbook": _bestlimits(bid=4, bid_vol=10, ask=5, ask_vol=10),
+        }
+    }
+
+    opps = LongCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+    assert opp.net_debit == 5.0
+    assert opp.break_even == 105.0
+    assert opp.max_profit == "inf"
+    assert opp.max_profit_percent == "inf"
+    assert opp.max_loss == 5.0
+    assert opp.max_loss_percent == 100.0
+    assert opp.ytm is None
+    assert opp.annualized_yield is None
+    assert opp.max_contracts == 10
+
+
