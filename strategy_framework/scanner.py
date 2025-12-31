@@ -1,0 +1,281 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.models import Opportunity
+from strategy_framework.strategy_type import StrategyType
+
+
+DEFAULT_UNDERLYING_SNAPSHOT_PRICE_KEYS: Tuple[str, ...] = (
+    # closingPriceInfo commonly includes pClosing; keep as first-choice constant.
+    "pClosing",
+    # fallbacks (best-effort)
+    "pDrCotVal",
+    "price",
+)
+
+DEFAULT_OVERVIEW_UNDERLYING_PRICE_KEYS: Tuple[str, ...] = (
+    # confirmed name in planning docs
+    "pClosing_UA",
+    # best-effort fallbacks (some feeds may use these)
+    "pDrCotVal_UA",
+    "price_UA",
+)
+
+
+def _to_float_or_none(x: Any) -> Optional[float]:
+    try:
+        if x is None:
+            return None
+        v = float(x)
+        return v
+    except Exception:
+        return None
+
+
+def _number_or_inf_to_sortable(x: Any) -> Optional[float]:
+    if x is None:
+        return None
+    if x == "inf":
+        return float("inf")
+    return _to_float_or_none(x)
+
+
+def resolve_underlying_price(
+    *,
+    symbol: str,
+    underlying_snapshot: Optional[dict],
+    overview: Optional[dict],
+    snapshot_price_keys: Sequence[str] = DEFAULT_UNDERLYING_SNAPSHOT_PRICE_KEYS,
+    overview_price_keys: Sequence[str] = DEFAULT_OVERVIEW_UNDERLYING_PRICE_KEYS,
+) -> Optional[float]:
+    """
+    Underlying price priority (confirmed):
+    1) underlying_overview snapshot (TsetmcService.get_underlying_overview_by_symbol)
+    2) overview's pClosing_UA
+    """
+
+    # snapshot shape in our repo:
+    # underlying_overview[insCode] = {"data": closingPriceInfo, "last_update_*": ...}
+    if isinstance(underlying_snapshot, dict):
+        data = underlying_snapshot.get("data")
+        if isinstance(data, dict):
+            for k in snapshot_price_keys:
+                v = _to_float_or_none(data.get(k))
+                if v is not None and v > 0:
+                    return v
+
+    if isinstance(overview, dict):
+        for item in overview.values():
+            if not isinstance(item, dict):
+                continue
+            if item.get("lval30_UA") != symbol:
+                continue
+            for k in overview_price_keys:
+                v = _to_float_or_none(item.get(k))
+                if v is not None and v > 0:
+                    return v
+
+    return None
+
+
+def remaining_days_by_expiry_from_overview(*, overview: Optional[dict], symbol: str) -> Dict[str, int]:
+    """
+    Build expiry->remainedDay mapping using cached overview entries.
+    """
+
+    out: Dict[str, int] = {}
+    if not isinstance(overview, dict):
+        return out
+
+    for item in overview.values():
+        if not isinstance(item, dict):
+            continue
+        if item.get("lval30_UA") != symbol:
+            continue
+        expiry = item.get("endDate")
+        if not expiry:
+            continue
+        try:
+            rd = int(item.get("remainedDay", 0))
+        except Exception:
+            continue
+        if rd > 0:
+            out[str(expiry)] = rd
+    return out
+
+
+@dataclass(frozen=True)
+class FilterRule:
+    field: str
+    op: str  # one of: "gte","lte","eq","in"
+    value: Any
+
+
+@dataclass(frozen=True)
+class SortRule:
+    field: str
+    desc: bool = True
+    nulls_last: bool = True
+
+
+DEFAULT_SORT: Tuple[SortRule, ...] = (
+    SortRule("annualized_yield", desc=True, nulls_last=True),
+    SortRule("max_profit_percent", desc=True, nulls_last=True),
+    SortRule("max_profit", desc=True, nulls_last=True),
+    SortRule("max_contracts", desc=True, nulls_last=True),
+)
+
+
+def apply_filters(opps: Iterable[Opportunity], rules: Sequence[FilterRule]) -> List[Opportunity]:
+    if not rules:
+        return list(opps)
+
+    out: List[Opportunity] = []
+    for o in opps:
+        ok = True
+        for r in rules:
+            v = getattr(o, r.field, None)
+            if r.op == "gte":
+                fv = _number_or_inf_to_sortable(v)
+                tv = _to_float_or_none(r.value)
+                if fv is None or tv is None or fv < tv:
+                    ok = False
+                    break
+            elif r.op == "lte":
+                fv = _number_or_inf_to_sortable(v)
+                tv = _to_float_or_none(r.value)
+                if fv is None or tv is None or fv > tv:
+                    ok = False
+                    break
+            elif r.op == "eq":
+                if v != r.value:
+                    ok = False
+                    break
+            elif r.op == "in":
+                try:
+                    if v not in set(r.value):
+                        ok = False
+                        break
+                except Exception:
+                    ok = False
+                    break
+            else:
+                raise ValueError(f"Unsupported filter op: {r.op}")
+        if ok:
+            out.append(o)
+    return out
+
+
+def _sort_key_for_rule(o: Opportunity, r: SortRule) -> Tuple[int, float]:
+    v = getattr(o, r.field, None)
+    fv = _number_or_inf_to_sortable(v)
+    if fv is None:
+        # nulls last by default
+        return (1 if r.nulls_last else 0, 0.0)
+    # encode desc into the key so we can keep reverse=False
+    return (0, -fv if r.desc else fv)
+
+
+def apply_sort(opps: Iterable[Opportunity], rules: Optional[Sequence[SortRule]] = None) -> List[Opportunity]:
+    rs = list(rules) if rules else list(DEFAULT_SORT)
+    return sorted(list(opps), key=lambda o: tuple(_sort_key_for_rule(o, r) for r in rs))
+
+
+def apply_top_n(opps: Sequence[Opportunity], top_n: Optional[int]) -> List[Opportunity]:
+    if top_n is None:
+        return list(opps)
+    try:
+        n = int(top_n)
+    except Exception:
+        return list(opps)
+    if n <= 0:
+        return []
+    return list(opps[:n])
+
+
+def scan_symbol_optionchain(
+    *,
+    strategy: Strategy,
+    symbol: str,
+    optionchain_by_symbol: dict,
+    overview: Optional[dict],
+    underlying_snapshot: Optional[dict],
+    strategy_config: StrategyConfig,
+    expiry_date: Optional[str] = None,
+    filters: Optional[Sequence[FilterRule]] = None,
+    sort: Optional[Sequence[SortRule]] = None,
+    top_n: Optional[int] = None,
+) -> List[Opportunity]:
+    """
+    Core scanner logic (no IO):
+    - iterates (symbol, expiry)
+    - resolves underlying price + days-to-expiry
+    - runs exactly one strategy
+    - filters/sorts/caps results
+    """
+
+    if not isinstance(optionchain_by_symbol, dict):
+        return []
+
+    s0 = resolve_underlying_price(symbol=symbol, underlying_snapshot=underlying_snapshot, overview=overview)
+    if s0 is None:
+        # If we cannot resolve S0 at all, it's safer to return no results.
+        return []
+
+    rd_map = remaining_days_by_expiry_from_overview(overview=overview, symbol=symbol)
+
+    opps: List[Opportunity] = []
+
+    expiries = [expiry_date] if expiry_date else list(optionchain_by_symbol.keys())
+    for exp in expiries:
+        if not exp:
+            continue
+        expiry_slice = optionchain_by_symbol.get(exp)
+        if not isinstance(expiry_slice, dict):
+            continue
+        ctx = StrategyContext(
+            underlying_asset=symbol,
+            expiry_date=str(exp),
+            remaining_days_to_expiry=rd_map.get(str(exp)),
+            underlying_price=float(s0),
+        )
+        opps.extend(strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config))
+
+    opps2 = apply_filters(opps, list(filters or []))
+    opps3 = apply_sort(opps2, rules=sort)
+    return apply_top_n(opps3, top_n)
+
+
+def scan_symbol_with_registry(
+    *,
+    registry: Dict[StrategyType, Strategy],
+    strategy_type: StrategyType,
+    symbol: str,
+    optionchain_by_symbol: dict,
+    overview: Optional[dict],
+    underlying_snapshot: Optional[dict],
+    strategy_config: StrategyConfig,
+    expiry_date: Optional[str] = None,
+    filters: Optional[Sequence[FilterRule]] = None,
+    sort: Optional[Sequence[SortRule]] = None,
+    top_n: Optional[int] = None,
+) -> List[Opportunity]:
+    if strategy_type not in registry:
+        raise KeyError(f"Strategy not registered: {strategy_type}")
+    return scan_symbol_optionchain(
+        strategy=registry[strategy_type],
+        symbol=symbol,
+        optionchain_by_symbol=optionchain_by_symbol,
+        overview=overview,
+        underlying_snapshot=underlying_snapshot,
+        strategy_config=strategy_config,
+        expiry_date=expiry_date,
+        filters=filters,
+        sort=sort,
+        top_n=top_n,
+    )
+
+
