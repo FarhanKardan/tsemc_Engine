@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import List, Optional, Tuple
+
+from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, inf, safe_rr
+from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
+from strategy_framework.strategy_type import StrategyType
+from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+
+
+def _as_float_strike(k: str) -> Optional[float]:
+    try:
+        return float(k)
+    except Exception:
+        return None
+
+
+def _mk_leg(
+    *,
+    leg_type: InstrumentType,
+    strike: float,
+    contract_name: str,
+    best_limits_blob: Optional[dict],
+) -> Tuple[Optional[ExecutionLeg], Optional[float], Optional[int], Optional[NotExecutable]]:
+    price, vol, price_type, err = extract_execution_from_bestlimits(side=Side.BUY, best_limits_blob=best_limits_blob)
+    if err:
+        return None, None, None, err
+
+    src = OrderbookSource(
+        insCode=None,
+        last_update_timestamp=(best_limits_blob or {}).get("last_update_timestamp"),
+        last_update_datetime=(best_limits_blob or {}).get("last_update_datetime"),
+    )
+    leg = ExecutionLeg(
+        leg_type=leg_type,
+        side=Side.BUY,
+        strike=float(strike),
+        contract_name=contract_name,
+        execution_price_type=price_type,  # type: ignore[arg-type]
+        execution_price=float(price),
+        execution_volume=int(vol),
+        source=src,
+    )
+    return leg, float(price), int(vol), None
+
+
+@dataclass(frozen=True)
+class StraddleStrategy(Strategy):
+    """
+    STRADDLE (Long Straddle):
+    - BUY CALL(K) @ ask
+    - BUY PUT(K)  @ ask
+    Same strike K, same expiry.
+    """
+
+    type: StrategyType = StrategyType.STRADDLE
+
+    def find_opportunities(
+        self,
+        *,
+        ctx: StrategyContext,
+        strikes: LatestOptionChainExpirySlice,
+        config: StrategyConfig,
+    ) -> List[Opportunity]:
+        out: List[Opportunity] = []
+
+        for strike_key, info in strikes.items():
+            if not isinstance(info, dict):
+                continue
+            k = _as_float_strike(strike_key)
+            if k is None:
+                continue
+
+            call_name = str(info.get("calls_contract_name") or "")
+            put_name = str(info.get("puts_contract_name") or "")
+            if not (call_name and put_name):
+                continue
+
+            call_ob = info.get("call_orderbook") if isinstance(info.get("call_orderbook"), dict) else None
+            put_ob = info.get("put_orderbook") if isinstance(info.get("put_orderbook"), dict) else None
+
+            leg_call, c_ask, c_vol, err = _mk_leg(
+                leg_type=InstrumentType.CALL,
+                strike=k,
+                contract_name=call_name,
+                best_limits_blob=call_ob,
+            )
+            if err:
+                continue
+
+            leg_put, p_ask, p_vol, err = _mk_leg(
+                leg_type=InstrumentType.PUT,
+                strike=k,
+                contract_name=put_name,
+                best_limits_blob=put_ob,
+            )
+            if err:
+                continue
+
+            max_contracts = min(int(c_vol), int(p_vol))
+            if max_contracts < int(config.min_required_volume):
+                continue
+
+            net_debit = float(c_ask) + float(p_ask)
+            break_even_lower = float(k) - net_debit
+            break_even_upper = float(k) + net_debit
+
+            max_loss = net_debit
+            max_profit = inf()
+
+            out.append(
+                Opportunity(
+                    strategy_type=self.type,
+                    underlying_asset=ctx.underlying_asset,
+                    underlying_price=float(ctx.underlying_price),
+                    expiry_date=ctx.expiry_date,
+                    remaining_days_to_expiry=ctx.remaining_days_to_expiry,
+                    strike_prices=[float(k)],
+                    contract_names=[call_name, put_name],
+                    orderbook=[leg_call, leg_put],
+                    net_debit=net_debit,
+                    max_profit=max_profit,
+                    max_profit_percent=inf(),
+                    max_loss=max_loss,
+                    max_loss_percent=100.0,
+                    ytm=None,
+                    annualized_yield=None,
+                    max_contracts=max_contracts,
+                    margin=None,
+                    RiskReward=safe_rr(max_profit, max_loss),
+                    break_even_lower=break_even_lower,
+                    break_even_upper=break_even_upper,
+                )
+            )
+
+        return out
+
+
