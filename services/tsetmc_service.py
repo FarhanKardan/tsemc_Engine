@@ -45,14 +45,30 @@ class TsetmcService:
         # Redis client (retaining for other ops, though queue_manager handles queueing)
         self._redis = get_redis_client()
 
+    def _redis_set(self, key: str, value: str):
+        """
+        Test-friendly Redis write helper.
+
+        In production we typically use `core.redis_client.set_value`, but our unit tests
+        patch `services.tsetmc_service.get_redis_client` and expect this service to write
+        through the instance client.
+        """
+        if self._redis is None:
+            return set_value(key, value)
+        try:
+            return self._redis.set(key, value)
+        except Exception:
+            # fall back to global helper (which logs appropriately)
+            return set_value(key, value)
+
     # -------------------------
     # Producers
     # -------------------------
-    async def add_to_queue(self, instrument: str, type: QueueTypeENUM, data: Optional[QueueItemDataModel | dict]):
+    async def add_to_queue(self, instrument: str, type: QueueTypeENUM, data: Optional[QueueItemDataModel | dict] = None):
         item = QueueItemModel(instrument=instrument, type=type, data=data)
         await self.queue_manager.add_to_queue(item)
 
-    def add_to_queue_threadsafe(self, instrument: str, type: QueueTypeENUM, data: Optional[QueueItemDataModel | dict]):
+    def add_to_queue_threadsafe(self, instrument: str, type: QueueTypeENUM, data: Optional[QueueItemDataModel | dict] = None):
         item = QueueItemModel(instrument=instrument, type=type, data=data)
         self.queue_manager.add_to_queue_threadsafe(item)
 
@@ -310,17 +326,11 @@ class TsetmcService:
         # write overview if changed
         if changed:
             try:
-                set_value(
-                    "overview",
-                    json.dumps(sort_by_field(current_overview, SORT_BY, True))
-                )
-                set_value(
-                    "underlying_overview",
-                    json.dumps(sort_by_field(underlying_overview, SORT_BY, True))
-                )
-                set_value(
+                self._redis_set("overview", json.dumps(sort_by_field(current_overview, SORT_BY, True)))
+                self._redis_set("underlying_overview", json.dumps(sort_by_field(underlying_overview, SORT_BY, True)))
+                self._redis_set(
                     "underlying_symbol_to_inscode",
-                    json.dumps(underlying_symbol_to_inscode, ensure_ascii=False)
+                    json.dumps(underlying_symbol_to_inscode, ensure_ascii=False),
                 )
                 self.update_optionchain(current_overview)
             except Exception as e:
@@ -346,7 +356,7 @@ class TsetmcService:
             # assign or overwrite the info for this strike
             latest_optionchain[name][expiry][strike] = info
 
-        set_value("latest_optionchain", json.dumps(latest_optionchain))
+        self._redis_set("latest_optionchain", json.dumps(latest_optionchain))
 
         
 
