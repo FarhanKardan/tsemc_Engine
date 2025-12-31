@@ -4,6 +4,7 @@ import json
 from core.configurations import DEBUG
 from core.custom_logger import get_logger,setup_logging
 from time import time
+from core.app_config_loader import load_app_config
 
 setup_logging()
 logger=get_logger()
@@ -38,8 +39,8 @@ def init():
 
 
     try:
-        with open('configs/app_config.json','r',encoding="utf-8") as f:
-            redis_client.set("app_config", f.read())
+        cfg = load_app_config()
+        redis_client.set("app_config", json.dumps(cfg, ensure_ascii=False))
     except Exception as e:
         logger.error(f"Init failed: {e}")
 

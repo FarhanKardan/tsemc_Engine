@@ -6,6 +6,7 @@ from typing import Any, Callable, Optional, TypeVar, cast
 
 from fastapi import HTTPException
 
+from core.app_config_utils import get_allowed_stocks_from_config, get_config_no_from_env
 from core.redis_client import get_value_json
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -26,8 +27,9 @@ def _validate_symbol_name_or_raise(symbol_name: str, *, allow_inscode: bool) -> 
         # Refuse queries if config is missing (safe default).
         raise HTTPException(status_code=503, detail="app_config not available")
 
-    allowed = app_config.get("allowed_stocks", []) or []
-    allowed_set = set(str(x) for x in allowed if x is not None)
+    # IMPORTANT: resolve allowed stocks via allowed_stocks_by_config_no + CONFIG_NO (preferred),
+    # with backward compatible fallback to allowed_stocks. Do NOT re-read Redis here.
+    allowed_set = set(get_allowed_stocks_from_config(app_config, config_no=get_config_no_from_env()))
 
     # Raw symbol allowed.
     if sym in allowed_set:

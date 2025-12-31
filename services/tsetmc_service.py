@@ -14,6 +14,7 @@ from models.enums.queue_type import QueueTypeENUM
 from models.enums.orderbook_type import OrderBookENUM
 from core.rate_limiter import RateLimiter
 from core.queue_manager import RedisQueueManager
+from core.app_config_utils import get_allowed_stocks
 
 logger = get_logger()
 STOCK_NAME_KEY = "lval30_UA"
@@ -200,10 +201,7 @@ class TsetmcService:
         except Exception:
             underlying_symbol_to_inscode = {}
 
-        try:
-            allowed_stocks = json.loads(get_value("app_config") or "{}").get("allowed_stocks", [])
-        except Exception:
-            allowed_stocks = []
+        allowed_stocks = get_allowed_stocks()
 
         changed = False
 
@@ -470,10 +468,7 @@ class TsetmcService:
 
     async def get_symbols(self,use_app_config: bool = False):
         if use_app_config:
-            app_config = get_value_json("app_config") or None
-            if not app_config:
-                return []
-            return app_config.get("allowed_stocks", [])
+            return get_allowed_stocks()
         else:
             return get_value_json("underlying_symbol_to_inscode") 
     
