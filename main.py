@@ -5,18 +5,18 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 import json
 from datetime import datetime
-from typing import Any, List, Optional, Sequence
-
-from pydantic import BaseModel, Field
+from typing import Optional, Sequence
 from core.configurations import init as init_config,DEBUG
 from core.custom_logger import get_logger
 from core.redis_client import init as redis_init , set_value,get_value,get_value_json
-from core.decorators import require_allowed_symbol_name
+from core.decorators import require_allowed_symbol_name, validate_symbol_or_raise
 from services.tsetmc_service import TsetmcService
 from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
 from strategy_framework.interface import StrategyConfig
 from strategy_framework.scanner import FilterRule, SortRule
+from strategy_framework.models import Opportunity
 from strategy_framework.strategy_type import StrategyType
+from models.api.scanner import ScanRequestModel
 
 tsetmc_service = TsetmcService(singleton=True)
 strategy_scanner_service = StrategyScannerService(tsetmc_service)
@@ -124,35 +124,26 @@ async def get_average_orderbooks_interval():
     return {"status":True,"message":"","data":get_value("average_orderbook_update_interval_seconds")}
         
 
-class ScanFilterModel(BaseModel):
-    field: str = Field(..., description="Opportunity field name to filter on (e.g. max_profit_percent)")
-    op: str = Field(..., description="One of: gte, lte, eq, in")
-    value: Any = Field(..., description="Threshold / value")
-
-
-class ScanSortModel(BaseModel):
-    field: str = Field(..., description="Opportunity field name to sort on")
-    desc: bool = True
-    nulls_last: bool = True
-
-
-class ScanRequestModel(BaseModel):
-    symbol: str
-    strategy_type: StrategyType
-    expiry_date: Optional[str] = None
-
-    # post-processing
-    filters: List[ScanFilterModel] = Field(default_factory=list)
-    sort: Optional[List[ScanSortModel]] = None
-    top_n: Optional[int] = None
-
-    # strategy runtime config
-    min_required_volume: int = 1
-    day_count: int = 365
-
-
-@app.post("/scan", tags=["scanner"], summary="Run one strategy scan for a symbol and return opportunities", responses={})
+@app.post("/scanner/scan", tags=["scanner"], summary="Run one strategy scan for a symbol and return opportunities", responses={})
 async def scan(req: ScanRequestModel):
+    # Validate symbol against app_config.allowed_stocks (policy match with symbol_name decorator).
+    validate_symbol_or_raise(req.symbol, field_name="symbol")
+
+    # Validate strategy is one of OUR implemented strategies (not just Enum value).
+    available = set(strategy_scanner_service.registry.all().keys())
+    if req.strategy_type not in available:
+        raise HTTPException(status_code=400, detail=f"strategy_type not available: {req.strategy_type}")
+
+    # Validate filter/sort fields exist in Opportunity model
+    allowed_fields = set(Opportunity.model_fields.keys())
+    for f in req.filters:
+        if f.field not in allowed_fields:
+            raise HTTPException(status_code=400, detail=f"unknown filter field: {f.field}")
+    if req.sort:
+        for s in req.sort:
+            if s.field not in allowed_fields:
+                raise HTTPException(status_code=400, detail=f"unknown sort field: {s.field}")
+
     cfg = StrategyConfig(min_required_volume=req.min_required_volume, day_count=req.day_count)
     filters: Sequence[FilterRule] = [FilterRule(field=f.field, op=f.op, value=f.value) for f in req.filters]
     sort: Optional[Sequence[SortRule]] = (
@@ -170,4 +161,16 @@ async def scan(req: ScanRequestModel):
             strategy_config=cfg,
         )
     )
+
+
+@app.get(
+    "/scanner/get_available_strategies",
+    tags=["scanner"],
+    summary="List all implemented StrategyType values supported by /scan",
+    responses={},
+)
+async def get_available_strategies():
+    return {"strategies": [st.value for st in strategy_scanner_service.registry.all().keys()]}
+
+
         

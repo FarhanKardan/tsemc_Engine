@@ -12,18 +12,17 @@ from utils.instrument_utils import get_contract_name, sort_by_field ,get_instrum
 from models.queue_item import QueueItemModel, QueueItemDataModel
 from models.enums.queue_type import QueueTypeENUM
 from models.enums.orderbook_type import OrderBookENUM
-
 from core.rate_limiter import RateLimiter
+from core.queue_manager import RedisQueueManager
 
 logger = get_logger()
 STOCK_NAME_KEY = "lval30_UA"
 SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
 
 
-from core.rate_limiter import RateLimiter
-from core.queue_manager import RedisQueueManager
 
-logger = get_logger()
+
+
 STOCK_NAME_KEY = "lval30_UA"
 SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
 
@@ -265,13 +264,16 @@ class TsetmcService:
                             if ua_inscode not in underlying_overview:
                                 underlying_overview[ua_inscode] = {}
 
-                        underlying_overview[current_overview[instrument_name]["uaInsCode"]].update({
-                            "last_update_timestamp": int(time()),
-                            "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                        })
-
-                        if "data" not in underlying_overview[current_overview[instrument_name]["uaInsCode"]]:
-                            underlying_overview[current_overview[instrument_name]["uaInsCode"]]["data"] = {}
+                        # Only touch underlying_overview when uaInsCode exists (some overview rows/tests omit it).
+                        if ua_inscode and ua_inscode in underlying_overview:
+                            underlying_overview[ua_inscode].update(
+                                {
+                                    "last_update_timestamp": int(time()),
+                                    "last_update_datetime": datetime.now().strftime("%Y/%m/%dT%H:%M:%S"),
+                                }
+                            )
+                            if "data" not in underlying_overview[ua_inscode]:
+                                underlying_overview[ua_inscode]["data"] = {}
 
 
 

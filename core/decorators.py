@@ -44,6 +44,21 @@ def _validate_symbol_name_or_raise(symbol_name: str, *, allow_inscode: bool) -> 
     raise HTTPException(status_code=403, detail=f"symbol not allowed: {sym}")
 
 
+def validate_symbol_or_raise(symbol: str, *, allow_inscode: bool = False, field_name: str = "symbol") -> None:
+    """
+    Validate a symbol-like input against `app_config.allowed_stocks`.
+    This is the same policy as `require_allowed_symbol_name`, but usable from code paths
+    that don't use the `symbol_name` parameter (e.g. POST bodies like /scan).
+    """
+
+    sym = (symbol or "").strip()
+    if not sym:
+        raise HTTPException(status_code=400, detail=f"{field_name} is required")
+
+    # Reuse the same logic; keep error semantics aligned.
+    _validate_symbol_name_or_raise(sym, allow_inscode=allow_inscode)
+
+
 def require_allowed_symbol_name(*, allow_inscode: bool = False) -> Callable[[F], F]:
     """
     Decorator: validate any function with a `symbol_name` parameter against app_config.allowed_stocks.
