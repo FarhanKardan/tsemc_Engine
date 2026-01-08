@@ -1,11 +1,12 @@
-from fastapi import FastAPI,Query,Request, HTTPException
+from core.app_config_loader import load_app_config
+from fastapi import FastAPI,Query,Request, HTTPException,Header,Depends
 from fastapi.middleware.cors import CORSMiddleware
 from models.enums.queue_type import QueueTypeENUM
 from starlette.middleware.base import BaseHTTPMiddleware
 
 import json
 from datetime import datetime
-from typing import Optional, Sequence
+from typing import Optional, Sequence,Any, Dict
 from core.configurations import init as init_config,DEBUG
 from core.custom_logger import get_logger
 from core.redis_client import init as redis_init , set_value,get_value,get_value_json
@@ -53,84 +54,104 @@ with open('configs/app_config.json', 'r',encoding="utf-8") as file:
     app.add_middleware(IPCheckMiddleware, allowed_ips=allowed_ips)
 
 
+def _get_app_config() -> Dict[str, Any]:
+    cfg = get_value_json("app_config")
+    if isinstance(cfg, dict):
+        return cfg
+    return load_app_config()
+
+
+def _incoming_api_key() -> str:
+    cfg = _get_app_config()
+    key = (cfg or {}).get("incoming_api_key")
+    if not key or not isinstance(key, str):
+        raise RuntimeError("Missing incoming_api_key in app_config")
+    return key
+
+
+def require_incoming_api_token(api_token: Optional[str] = Header(default=None)) -> None:
+    expected = _incoming_api_key()
+    if not api_token or api_token != expected:
+        raise HTTPException(status_code=401, detail="invalid api_token")
+
 @app.on_event("startup")
 async def startup_event():
     await init_config()
 
 @app.get("/data/get_overview",tags=["data"],summary="",responses={})
-async def get_overview():
+async def get_overview(_: None = Depends(require_incoming_api_token)):
     return await tsetmc_service.get_overview()
 
 @app.get("/data/get_overview_by_symbol",tags=["data"],summary="",responses={})
 @require_allowed_symbol_name()
-async def get_overview_by_symbol(symbol_name: str):
+async def get_overview_by_symbol(symbol_name: str,_: None = Depends(require_incoming_api_token)):
     return await tsetmc_service.get_overview_by_symbol(symbol_name)
 
 @app.get("/data/get_underlying_overview",tags=["data"],summary="",responses={})
-async def get_underlying_overview():
+async def get_underlying_overview(_: None = Depends(require_incoming_api_token)):
     return await tsetmc_service.get_underlying_overview() 
 
 @app.get("/data/get_underlying_overview_by_symbol",tags=["data"],summary="",responses={})
-@require_allowed_symbol_name(allow_inscode=True)
-async def get_underlying_overview_by_symbol(symbol_name: str):
+@require_allowed_symbol_name()
+async def get_underlying_overview_by_symbol(symbol_name: str,_: None = Depends(require_incoming_api_token)):
     return await tsetmc_service.get_underlying_overview_by_symbol(symbol_name)
 
 @app.get("/data/get_optionchain",tags=["data"],summary="",responses={})
-async def get_optionchain():
+async def get_optionchain(_: None = Depends(require_incoming_api_token)):
     return get_value_json("latest_optionchain")
 
 @app.get("/data/get_optionchain_by_symbol",tags=["data"],summary="",responses={})
 @require_allowed_symbol_name()
-async def get_optionchain_by_symbol(symbol_name: str):
+async def get_optionchain_by_symbol(symbol_name: str,_: None = Depends(require_incoming_api_token)):
     return await tsetmc_service.get_optionchain_by_symbol(symbol_name)
 
 @app.get("/data/get_symbols",tags=["data"],summary="",responses={})
-async def get_symbols(use_app_config: bool = False):
+async def get_symbols(use_app_config: bool = False,_: None = Depends(require_incoming_api_token)):
     return await tsetmc_service.get_symbols(use_app_config)
 
 
 
 @app.get("/utils/update_overview",tags=["utils"],summary="",responses={})
-async def update_overview():
+async def update_overview(_: None = Depends(require_incoming_api_token)):
     logger.info("Queuing overview update task")
     #update_overview_task.delay()
     await tsetmc_service.add_to_queue("OVERVIEW", QueueTypeENUM.OVERVIEW)
     return {"status":True,"message":""}
 
 @app.get("/utils/update_orderbook",tags=["utils"],summary="",responses={})
-async def update_orderbook():
+async def update_orderbook(_: None = Depends(require_incoming_api_token)):
     await tsetmc_service.check_for_orderbook_updates()
     return {"status":True,"message":""}
 
 
 @app.get("/utils/process_queue",tags=["utils"],summary="",responses={})
-async def process_queue():
+async def process_queue(_: None = Depends(require_incoming_api_token)):
     await tsetmc_service.process_queue()
     return {"status":True,"message":""}
 
 
 @app.get("/utils/clear_overview",tags=["utils"],summary="",responses={})
-async def clear_overview():
+async def clear_overview(_: None = Depends(require_incoming_api_token)):
     set_value("overview","{}")
     return {"status":True,"message":""}
 
 @app.get("/utils/get_queue",tags=["utils"],summary="",responses={})
-async def get_queue():
+async def get_queue(_: None = Depends(require_incoming_api_token)):
     return {"status":True,"message":"","data":tsetmc_service._get_queue()}
 
 
 @app.get("/report/get_average_orderbooks_interval",tags=["utils"],summary="",responses={})
-async def get_average_orderbooks_interval():
+async def get_average_orderbooks_interval(_: None = Depends(require_incoming_api_token)):
     return {"status":True,"message":"","data":get_value("average_orderbook_update_interval_seconds")}
 
 
 @app.get("/metrics/get_staleness", tags=["metrics"], summary="Get cache staleness metrics (overview/orderbooks/underlying)", responses={})
-async def get_staleness_metrics():
+async def get_staleness_metrics(_: None = Depends(require_incoming_api_token)):
     return get_value_json("metrics:staleness") or {}
         
 
 @app.post("/scanner/scan", tags=["scanner"], summary="Run one strategy scan for a symbol and return opportunities", responses={})
-async def scan(req: ScanRequestModel):
+async def scan(req: ScanRequestModel,_: None = Depends(require_incoming_api_token)):
     # Validate symbol against app_config.allowed_stocks (policy match with symbol_name decorator).
     validate_symbol_or_raise(req.symbol, field_name="symbol")
 
@@ -174,7 +195,7 @@ async def scan(req: ScanRequestModel):
     summary="List all implemented StrategyType values supported by /scan",
     responses={},
 )
-async def get_available_strategies():
+async def get_available_strategies(_: None = Depends(require_incoming_api_token)):
     return {"strategies": [st.value for st in strategy_scanner_service.registry.all().keys()]}
 
 

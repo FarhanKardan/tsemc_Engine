@@ -15,7 +15,7 @@ tsetmc_service = TsetmcService(singleton=True)
 
 def is_within_schedule():
     # BYPASS: Always return True to run tasks even when market is closed
-    return True
+    #return True
     
     # Original Schedule Logic (Commented Out)
     now = datetime.now()
@@ -56,7 +56,6 @@ def scan_arbitrage_task():
     """
     Scan for arbitrage opportunities and send to Telegram.
     """
-    return 
 
     if is_within_schedule():
         # Create the service instance
