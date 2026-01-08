@@ -232,13 +232,39 @@ def scan_symbol_optionchain(
         expiry_slice = optionchain_by_symbol.get(exp)
         if not isinstance(expiry_slice, dict):
             continue
+
+        # Build contract_name -> insCode mapping for this expiry slice (best-effort).
+        contract_to_ins: Dict[str, str] = {}
+        for _, info in expiry_slice.items():
+            if not isinstance(info, dict):
+                continue
+            c_name = info.get("calls_contract_name")
+            c_code = info.get("calls_insCode")
+            if isinstance(c_name, str) and c_name and isinstance(c_code, str) and c_code:
+                contract_to_ins[c_name] = c_code
+            p_name = info.get("puts_contract_name")
+            p_code = info.get("puts_insCode")
+            if isinstance(p_name, str) and p_name and isinstance(p_code, str) and p_code:
+                contract_to_ins[p_name] = p_code
+
         ctx = StrategyContext(
             underlying_asset=symbol,
             expiry_date=str(exp),
             remaining_days_to_expiry=remaining_days_by_expiry(expiry_date=str(exp)),
             underlying_price=float(s0),
         )
-        opps.extend(strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config))
+        batch = strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config)
+
+        # Fill insCode on orderbook legs (strategies don't currently set it).
+        for o in batch:
+            for leg in o.orderbook or []:
+                if not leg.source or leg.source.insCode:
+                    continue
+                cn = getattr(leg, "contract_name", None)
+                if isinstance(cn, str) and cn in contract_to_ins:
+                    leg.source.insCode = contract_to_ins[cn]
+
+        opps.extend(batch)
 
     # Stamp opportunities with scan-time epoch (seconds).
     found_at = str(int(time()))
