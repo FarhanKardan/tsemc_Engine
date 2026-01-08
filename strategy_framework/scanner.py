@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime
+from time import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
@@ -82,30 +84,25 @@ def resolve_underlying_price(
     return None
 
 
-def remaining_days_by_expiry_from_overview(*, overview: Optional[dict], symbol: str) -> Dict[str, int]:
+def remaining_days_by_expiry(*, expiry_date: str, now: Optional[date] = None) -> Optional[int]:
     """
-    Build expiry->remainedDay mapping using cached overview entries.
+    Compute remaining days to expiry using date-diff (preferred).
+
+    expiry_date format: "YYYYMMDD" (e.g. "20260114" => 2026/01/14)
     """
 
-    out: Dict[str, int] = {}
-    if not isinstance(overview, dict):
-        return out
+    if not expiry_date:
+        return None
 
-    for item in overview.values():
-        if not isinstance(item, dict):
-            continue
-        if item.get("lval30_UA") != symbol:
-            continue
-        expiry = item.get("endDate")
-        if not expiry:
-            continue
-        try:
-            rd = int(item.get("remainedDay", 0))
-        except Exception:
-            continue
-        if rd > 0:
-            out[str(expiry)] = rd
-    return out
+    try:
+        exp_str = str(expiry_date)
+        exp_dt = datetime.strptime(exp_str, "%Y%m%d").date()
+    except Exception:
+        return None
+
+    today = now or datetime.utcnow().date()
+    delta = (exp_dt - today).days
+    return max(int(delta), 0)
 
 
 @dataclass(frozen=True)
@@ -226,8 +223,6 @@ def scan_symbol_optionchain(
         # If we cannot resolve S0 at all, it's safer to return no results.
         return []
 
-    rd_map = remaining_days_by_expiry_from_overview(overview=overview, symbol=symbol)
-
     opps: List[Opportunity] = []
 
     expiries = [expiry_date] if expiry_date else list(optionchain_by_symbol.keys())
@@ -240,10 +235,16 @@ def scan_symbol_optionchain(
         ctx = StrategyContext(
             underlying_asset=symbol,
             expiry_date=str(exp),
-            remaining_days_to_expiry=rd_map.get(str(exp)),
+            remaining_days_to_expiry=remaining_days_by_expiry(expiry_date=str(exp)),
             underlying_price=float(s0),
         )
         opps.extend(strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config))
+
+    # Stamp opportunities with scan-time epoch (seconds).
+    found_at = str(int(time()))
+    for o in opps:
+        if not o.timestamp:
+            o.timestamp = found_at
 
     # Populate margin centrally (so all strategies benefit) before filter/sort.
     for o in opps:
