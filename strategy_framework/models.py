@@ -30,6 +30,9 @@ class ExecutionLeg(BaseModel):
 
     source: OrderbookSource = Field(default_factory=OrderbookSource)
 
+    # Per-leg margin contribution (BUY/UNDERLYING=0, SELL option legs computed).
+    margin: Optional[float] = None
+
 
 class Opportunity(BaseModel):
     """
@@ -58,6 +61,9 @@ class Opportunity(BaseModel):
     expiry_date: str
 
     margin: Optional[float] = None
+    # Total margin for opening the opportunity at `max_contracts` size (when known).
+    # When margin is per-1-contract, margin_total = margin * max_contracts.
+    margin_total: Optional[float] = None
     RiskReward: Optional[NumberOrInf] = None
 
     # Debug / computation helpers (optional)

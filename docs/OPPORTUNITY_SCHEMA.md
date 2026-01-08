@@ -36,6 +36,9 @@ See also:
 - `remaining_days_to_expiry` (number | null)
 - `expiry_date` (string)
 - `margin` (number | null)
+- `margin_total` (number | null)
+  - Total margin required if you open the opportunity at `max_contracts` size.
+  - When available: `margin_total = margin * max_contracts`.
 - `RiskReward` (number | "inf" | null)
 
 ### Recommended additional fields (optional but strongly suggested)
@@ -67,6 +70,10 @@ Each entry:
   - Underlying: use `CLOSE` until we have a true underlying orderbook
 - `execution_price` (number)
 - `execution_volume` (number)
+- `margin` (number | null)
+  - BUY legs: `0`
+  - UNDERLYING legs: `0`
+  - SELL CALL/PUT legs: computed (see `docs/CONVENTIONS.md`)
 - `source` (object):
   - `insCode` (string | null)
   - `last_update_timestamp` (number | null)

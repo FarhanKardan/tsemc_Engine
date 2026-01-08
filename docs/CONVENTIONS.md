@@ -38,8 +38,28 @@ These are intentionally centralized so we can change them later via constants.
 
 ## Margin
 
-- Margin is required for short options / some spreads
-- We will leave `margin` **empty/null for now** until the CFA team provides the formula
+- Margin is required for short options / some spreads.
+- We compute `Opportunity.margin` as the **sum of per-leg margins** across `orderbook[]`:
+  - BUY legs: `0`
+  - UNDERLYING legs: `0`
+  - SELL option legs (CALL/PUT): computed per the margin formula below (per contract, Rials)
+
+### Margin formula (per SELL option leg)
+
+Inputs:
+- \(S_0\): underlying price (Rials)
+- \(K\): strike price (Rials)
+- premium: option execution price for this SELL leg (Rials, top-of-book BID)
+- contractSize: `1000`
+- mulC: `10000`
+
+Steps (matches Excel rows 6–10):
+- \(l =\)
+  - CALL: \(|\min(S_0 - K, 0)| \times 1000\)
+  - PUT:  \(|\min(K - S_0, 0)| \times 1000\)
+- \(mulA = (0.2 \times 1000 \times S_0) - l\)
+- \(mulB = (0.1 \times 1000 \times K)\)
+- \(margin_{leg} = (((\max(mulA, mulB) / 10000) + 1) \times 10000) + premium \times 1000\)
 
 ## Yield / Annualization
 

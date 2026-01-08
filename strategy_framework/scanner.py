@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.margin import calculate_opportunity_margin
 from strategy_framework.models import Opportunity
 from strategy_framework.strategy_type import StrategyType
 
@@ -243,6 +244,15 @@ def scan_symbol_optionchain(
             underlying_price=float(s0),
         )
         opps.extend(strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config))
+
+    # Populate margin centrally (so all strategies benefit) before filter/sort.
+    for o in opps:
+        o.margin = calculate_opportunity_margin(opp=o)
+        if o.margin is not None and o.max_contracts is not None:
+            try:
+                o.margin_total = float(o.margin) * float(o.max_contracts)
+            except Exception:
+                o.margin_total = None
 
     opps2 = apply_filters(opps, list(filters or []))
     opps3 = apply_sort(opps2, rules=sort)
