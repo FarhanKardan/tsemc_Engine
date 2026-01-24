@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.short_call import ShortCallStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -58,8 +59,8 @@ def test_short_call_computes_break_even_and_infinite_loss():
     opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_credit == 7.0
-    assert opp.max_profit == 7.0
+    assert opp.net_credit == 7.0 * CONTRACT_SIZE
+    assert opp.max_profit == 7.0 * CONTRACT_SIZE
     assert opp.break_even == 107.0
     assert opp.max_profit_percent is None
     assert opp.max_loss == "inf"

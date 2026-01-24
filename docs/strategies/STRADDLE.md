@@ -37,10 +37,11 @@ Global rules:
 Let:
 - \(C_{ask}\) = Ask price for CALL(K)
 - \(P_{ask}\) = Ask price for PUT(K)
+- contractSize = 1000
 
 ### Net
 
-- **net_debit** = \(C_{ask} + P_{ask}\)
+- **net_debit** = \((C_{ask} + P_{ask}) \times contractSize\)
 
 ### Payoff / Risk (cash-settled, European)
 
@@ -50,8 +51,8 @@ Payoff at expiry (ignoring fees):
 Therefore:
 - **max_loss** = net_debit
 - **max_profit** = \(+\infty\) (unbounded on upside)
-- **break_even_upper** = \(K + \text{net\_debit}\)
-- **break_even_lower** = \(K - \text{net\_debit}\)
+- **break_even_upper** = \(K + (C_{ask} + P_{ask})\)  (break-even is per-unit; cash fields are per-contract)
+- **break_even_lower** = \(K - (C_{ask} + P_{ask})\)
 
 Downside note (informational):
 - Profit on downside is capped by \(K - \text{net\_debit}\) as \(S_T \to 0\)

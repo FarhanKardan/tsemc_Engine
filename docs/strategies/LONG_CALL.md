@@ -32,16 +32,17 @@ Global rules:
 
 Let:
 - \(C_{ask}\) = Ask price for CALL(K) (buy)
+- contractSize = 1000
 
 ### Net
 
-- **net_debit** = \(C_{ask}\)
+- **net_debit** = \(C_{ask} \times contractSize\)
 
 ### Payoff / Risk
 
 - **max_loss** = net_debit
 - **max_profit** = \(+\infty\)
-- **break_even** = \(K + net_debit\)
+- **break_even** = \(K + C_{ask}\)  (break-even is per-unit; cash fields are per-contract)
 
 ### Percent Metrics (debit convention)
 

@@ -45,15 +45,16 @@ Let:
 - \(P_2^{ask}\) = PUT(\(K_2\)) ask (buy)
 - \(P_1^{bid}\) = PUT(\(K_1\)) bid (sell)
 - \(W = K_2 - K_1\)
+- contractSize = 1000
 
 **Net cost (debit)**:
-- `net_debit = (C1_ask + P2_ask) - (C2_bid + P1_bid)`
+- `net_debit = ((C1_ask + P2_ask) - (C2_bid + P1_bid)) * contractSize`
 
 **Fixed payoff at expiry** (cash-settled, European):
 - payoff = \(W\)
 
 **Guaranteed profit** (per contract):
-- `profit = W - net_debit`
+- `profit = (W * contractSize) - net_debit`
 
 ✅ **Confirmed**: The Long Box legs and core formulas above match the current behavior you want (and match `strategies/long_box.py`).
 
@@ -121,13 +122,14 @@ This is the reverse position: **sell** the box:
 Let:
 - \(C_1^{bid}\), \(C_2^{ask}\), \(P_2^{bid}\), \(P_1^{ask}\) as expected
 - \(W = K_2 - K_1\)
+- contractSize = 1000
 
 **Net credit**:
-- `net_credit = (C1_bid + P2_bid) - (C2_ask + P1_ask)`
+- `net_credit = ((C1_bid + P2_bid) - (C2_ask + P1_ask)) * contractSize`
 
 **Guaranteed profit** (short financing):
 - You receive `net_credit` now and pay \(W\) at expiry:
-  - `profit = net_credit - W`
+  - `profit = net_credit - (W * contractSize)`
 
 ✅ **Confirmed**: Short Box legs and `profit = net_credit - W` are correct.
 

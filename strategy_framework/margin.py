@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import Optional
 
+from strategy_framework.constants import CONTRACT_SIZE
 from strategy_framework.models import ExecutionLeg, Opportunity
 from strategy_framework.types import InstrumentType, Side
 
 
-CONTRACT_SIZE: float = 1000.0
 MUL_C: float = 10000.0
 
 

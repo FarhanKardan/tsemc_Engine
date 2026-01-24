@@ -36,16 +36,17 @@ Let:
 - \(P1_{ask}\) = Ask price for PUT(K1) (buy)
 - \(P2_{bid}\) = Bid price for PUT(K2) (sell)
 - \(W = K1 - K2\) (strike width, positive)
+- contractSize = 1000
 
 ### Net
 
-- **net_debit** = \(P1_{ask} - P2_{bid}\)
+- **net_debit** = \((P1_{ask} - P2_{bid}) \times contractSize\)
 
 ### Payoff / Risk
 
 - **max_loss** = net_debit
-- **max_profit** = \(W - net_debit\)
-- **break_even** = \(K1 - net_debit\)
+- **max_profit** = \((W - (P1_{ask} - P2_{bid})) \times contractSize\)
+- **break_even** = \(K1 - (P1_{ask} - P2_{bid})\)  (break-even is per-unit; cash fields are per-contract)
 
 ### Percent Metrics (debit convention)
 

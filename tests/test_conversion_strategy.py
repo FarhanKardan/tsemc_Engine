@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.conversion import ConversionStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -67,9 +68,9 @@ def test_conversion_computes_profit_and_yield():
     assert len(opps) == 1
     opp = opps[0]
 
-    assert opp.net_debit == 104.0
-    assert opp.max_profit == 6.0
-    assert opp.max_loss == 0.0
+    assert opp.net_debit == 104.0 * CONTRACT_SIZE
+    assert opp.max_profit == 6.0 * CONTRACT_SIZE
+    assert opp.max_loss == 0.0 * CONTRACT_SIZE
     assert opp.ytm == 6.0 / 104.0
     assert opp.annualized_yield == opp.ytm * (365 / 10)
     assert opp.max_contracts == 10

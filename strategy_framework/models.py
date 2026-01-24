@@ -1,11 +1,39 @@
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import ExecutionPriceType, InstrumentType, NumberOrInf, Side
+
+
+def _round2(x: float) -> float:
+    """
+    Round to 2 decimal places using HALF_UP (finance-friendly).
+    We round at serialization time (not at calculation time) to preserve internal precision.
+    """
+
+    return float(Decimal(str(float(x))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _round2_optional(x: Optional[float]) -> Optional[float]:
+    if x is None:
+        return None
+    return _round2(float(x))
+
+
+def _round2_number_or_inf(x: NumberOrInf) -> NumberOrInf:
+    if x == "inf":
+        return x
+    return _round2(float(x))
+
+
+def _round2_optional_number_or_inf(x: Optional[NumberOrInf]) -> Optional[NumberOrInf]:
+    if x is None:
+        return None
+    return _round2_number_or_inf(x)
 
 
 class OrderbookSource(BaseModel):
@@ -74,6 +102,43 @@ class Opportunity(BaseModel):
     break_even_upper: Optional[float] = None
     max_contracts: Optional[int] = None
     notes: Optional[str] = None
+
+    # --- Serialization helpers: round calculated numeric fields to 2dp on JSON output ---
+    @field_serializer(
+        "max_profit",
+        "max_loss",
+        when_used="json",
+    )
+    def _ser_money_number_or_inf(self, v: NumberOrInf) -> NumberOrInf:
+        return _round2_number_or_inf(v)
+
+    @field_serializer(
+        "max_profit_percent",
+        "max_loss_percent",
+        "ytm",
+        "annualized_yield",
+        "RiskReward",
+        when_used="json",
+    )
+    def _ser_optional_number_or_inf(self, v: Optional[NumberOrInf]) -> Optional[NumberOrInf]:
+        return _round2_optional_number_or_inf(v)
+
+    @field_serializer(
+        "net_debit",
+        "net_credit",
+        "margin",
+        "margin_total",
+        "break_even",
+        "break_even_lower",
+        "break_even_upper",
+        when_used="json",
+    )
+    def _ser_optional_float(self, v: Optional[float]) -> Optional[float]:
+        return _round2_optional(v)
+
+    @field_serializer("strike_prices", when_used="json")
+    def _ser_strike_prices(self, v: list[float]) -> list[float]:
+        return [_round2(float(x)) for x in (v or [])]
 
 
 def inf() -> str:

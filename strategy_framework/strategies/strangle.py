@@ -8,6 +8,7 @@ from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+from strategy_framework.units import to_contract_money, to_contract_number_or_inf
 
 
 def _as_float_strike(k: str) -> Optional[float]:
@@ -163,6 +164,11 @@ class StrangleStrategy(Strategy):
         max_loss = net_debit
         max_profit = inf()
 
+        # Report cash values per 1 contract (contractSize=1000).
+        net_debit_c = to_contract_money(net_debit)
+        max_loss_c = to_contract_number_or_inf(max_loss)
+        max_profit_c = to_contract_number_or_inf(max_profit)
+
         return Opportunity(
             strategy_type=self.type,
             underlying_asset=ctx.underlying_asset,
@@ -172,16 +178,16 @@ class StrangleStrategy(Strategy):
             strike_prices=[float(kp), float(kc)],
             contract_names=[put_name, call_name],
             orderbook=[leg_put, leg_call],
-            net_debit=net_debit,
-            max_profit=max_profit,
+            net_debit=net_debit_c,
+            max_profit=max_profit_c,
             max_profit_percent=inf(),
-            max_loss=max_loss,
+            max_loss=max_loss_c,
             max_loss_percent=100.0,
             ytm=None,
             annualized_yield=None,
             max_contracts=max_contracts,
             margin=None,
-            RiskReward=safe_rr(max_profit, max_loss),
+            RiskReward=safe_rr(max_profit_c, max_loss_c),
             break_even_lower=break_even_lower,
             break_even_upper=break_even_upper,
         )

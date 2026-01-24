@@ -8,6 +8,7 @@ from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+from strategy_framework.units import to_contract_money, to_contract_number_or_inf
 
 
 def _as_float_strike(k: str) -> Optional[float]:
@@ -248,6 +249,11 @@ class InverseIronCondorStrategy(Strategy):
             annualized = None
             notes = "net_debit<=0; percent/yield skipped"
 
+        # Report cash values per 1 contract (contractSize=1000).
+        net_debit_c = to_contract_money(net_debit)
+        max_profit_c = to_contract_number_or_inf(max_profit)
+        max_loss_c = to_contract_number_or_inf(max_loss)
+
         return Opportunity(
             strategy_type=self.type,
             underlying_asset=ctx.underlying_asset,
@@ -257,16 +263,16 @@ class InverseIronCondorStrategy(Strategy):
             strike_prices=[float(k1), float(k2), float(k3), float(k4)],
             contract_names=[p1_name, p2_name, c3_name, c4_name],
             orderbook=[leg_p1, leg_p2, leg_c3, leg_c4],
-            net_debit=net_debit,
-            max_profit=max_profit,
+            net_debit=net_debit_c,
+            max_profit=max_profit_c,
             max_profit_percent=max_profit_percent,
-            max_loss=max_loss,
+            max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
             ytm=ytm,
             annualized_yield=annualized,
             max_contracts=max_contracts,
             margin=None,
-            RiskReward=safe_rr(max_profit, max_loss),
+            RiskReward=safe_rr(max_profit_c, max_loss_c),
             break_even_lower=break_even_lower,
             break_even_upper=break_even_upper,
             notes=notes,

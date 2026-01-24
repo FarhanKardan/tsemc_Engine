@@ -8,6 +8,7 @@ from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+from strategy_framework.units import to_contract_money, to_contract_number_or_inf
 
 
 def _as_float_strike(k: str) -> Optional[float]:
@@ -114,6 +115,11 @@ class ShortStraddleStrategy(Strategy):
             break_even_lower = float(k) - net_credit
             break_even_upper = float(k) + net_credit
 
+            # Report cash values per 1 contract (contractSize=1000).
+            net_credit_c = to_contract_money(net_credit)
+            max_profit_c = to_contract_number_or_inf(net_credit)
+            max_loss_c = to_contract_number_or_inf(inf())
+
             out.append(
                 Opportunity(
                     strategy_type=self.type,
@@ -124,16 +130,16 @@ class ShortStraddleStrategy(Strategy):
                     strike_prices=[float(k)],
                     contract_names=[call_name, put_name],
                     orderbook=[leg_call, leg_put],
-                    net_credit=net_credit,
-                    max_profit=net_credit,
+                    net_credit=net_credit_c,
+                    max_profit=max_profit_c,
                     max_profit_percent=None,
-                    max_loss=inf(),
+                    max_loss=max_loss_c,
                     max_loss_percent=inf(),
                     ytm=None,
                     annualized_yield=None,
                     max_contracts=max_contracts,
                     margin=None,
-                    RiskReward=safe_rr(net_credit, inf()),
+                    RiskReward=safe_rr(max_profit_c, max_loss_c),
                     break_even_lower=break_even_lower,
                     break_even_upper=break_even_upper,
                     notes="ytm/annualized_yield skipped until margin/capital formula exists",

@@ -8,6 +8,7 @@ from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+from strategy_framework.units import to_contract_money, to_contract_number_or_inf
 
 
 def _as_float_strike(k: str) -> Optional[float]:
@@ -102,6 +103,11 @@ class ShortCallStrategy(Strategy):
 
             notes = "ytm/annualized_yield skipped until margin/capital formula exists"
 
+            # Report cash values per 1 contract (contractSize=1000).
+            net_credit_c = to_contract_money(net_credit)
+            max_profit_c = to_contract_number_or_inf(max_profit)
+            max_loss_c = to_contract_number_or_inf(inf())
+
             out.append(
                 Opportunity(
                     strategy_type=self.type,
@@ -112,16 +118,16 @@ class ShortCallStrategy(Strategy):
                     strike_prices=[float(k)],
                     contract_names=[call_name],
                     orderbook=[leg],
-                    net_credit=net_credit,
-                    max_profit=max_profit,
+                    net_credit=net_credit_c,
+                    max_profit=max_profit_c,
                     max_profit_percent=None,
-                    max_loss=inf(),
+                    max_loss=max_loss_c,
                     max_loss_percent=inf(),
                     ytm=None,
                     annualized_yield=None,
                     max_contracts=max_contracts,
                     margin=None,
-                    RiskReward=safe_rr(max_profit, inf()),
+                    RiskReward=safe_rr(max_profit_c, max_loss_c),
                     break_even=break_even,
                     notes=notes,
                 )

@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.short_strangle import ShortStrangleStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -94,8 +95,8 @@ def test_short_strangle_computes_net_credit_break_evens_and_inf_loss():
     opps = ShortStrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_credit == 8.0
-    assert opp.max_profit == 8.0
+    assert opp.net_credit == 8.0 * CONTRACT_SIZE
+    assert opp.max_profit == 8.0 * CONTRACT_SIZE
     assert opp.max_loss == "inf"
     assert opp.max_loss_percent == "inf"
     assert opp.max_profit_percent is None

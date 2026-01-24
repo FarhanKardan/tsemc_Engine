@@ -32,16 +32,17 @@ Global rules:
 
 Let:
 - \(P_{ask}\) = Ask price for PUT(K) (buy)
+- contractSize = 1000
 
 ### Net
 
-- **net_debit** = \(P_{ask}\)
+- **net_debit** = \(P_{ask} \times contractSize\)
 
 ### Payoff / Risk (cash-settled, European)
 
 - **max_loss** = net_debit
-- **max_profit** = \(K - net_debit\)  (achieved as underlying \(\to 0\))
-- **break_even** = \(K - net_debit\)
+- **max_profit** = \((K - P_{ask}) \times contractSize\)  (achieved as underlying \(\to 0\))
+- **break_even** = \(K - P_{ask}\)  (break-even is per-unit; cash fields are per-contract)
 
 ### Percent Metrics (debit convention)
 

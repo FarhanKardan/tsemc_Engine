@@ -32,10 +32,11 @@ Global rules:
 
 Let:
 - \(P_{bid}\) = Bid price for PUT(K) (sell)
+- contractSize = 1000
 
 ### Net
 
-- **net_credit** = \(P_{bid}\)
+- **net_credit** = \(P_{bid} \times contractSize\)
 
 ### Payoff / Risk (cash-settled, European)
 
@@ -44,8 +45,8 @@ Payoff at expiry for the writer (ignoring fees):
 
 Therefore:
 - **max_profit** = net_credit
-- **max_loss** = \(K - \text{net\_credit}\) (worst case \(S_T \to 0\))
-- **break_even** = \(K - \text{net\_credit}\)
+- **max_loss** = \((K - P_{bid}) \times contractSize\) (worst case \(S_T \to 0\))
+- **break_even** = \(K - P_{bid}\)  (break-even is per-unit; cash fields are per-contract)
 
 > Note: If `net_credit` is 0 or very small, the trade is unattractive but we keep it (global keep-all).
 

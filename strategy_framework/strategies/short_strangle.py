@@ -8,6 +8,7 @@ from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+from strategy_framework.units import to_contract_money, to_contract_number_or_inf
 
 
 def _as_float_strike(k: str) -> Optional[float]:
@@ -166,6 +167,11 @@ class ShortStrangleStrategy(Strategy):
 
         notes = "ytm/annualized_yield skipped until margin/capital formula exists"
 
+        # Report cash values per 1 contract (contractSize=1000).
+        net_credit_c = to_contract_money(net_credit)
+        max_profit_c = to_contract_number_or_inf(net_credit)
+        max_loss_c = to_contract_number_or_inf(inf())
+
         return Opportunity(
             strategy_type=self.type,
             underlying_asset=ctx.underlying_asset,
@@ -175,10 +181,10 @@ class ShortStrangleStrategy(Strategy):
             strike_prices=[float(kp), float(kc)],
             contract_names=[put_name, call_name],
             orderbook=[leg_put, leg_call],
-            net_credit=net_credit,
-            max_profit=net_credit,
+            net_credit=net_credit_c,
+            max_profit=max_profit_c,
             max_profit_percent=None,
-            max_loss=inf(),
+            max_loss=max_loss_c,
             max_loss_percent=inf(),
             ytm=None,
             annualized_yield=None,

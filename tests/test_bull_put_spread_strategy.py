@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.bull_put_spread import BullPutSpreadStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -72,9 +73,9 @@ def test_bull_put_spread_computes_profit_loss_break_even_and_skips_yield():
     assert len(opps) == 1
     opp = opps[0]
 
-    assert opp.net_credit == 4.0
-    assert opp.max_profit == 4.0
-    assert opp.max_loss == 6.0
+    assert opp.net_credit == 4.0 * CONTRACT_SIZE
+    assert opp.max_profit == 4.0 * CONTRACT_SIZE
+    assert opp.max_loss == 6.0 * CONTRACT_SIZE
     assert opp.break_even == 96.0
     assert opp.max_profit_percent == (4.0 / 6.0) * 100.0
     assert opp.max_loss_percent == 100.0

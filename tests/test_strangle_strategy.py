@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.strangle import StrangleStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -97,12 +98,12 @@ def test_strangle_computes_net_debit_and_break_evens_and_inf_profit():
     opps = StrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_debit == 8.0
+    assert opp.net_debit == 8.0 * CONTRACT_SIZE
     assert opp.break_even_lower == 82.0
     assert opp.break_even_upper == 118.0
     assert opp.max_profit == "inf"
     assert opp.max_profit_percent == "inf"
-    assert opp.max_loss == 8.0
+    assert opp.max_loss == 8.0 * CONTRACT_SIZE
     assert opp.max_loss_percent == 100.0
 
 

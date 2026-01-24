@@ -54,6 +54,7 @@ Let:
 - \(P_1^{bid}\) = PUT(\(K_1\)) bid (sell)
 - \(C_3^{ask}\) = CALL(\(K_3\)) ask (buy)
 - \(C_4^{bid}\) = CALL(\(K_4\)) bid (sell)
+- contractSize = 1000
 
 Wing widths:
 - \(W_p = K_2 - K_1\)
@@ -61,7 +62,7 @@ Wing widths:
 
 ### Net debit
 
-- `net_debit = (P2_ask - P1_bid) + (C3_ask - C4_bid)`
+- `net_debit = ((P2_ask - P1_bid) + (C3_ask - C4_bid)) * contractSize`
 
 ### Max loss / Max profit
 
@@ -76,12 +77,12 @@ Profit depends on which side wins:
   - profit = \(-net_debit\)
 
 Define overall max profit:
-- `max_profit = max(W_p, W_c) - net_debit`
+- `max_profit = (max(W_p, W_c) - ((P2_ask - P1_bid) + (C3_ask - C4_bid))) * contractSize`
 
 ### Break-evens
 
-- **break_even_lower** = \(K_2 - net_debit\)
-- **break_even_upper** = \(K_3 + net_debit\)
+- **break_even_lower** = \(K_2 - ((P2_ask - P1_bid) + (C3_ask - C4_bid))\)  (break-even is per-unit; cash fields are per-contract)
+- **break_even_upper** = \(K_3 + ((P2_ask - P1_bid) + (C3_ask - C4_bid))\)
 
 ### Percent Metrics (debit convention)
 

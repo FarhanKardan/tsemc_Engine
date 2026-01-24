@@ -253,6 +253,28 @@ def scan_symbol_optionchain(
     if not isinstance(optionchain_by_symbol, dict):
         return []
 
+    def _remaining_days_from_overview(*, exp: str) -> Optional[int]:
+        """
+        Prefer overview.remainedDay when available (confirmed in planning/docs),
+        fall back to date-diff based computation when not present.
+        """
+        if not isinstance(overview, dict):
+            return None
+        for item in overview.values():
+            if not isinstance(item, dict):
+                continue
+            if item.get("lval30_UA") != symbol:
+                continue
+            if str(item.get("endDate") or "") != str(exp):
+                continue
+            try:
+                rd = int(item.get("remainedDay"))
+            except Exception:
+                rd = None
+            if rd is not None and rd >= 0:
+                return rd
+        return None
+
     s0 = resolve_underlying_price(symbol=symbol, underlying_snapshot=underlying_snapshot, overview=overview)
     if s0 is None:
         # If we cannot resolve S0 at all, it's safer to return no results.
@@ -287,7 +309,8 @@ def scan_symbol_optionchain(
         ctx = StrategyContext(
             underlying_asset=symbol,
             expiry_date=str(exp),
-            remaining_days_to_expiry=remaining_days_by_expiry(expiry_date=str(exp)),
+            remaining_days_to_expiry=_remaining_days_from_overview(exp=str(exp))
+            or remaining_days_by_expiry(expiry_date=str(exp)),
             underlying_price=float(s0),
         )
         batch = strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config)

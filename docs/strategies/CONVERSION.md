@@ -50,7 +50,8 @@ Fallback:
 
 ### Net cashflow now (per 1 contract, in Rials)
 
-- `net_debit = S0 + P_ask - C_bid`
+- contractSize = 1000
+- `net_debit = (S0 + P_ask - C_bid) * contractSize`
 
 ### Terminal value at expiry (cash-settled options, European)
 
@@ -58,7 +59,7 @@ Ignoring fees/financing:
 - Terminal combined cash/asset behavior is equivalent to receiving **\(K\)** at expiry.
 
 So we can define:
-- `profit = K - net_debit`
+- `profit = (K * contractSize) - net_debit`
 
 ### Max profit / loss
 
@@ -85,7 +86,7 @@ If financing/fees later exist, we will adjust.
 
 ### Net cashflow now
 
-- `net_credit = S0 + P_bid - C_ask`
+- `net_credit = (S0 + P_bid - C_ask) * contractSize`
 
 ### Terminal value at expiry
 
@@ -93,7 +94,7 @@ Ignoring fees/financing:
 - Terminal behavior is equivalent to paying **\(K\)** at expiry.
 
 So we can define:
-- `profit = net_credit - K`
+- `profit = net_credit - (K * contractSize)`
 
 ### Yield / margin
 

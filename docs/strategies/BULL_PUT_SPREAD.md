@@ -33,16 +33,17 @@ Let:
 - \(P1_{bid}\) = Bid price for PUT(K1)  (sell)
 - \(P2_{ask}\) = Ask price for PUT(K2)  (buy)
 - \(W = K1 - K2\) (strike width, positive)
+- contractSize = 1000
 
 ### Net
 
-- **net_credit** = \(P1_{bid} - P2_{ask}\)
+- **net_credit** = \((P1_{bid} - P2_{ask}) \times contractSize\)
 
 ### Payoff / Risk
 
 - **max_profit** = net_credit
-- **max_loss** = \(W - net_credit\)
-- **break_even** = \(K1 - net_credit\)
+- **max_loss** = \((W - (P1_{bid} - P2_{ask})) \times contractSize\)
+- **break_even** = \(K1 - (P1_{bid} - P2_{ask})\)  (break-even is per-unit; cash fields are per-contract)
 
 > Note: If `net_credit` is negative, this “bull put spread” becomes a net-debit position; we will **still keep it** and let sorting/filtering push it down (same philosophy as you confirmed).
 

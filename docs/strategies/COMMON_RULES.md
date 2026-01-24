@@ -24,6 +24,13 @@ See also:
 - Filtering must be supported across multiple fields (profit%, max loss, days to expiry, liquidity, etc.).
 - Filters are user-configurable; sensible defaults can be applied later.
 
+## Units (Contract Size)
+
+- **Contract size**: 1000
+- **Monetary fields** (`net_debit`, `net_credit`, `max_profit`/max payout, `max_loss`, `margin`) are reported as **per 1 contract totals**:
+  - compute per-unit cash value using the formulas
+  - then multiply by `contract_size` (=1000)
+
 ## Unbounded Values
 
 - When a strategy has unbounded max profit / risk-reward (e.g., `LONG_CALL`):

@@ -12,7 +12,8 @@ See also:
 ## Units & Conventions
 
 - **Prices**: Rials (as returned by TSETMC). If we present Tomans, that is formatting only.
-- **Contract size**: 1000 (multiply per-contract P/L if reporting totals).
+- **Contract size**: 1000
+  - All monetary fields in this schema (`net_debit`, `net_credit`, `max_profit`, `max_loss`, `margin`) are **per 1 contract totals** (i.e., already multiplied by `contract_size`).
 - **Execution pricing**: BUY at Ask (`pMeOf`), SELL at Bid (`pMeDem`) from top-of-book only.
 - **Unbounded values**: represented as `inf` (per confirmed global rule).
 - **Yield**:

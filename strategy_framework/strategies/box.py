@@ -8,6 +8,7 @@ from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
+from strategy_framework.units import to_contract_money, to_contract_number_or_inf
 
 
 def _as_float_strike(k: str) -> Optional[float]:
@@ -224,15 +225,15 @@ class LongBoxStrategy(Strategy):
             strike_prices=[float(k1), float(k2)],
             contract_names=contract_names,
             orderbook=orderbook,  # type: ignore[arg-type]
-            net_debit=net_debit,
-            max_profit=max_profit,
+            net_debit=to_contract_money(net_debit),
+            max_profit=to_contract_number_or_inf(max_profit),
             max_profit_percent=max_profit_percent,
-            max_loss=max_loss,
+            max_loss=to_contract_number_or_inf(max_loss),
             max_loss_percent=max_loss_percent,
             ytm=ytm,
             annualized_yield=annualized,
             max_contracts=max_contracts,
-            RiskReward=safe_rr(max_profit, max_loss),
+            RiskReward=safe_rr(to_contract_number_or_inf(max_profit), to_contract_number_or_inf(max_loss)),
             notes=notes,
         )
         return opp
@@ -388,13 +389,13 @@ class ShortBoxStrategy(Strategy):
             strike_prices=[float(k1), float(k2)],
             contract_names=contract_names,
             orderbook=orderbook,  # type: ignore[arg-type]
-            net_credit=net_credit,
-            max_profit=max_profit,
-            max_loss=max_loss,
+            net_credit=to_contract_money(net_credit),
+            max_profit=to_contract_number_or_inf(max_profit),
+            max_loss=to_contract_number_or_inf(max_loss),
             ytm=None,
             annualized_yield=None,
             max_contracts=max_contracts,
-            RiskReward=safe_rr(max_profit, max_loss),
+            RiskReward=safe_rr(to_contract_number_or_inf(max_profit), to_contract_number_or_inf(max_loss)),
             notes=notes,
         )
 

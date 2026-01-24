@@ -35,10 +35,11 @@ Global rules:
 Let:
 - \(C_{bid}\) = Bid price for CALL(K) (sell)
 - \(P_{bid}\) = Bid price for PUT(K) (sell)
+- contractSize = 1000
 
 ### Net
 
-- **net_credit** = \(C_{bid} + P_{bid}\)
+- **net_credit** = \((C_{bid} + P_{bid}) \times contractSize\)
 
 ### Payoff / Risk (cash-settled, European)
 
@@ -48,8 +49,8 @@ Writer P/L at expiry (ignoring fees):
 Therefore:
 - **max_profit** = net_credit
 - **max_loss** = \(+\infty\) (unbounded on upside)
-- **break_even_upper** = \(K + \text{net\_credit}\)
-- **break_even_lower** = \(K - \text{net\_credit}\)
+- **break_even_upper** = \(K + (C_{bid} + P_{bid})\)  (break-even is per-unit; cash fields are per-contract)
+- **break_even_lower** = \(K - (C_{bid} + P_{bid})\)
 
 Downside note (informational):
 - Worst downside loss as \(S_T \to 0\) is \(K - \text{net\_credit}\) (finite), but upside is unbounded → overall max_loss is `inf`.

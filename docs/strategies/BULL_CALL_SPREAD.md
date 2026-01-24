@@ -33,16 +33,17 @@ Let:
 - \(C1_{ask}\) = Ask price for CALL(K1)
 - \(C2_{bid}\) = Bid price for CALL(K2)
 - \(W = K2 - K1\) (strike width)
+- contractSize = 1000
 
 ### Net
 
-- **net_debit** = \(C1_{ask} - C2_{bid}\)
+- **net_debit** = \((C1_{ask} - C2_{bid}) \times contractSize\)
 
 ### Payoff / Risk
 
 - **max_loss** = net_debit
-- **max_profit** = \(W - net_debit\)
-- **break_even** = \(K1 + net_debit\)
+- **max_profit** = \((W - (C1_{ask} - C2_{bid})) \times contractSize\)
+- **break_even** = \(K1 + (C1_{ask} - C2_{bid})\)  (break-even is per-unit; cash fields are per-contract)
 
 ### Percent Metrics (needs your confirmation)
 

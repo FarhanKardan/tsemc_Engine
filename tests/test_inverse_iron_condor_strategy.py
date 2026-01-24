@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.inverse_iron_condor import InverseIronCondorStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -89,9 +90,9 @@ def test_inverse_iron_condor_computes_net_debit_profit_and_break_evens_and_yield
     opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_debit == 6.0
-    assert opp.max_loss == 6.0
-    assert opp.max_profit == 4.0
+    assert opp.net_debit == 6.0 * CONTRACT_SIZE
+    assert opp.max_loss == 6.0 * CONTRACT_SIZE
+    assert opp.max_profit == 4.0 * CONTRACT_SIZE
     assert opp.break_even_lower == 84.0
     assert opp.break_even_upper == 116.0
     assert opp.max_contracts == 6  # min(9,8,7,6)

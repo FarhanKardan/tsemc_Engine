@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.box import LongBoxStrategy, ShortBoxStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -81,9 +82,9 @@ def test_box_strategy_computes_long_box_profit():
     opps = LongBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_debit == 8.0
-    assert opp.max_profit == 2.0
-    assert opp.max_loss == 0.0
+    assert opp.net_debit == 8.0 * CONTRACT_SIZE
+    assert opp.max_profit == 2.0 * CONTRACT_SIZE
+    assert opp.max_loss == 0.0 * CONTRACT_SIZE
     assert opp.max_contracts == 10
     assert opp.max_profit_percent == 25.0
 
@@ -123,9 +124,9 @@ def test_box_strategy_computes_short_box_profit_and_skips_yield():
     opps = ShortBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_credit == 8.0
-    assert opp.max_profit == 0.0
-    assert opp.max_loss == 2.0
+    assert opp.net_credit == 8.0 * CONTRACT_SIZE
+    assert opp.max_profit == 0.0 * CONTRACT_SIZE
+    assert opp.max_loss == 2.0 * CONTRACT_SIZE
     assert opp.ytm is None
     assert opp.annualized_yield is None
 

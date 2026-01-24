@@ -32,10 +32,11 @@ Global rules:
 
 Let:
 - \(C_{bid}\) = Bid price for CALL(K) (sell)
+- contractSize = 1000
 
 ### Net
 
-- **net_credit** = \(C_{bid}\)
+- **net_credit** = \(C_{bid} \times contractSize\)
 
 ### Payoff / Risk (cash-settled, European)
 
@@ -45,7 +46,7 @@ Payoff at expiry for the writer (ignoring fees):
 Therefore:
 - **max_profit** = net_credit
 - **max_loss** = \(+\infty\) (unbounded)
-- **break_even** = \(K + \text{net\_credit}\)
+- **break_even** = \(K + C_{bid}\)  (break-even is per-unit; cash fields are per-contract)
 
 ### Percent Metrics (needs your confirmation for unbounded loss)
 

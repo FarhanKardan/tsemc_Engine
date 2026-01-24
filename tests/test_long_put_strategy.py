@@ -1,5 +1,6 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.long_put import LongPutStrategy
+from strategy_framework.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -59,9 +60,9 @@ def test_long_put_computes_profit_break_even_and_yield():
     opps = LongPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
     assert len(opps) == 1
     opp = opps[0]
-    assert opp.net_debit == 5.0
-    assert opp.max_profit == 105.0
-    assert opp.max_loss == 5.0
+    assert opp.net_debit == 5.0 * CONTRACT_SIZE
+    assert opp.max_profit == 105.0 * CONTRACT_SIZE
+    assert opp.max_loss == 5.0 * CONTRACT_SIZE
     assert opp.break_even == 105.0
     assert opp.ytm == 105.0 / 5.0
     assert opp.annualized_yield == opp.ytm * (365 / 10)

@@ -33,16 +33,17 @@ Let:
 - \(C1_{bid}\) = Bid price for CALL(K1) (sell)
 - \(C2_{ask}\) = Ask price for CALL(K2) (buy)
 - \(W = K2 - K1\) (strike width, positive)
+- contractSize = 1000
 
 ### Net
 
-- **net_credit** = \(C1_{bid} - C2_{ask}\)
+- **net_credit** = \((C1_{bid} - C2_{ask}) \times contractSize\)
 
 ### Payoff / Risk
 
 - **max_profit** = net_credit
-- **max_loss** = \(W - net_credit\)
-- **break_even** = \(K1 + net_credit\)
+- **max_loss** = \((W - (C1_{bid} - C2_{ask})) \times contractSize\)
+- **break_even** = \(K1 + (C1_{bid} - C2_{ask})\)  (break-even is per-unit; cash fields are per-contract)
 
 > Note: If `net_credit` is negative, this “bear call spread” becomes a net-debit position; we will **still keep it** and let sorting/filtering push it down (same philosophy you confirmed).
 
