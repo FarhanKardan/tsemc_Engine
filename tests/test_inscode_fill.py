@@ -64,3 +64,52 @@ def test_scanner_fills_leg_source_inscode_from_optionchain():
     assert opps[0].orderbook[0].source.insCode == "123"
 
 
+class _UnderlyingLegStrategy:
+    type: StrategyType = StrategyType.CONVERSION
+
+    def find_opportunities(self, *, ctx: StrategyContext, strikes: dict, config: StrategyConfig):
+        leg = ExecutionLeg(
+            leg_type=InstrumentType.UNDERLYING,
+            side=Side.BUY,
+            strike=None,
+            contract_name=ctx.underlying_asset,
+            execution_price_type="CLOSE",
+            execution_price=ctx.underlying_price,
+            execution_volume=0,
+            source=OrderbookSource(insCode=None),
+        )
+        return [
+            Opportunity(
+                strategy_type=self.type,
+                underlying_asset=ctx.underlying_asset,
+                underlying_price=ctx.underlying_price,
+                expiry_date=ctx.expiry_date,
+                remaining_days_to_expiry=ctx.remaining_days_to_expiry,
+                max_profit=0.0,
+                max_loss=0.0,
+                contract_names=[ctx.underlying_asset],
+                orderbook=[leg],
+                strike_prices=[],
+                max_contracts=1,
+            )
+        ]
+
+
+def test_scanner_fills_underlying_leg_inscode_from_overview():
+    # overview items contain uaInsCode for the underlying symbol
+    overview = {
+        "any": {"lval30_UA": "SYM", "uaInsCode": "U123", "pClosing_UA": 100.0},
+    }
+    opps = scan_symbol_optionchain(
+        strategy=_UnderlyingLegStrategy(),
+        symbol="SYM",
+        optionchain_by_symbol={"20260114": {}},
+        overview=overview,
+        underlying_snapshot=None,
+        strategy_config=StrategyConfig(),
+        expiry_date="20260114",
+    )
+    assert len(opps) == 1
+    assert opps[0].orderbook[0].source.insCode == "U123"
+
+

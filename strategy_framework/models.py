@@ -50,8 +50,8 @@ class Opportunity(BaseModel):
     max_loss: NumberOrInf
     max_loss_percent: Optional[NumberOrInf] = None
 
-    ytm: Optional[float] = None
-    annualized_yield: Optional[float] = None
+    ytm: Optional[NumberOrInf] = None
+    annualized_yield: Optional[NumberOrInf] = None
 
     contract_names: list[str] = Field(default_factory=list)
     orderbook: list[ExecutionLeg] = Field(default_factory=list)

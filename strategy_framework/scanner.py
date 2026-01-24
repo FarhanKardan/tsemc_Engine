@@ -9,6 +9,7 @@ from strategy_framework.interface import Strategy, StrategyConfig, StrategyConte
 from strategy_framework.margin import calculate_opportunity_margin
 from strategy_framework.models import Opportunity
 from strategy_framework.strategy_type import StrategyType
+from strategy_framework.types import InstrumentType
 
 
 DEFAULT_UNDERLYING_SNAPSHOT_PRICE_KEYS: Tuple[str, ...] = (
@@ -103,6 +104,40 @@ def remaining_days_by_expiry(*, expiry_date: str, now: Optional[date] = None) ->
     today = now or datetime.utcnow().date()
     delta = (exp_dt - today).days
     return max(int(delta), 0)
+
+
+def resolve_underlying_inscode(*, symbol: str, underlying_snapshot: Optional[dict], overview: Optional[dict]) -> Optional[str]:
+    """
+    Best-effort underlying insCode resolution (for filling UNDERLYING legs' OrderbookSource.insCode).
+    Priority:
+    1) underlying_snapshot fields (if present)
+    2) overview uaInsCode / underlying_code
+    """
+
+    if isinstance(underlying_snapshot, dict):
+        # Sometimes callers may include insCode at top-level or inside data.
+        for k in ("insCode", "_insCode", "uaInsCode", "underlying_code"):
+            v = underlying_snapshot.get(k)
+            if isinstance(v, str) and v:
+                return v
+        data = underlying_snapshot.get("data")
+        if isinstance(data, dict):
+            for k in ("insCode", "_insCode", "uaInsCode", "underlying_code"):
+                v = data.get(k)
+                if isinstance(v, str) and v:
+                    return v
+
+    if isinstance(overview, dict):
+        for item in overview.values():
+            if not isinstance(item, dict):
+                continue
+            if item.get("lval30_UA") != symbol:
+                continue
+            v = item.get("uaInsCode") or item.get("underlying_code")
+            if isinstance(v, str) and v:
+                return v
+
+    return None
 
 
 @dataclass(frozen=True)
@@ -225,6 +260,8 @@ def scan_symbol_optionchain(
 
     opps: List[Opportunity] = []
 
+    underlying_inscode = resolve_underlying_inscode(symbol=symbol, underlying_snapshot=underlying_snapshot, overview=overview)
+
     expiries = [expiry_date] if expiry_date else list(optionchain_by_symbol.keys())
     for exp in expiries:
         if not exp:
@@ -260,6 +297,10 @@ def scan_symbol_optionchain(
             for leg in o.orderbook or []:
                 if not leg.source or leg.source.insCode:
                     continue
+                if leg.leg_type == InstrumentType.UNDERLYING:
+                    if isinstance(underlying_inscode, str) and underlying_inscode:
+                        leg.source.insCode = underlying_inscode
+                    continue
                 cn = getattr(leg, "contract_name", None)
                 if isinstance(cn, str) and cn in contract_to_ins:
                     leg.source.insCode = contract_to_ins[cn]
@@ -271,6 +312,10 @@ def scan_symbol_optionchain(
     for o in opps:
         if not o.timestamp:
             o.timestamp = found_at
+        # If max_profit is unbounded, yield metrics are also unbounded (per requirement).
+        if o.max_profit == "inf":
+            o.ytm = "inf"
+            o.annualized_yield = "inf"
 
     # Populate margin centrally (so all strategies benefit) before filter/sort.
     for o in opps:
