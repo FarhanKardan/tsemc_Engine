@@ -94,6 +94,9 @@ class Opportunity(BaseModel):
     margin_total: Optional[float] = None
     RiskReward: Optional[NumberOrInf] = None
 
+    # UI hint: whether user is allowed to remove margin for this strategy.
+    allow_remove_margin: bool = False
+
     # Debug / computation helpers (optional)
     net_debit: Optional[float] = None
     net_credit: Optional[float] = None

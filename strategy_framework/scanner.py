@@ -284,6 +284,15 @@ def scan_symbol_optionchain(
 
     underlying_inscode = resolve_underlying_inscode(symbol=symbol, underlying_snapshot=underlying_snapshot, overview=overview)
 
+    allow_remove_margin_strategies = {
+        StrategyType.BULL_CALL_SPREAD,
+        StrategyType.STRADDLE,
+        StrategyType.STRANGLE,
+        StrategyType.CONVERSION,
+        StrategyType.LONG_BOX,
+        StrategyType.BEAR_PUT_SPREAD,
+    }
+
     expiries = [expiry_date] if expiry_date else list(optionchain_by_symbol.keys())
     for exp in expiries:
         if not exp:
@@ -314,6 +323,10 @@ def scan_symbol_optionchain(
             underlying_price=float(s0),
         )
         batch = strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config)
+
+        # Fill UI hint centrally for consistency across strategies.
+        for o in batch:
+            o.allow_remove_margin = o.strategy_type in allow_remove_margin_strategies
 
         # Fill insCode on orderbook legs (strategies don't currently set it).
         for o in batch:
