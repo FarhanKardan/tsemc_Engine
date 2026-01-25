@@ -3,7 +3,7 @@ from __future__ import annotations
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, Field, field_serializer, model_serializer
 
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import ExecutionPriceType, InstrumentType, NumberOrInf, Side
@@ -142,6 +142,23 @@ class Opportunity(BaseModel):
     @field_serializer("strike_prices", when_used="json")
     def _ser_strike_prices(self, v: list[float]) -> list[float]:
         return [_round2(float(x)) for x in (v or [])]
+
+    @model_serializer(mode="wrap", when_used="json")
+    def _ser_opportunity_json(self, handler):
+        """
+        Customize JSON output without mutating internal values.
+
+        Requirement:
+        - LONG_BOX, SHORT_BOX, CONVERSION must NOT have break-even fields in output.
+        """
+
+        data = handler(self)
+        if self.strategy_type in (StrategyType.LONG_BOX, StrategyType.SHORT_BOX, StrategyType.CONVERSION):
+            # Keep keys present for UI compatibility, but force null values.
+            data["break_even"] = None
+            data["break_even_lower"] = None
+            data["break_even_upper"] = None
+        return data
 
 
 def inf() -> str:
