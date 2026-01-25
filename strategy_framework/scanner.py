@@ -14,17 +14,17 @@ from strategy_framework.types import InstrumentType
 
 DEFAULT_UNDERLYING_SNAPSHOT_PRICE_KEYS: Tuple[str, ...] = (
     # closingPriceInfo commonly includes pClosing; keep as first-choice constant.
-    "pClosing",
-    # fallbacks (best-effort)
     "pDrCotVal",
+    # fallbacks (best-effort)
+    "pClosing",
     "price",
 )
 
 DEFAULT_OVERVIEW_UNDERLYING_PRICE_KEYS: Tuple[str, ...] = (
     # confirmed name in planning docs
-    "pClosing_UA",
-    # best-effort fallbacks (some feeds may use these)
     "pDrCotVal_UA",
+    # best-effort fallbacks (some feeds may use these)
+    "pClosing_UA",
     "price_UA",
 )
 

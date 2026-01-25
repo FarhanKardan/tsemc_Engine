@@ -174,13 +174,10 @@ def safe_rr(max_profit: NumberOrInf, max_loss: NumberOrInf) -> Optional[NumberOr
     """
     Computes RiskReward when meaningful.
     - If max_loss == 0 and max_profit > 0 => inf
-    - If max_loss is inf => 0
-    - If max_profit is inf and max_loss finite => inf
+    - If either max_profit or max_loss is inf => inf (do not compute ratio)
     """
 
-    if max_loss == "inf":
-        return 0.0
-    if max_profit == "inf":
+    if max_loss == "inf" or max_profit == "inf":
         return "inf"
     try:
         ml = float(max_loss)
