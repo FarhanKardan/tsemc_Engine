@@ -150,6 +150,9 @@ class BullCallSpreadStrategy(Strategy):
         width = float(k2 - k1)
         max_profit = width - net_debit
         max_loss = net_debit
+        # Break-even for bull call spread (debit):
+        # break_even = K1 + net_debit  (aka "net premium + K1")
+        break_even = float(k1) + net_debit
 
         if net_debit > 0:
             max_profit_percent = (max_profit / net_debit) * 100.0
@@ -195,6 +198,7 @@ class BullCallSpreadStrategy(Strategy):
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),
+            break_even=break_even,
             notes=notes,
         )
 

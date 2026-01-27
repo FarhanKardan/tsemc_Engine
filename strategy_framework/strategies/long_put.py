@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
-from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, safe_rr
+from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, inf, safe_rr
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
@@ -54,11 +54,10 @@ class LongPutStrategy(Strategy):
 
     Confirmed:
     - net_debit = put_ask
-    - max_profit = K - net_debit
+    - max_profit = inf
     - max_loss = net_debit
     - break_even = K - net_debit
-    - ytm = max_profit/net_debit
-    - annualized_yield = ytm * (365 / remaining_days_to_expiry)
+    - ytm/annualized_yield skipped (unbounded max_profit)
     """
 
     type: StrategyType = StrategyType.LONG_PUT
@@ -97,20 +96,16 @@ class LongPutStrategy(Strategy):
                 continue
 
             net_debit = float(p_ask)
-            max_profit = float(k) - net_debit
+            max_profit = inf()
             max_loss = net_debit
             break_even = float(k) - net_debit
 
             if net_debit > 0:
-                max_profit_percent = (max_profit / net_debit) * 100.0
+                max_profit_percent = inf()
                 max_loss_percent = 100.0
-                ytm = max_profit / net_debit
-                annualized = (
-                    ytm * (float(config.day_count) / float(ctx.remaining_days_to_expiry))
-                    if ctx.remaining_days_to_expiry and ctx.remaining_days_to_expiry > 0
-                    else None
-                )
-                notes = None
+                ytm = None
+                annualized = None
+                notes = "ytm/annualized_yield skipped (unbounded max_profit)"
             else:
                 max_profit_percent = None
                 max_loss_percent = None

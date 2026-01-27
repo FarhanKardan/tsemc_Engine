@@ -48,7 +48,7 @@ def test_long_put_computes_profit_break_even_and_yield():
     config = StrategyConfig(min_required_volume=1, day_count=365)
 
     # K=110, put ask 5 -> net_debit=5
-    # max_profit = 110-5=105
+    # max_profit = inf (per user requirement)
     # break_even = 105
     strikes = {
         "110": {
@@ -61,11 +61,13 @@ def test_long_put_computes_profit_break_even_and_yield():
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 5.0 * CONTRACT_SIZE
-    assert opp.max_profit == 105.0 * CONTRACT_SIZE
+    assert opp.max_profit == "inf"
     assert opp.max_loss == 5.0 * CONTRACT_SIZE
     assert opp.break_even == 105.0
-    assert opp.ytm == 105.0 / 5.0
-    assert opp.annualized_yield == opp.ytm * (365 / 10)
+    # When max_profit is inf, yield metrics are forced to inf by the scanner post-processing rules.
+    # Strategy itself leaves them unset.
+    assert opp.ytm is None
+    assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
 

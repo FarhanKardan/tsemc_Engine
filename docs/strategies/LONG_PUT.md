@@ -9,7 +9,7 @@
 - **Position**: Buy a put option (single leg).
 - **View**: Bearish (expects underlying to fall).
 - **Risk**: Limited to premium paid (debit).
-- **Reward**: Limited (max when underlying goes to 0).
+- **Reward**: Unbounded (per current implementation requirement).
 
 ## Legs
 
@@ -41,7 +41,7 @@ Let:
 ### Payoff / Risk (cash-settled, European)
 
 - **max_loss** = net_debit
-- **max_profit** = \((K - P_{ask}) \times contractSize\)  (achieved as underlying \(\to 0\))
+- **max_profit** = `inf`
 - **break_even** = \(K - P_{ask}\)  (break-even is per-unit; cash fields are per-contract)
 
 ### Percent Metrics (debit convention)
@@ -51,9 +51,9 @@ Let:
 
 ### Yield Metrics (debit convention)
 
-Since max profit is bounded, we can compute:
-- `ytm = max_profit / net_debit`
-- `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+Since max profit is unbounded, we skip:
+- `ytm`
+- `annualized_yield`
 
 ## Liquidity / Feasibility
 
@@ -86,12 +86,11 @@ Proposal (mirrors `LONG_CALL`, adapted for bearish):
 
 All confirmation questions are answered:
 
-1) **Formulas**: confirmed (cash-settled, European)
+1) **Formulas**: updated
    - `net_debit = put_ask`
-   - `max_profit = K - net_debit`
+   - `max_profit = inf`
    - `break_even = K - net_debit`
-   - `ytm = max_profit / net_debit`
-   - `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+   - `ytm/annualized_yield`: skipped
 2) **Ranking**: confirmed
    - Primary: cheapest premium (lowest `net_debit`)
    - Secondary: closest break-even (lowest `(underlying_price - break_even)`), then liquidity

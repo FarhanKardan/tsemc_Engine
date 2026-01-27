@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.short_call import ShortCallStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -61,6 +62,8 @@ def test_short_call_computes_break_even_and_infinite_loss():
     opp = opps[0]
     assert opp.net_credit == 7.0 * CONTRACT_SIZE
     assert opp.max_profit == 7.0 * CONTRACT_SIZE
+    # Max profit equals net credit for SHORT_CALL.
+    assert opp.max_profit == opp.net_credit
     assert opp.break_even == 107.0
     assert opp.max_profit_percent is None
     assert opp.max_loss == "inf"
@@ -70,4 +73,51 @@ def test_short_call_computes_break_even_and_infinite_loss():
     assert opp.annualized_yield is None
     assert opp.max_contracts == 12
 
+
+@pytest.mark.parametrize(
+    "k,bid,bid_vol,ask,ask_vol,underlying_price,min_required_volume,expect_opps",
+    [
+        # typical ITM/OTM doesn’t matter for formula; just vary numbers
+        (100, 7, 12, 8, 10, 90.0, 1, 1),
+        (200, 15, 5, 16, 20, 210.0, 1, 1),
+        (50, 1, 100, 2, 1, 55.0, 1, 1),
+        # liquidity filter: bid_vol below min_required_volume -> no opp
+        (100, 7, 1, 8, 10, 90.0, 2, 0),
+        # executable price must be >0; bid=0 should be rejected by not-executable rule
+        (100, 0, 10, 1, 10, 90.0, 1, 0),
+    ],
+)
+def test_short_call_various_numbers(
+    k, bid, bid_vol, ask, ask_vol, underlying_price, min_required_volume, expect_opps
+):
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=float(underlying_price),
+    )
+    config = StrategyConfig(min_required_volume=min_required_volume, day_count=365)
+
+    strikes = {
+        str(k): {
+            "calls_contract_name": f"C{int(k)}",
+            "call_orderbook": _bestlimits(bid=bid, bid_vol=bid_vol, ask=ask, ask_vol=ask_vol),
+        }
+    }
+
+    opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == expect_opps
+    if not opps:
+        return
+
+    opp = opps[0]
+    assert opp.net_credit == float(bid) * CONTRACT_SIZE
+    assert opp.max_profit == float(bid) * CONTRACT_SIZE
+    assert opp.max_profit == opp.net_credit
+    assert opp.break_even == float(k) + float(bid)
+    assert opp.max_profit_percent is None
+    assert opp.max_loss == "inf"
+    assert opp.max_loss_percent == "inf"
+    assert opp.RiskReward == "inf"
+    assert opp.max_contracts == int(bid_vol)
 
