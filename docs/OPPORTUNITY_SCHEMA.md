@@ -53,6 +53,9 @@ See also:
 - `break_even_upper` (number | null)
 - `annualized_yield` (number | null)
 - `max_contracts` (number | null)
+- `total_buy_commission` (number | null) — sum of commissions of BUY legs (per 1 contract, Rials)
+- `total_sell_commission` (number | null) — sum of commissions of SELL legs (per 1 contract, Rials)
+- `total_commission` (number | null) — total commission across all legs (per 1 contract, Rials)
 - `notes` (string | null) — e.g., “yield skipped until margin formula”
 
 ## Leg detail (`orderbook` entries) — confirmed format
@@ -71,6 +74,8 @@ Each entry:
   - Underlying: use `CLOSE` until we have a true underlying orderbook
 - `execution_price` (number)
 - `execution_volume` (number)
+- `commission` (number | null)
+  - Per-leg commission amount (Rials, per 1 contract)
 - `margin` (number | null)
   - BUY legs: `0`
   - UNDERLYING legs: `0`

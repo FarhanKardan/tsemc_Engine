@@ -34,7 +34,10 @@ These are intentionally centralized so we can change them later via constants.
 
 ## Fees & Slippage
 
-- Not included for now
+- We include commissions in opportunity outputs:
+  - Per-leg: `orderbook[i].commission` (Rials, per 1 contract)
+  - Totals: `total_buy_commission`, `total_sell_commission`, `total_commission` (Rials, per 1 contract)
+- Commission rates are configured per underlying symbol via `app_config.commissions_by_symbol`, with env var defaults when missing.
 
 ## Margin
 

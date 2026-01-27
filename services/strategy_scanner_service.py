@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional, Sequence
 
+from core.app_config_loader import load_app_config
+from core.redis_client import get_value_json
 from services.tsetmc_service import TsetmcService
 from strategy_framework.default_registry import build_default_registry
 from strategy_framework.interface import StrategyConfig
@@ -43,6 +45,10 @@ class StrategyScannerService:
         overview = await self.tsetmc_service.get_overview()
         underlying = await self.tsetmc_service.get_underlying_overview_by_symbol(req.symbol)
 
+        app_config = get_value_json("app_config")
+        if not isinstance(app_config, dict):
+            app_config = load_app_config()
+
         cfg = req.strategy_config or StrategyConfig()
 
         return scan_symbol_with_registry(
@@ -53,6 +59,7 @@ class StrategyScannerService:
             overview=overview,
             underlying_snapshot=underlying,
             strategy_config=cfg,
+            app_config=app_config,
             expiry_date=req.expiry_date,
             filters=req.filters,
             sort=req.sort,

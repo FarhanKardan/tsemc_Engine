@@ -47,6 +47,13 @@
     "4": ["خودرو"],
     "5": ["وبملت"]
   },
+  "commissions_by_symbol":{},
+  "commissions_by_symbol_backup": {"اهرم": {
+    "underlying_buy": 0.00125,
+    "underlying_sell": 0.00125,
+    "option_buy": 0.0015,
+    "option_sell": 0.0015
+  }},
   "metrics": {
     "staleness_thresholds_seconds": [10, 30, 60, 300]
   },

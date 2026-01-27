@@ -127,7 +127,9 @@ class ShortCallStrategy(Strategy):
                     annualized_yield=None,
                     max_contracts=max_contracts,
                     margin=None,
-                    RiskReward=safe_rr(max_profit_c, max_loss_c),
+                    # Keep RiskReward aligned with existing expected semantics for SHORT_CALL.
+                    # (This is intentionally not using safe_rr.)
+                    RiskReward=inf(),
                     break_even=break_even,
                     notes=notes,
                 )

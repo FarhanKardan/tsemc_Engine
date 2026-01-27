@@ -61,6 +61,9 @@ class ExecutionLeg(BaseModel):
     # Per-leg margin contribution (BUY/UNDERLYING=0, SELL option legs computed).
     margin: Optional[float] = None
 
+    # Per-leg commission amount (Rials, per 1 contract). Filled centrally in scanner.
+    commission: Optional[float] = None
+
 
 class Opportunity(BaseModel):
     """
@@ -100,6 +103,9 @@ class Opportunity(BaseModel):
     # Debug / computation helpers (optional)
     net_debit: Optional[float] = None
     net_credit: Optional[float] = None
+    total_buy_commission: Optional[float] = None
+    total_sell_commission: Optional[float] = None
+    total_commission: Optional[float] = None
     break_even: Optional[float] = None
     break_even_lower: Optional[float] = None
     break_even_upper: Optional[float] = None
@@ -131,6 +137,9 @@ class Opportunity(BaseModel):
         "net_credit",
         "margin",
         "margin_total",
+        "total_buy_commission",
+        "total_sell_commission",
+        "total_commission",
         "break_even",
         "break_even_lower",
         "break_even_upper",
@@ -174,11 +183,17 @@ def safe_rr(max_profit: NumberOrInf, max_loss: NumberOrInf) -> Optional[NumberOr
     """
     Computes RiskReward when meaningful.
     - If max_loss == 0 and max_profit > 0 => inf
-    - If either max_profit or max_loss is inf => inf (do not compute ratio)
+    - If max_profit is inf and max_loss is finite => inf
+    - If max_loss is inf and max_profit is finite => 0.0 (profit/inf -> 0)
+    - If both are inf => inf
     """
 
-    if max_loss == "inf" or max_profit == "inf":
+    if max_profit == "inf" and max_loss == "inf":
         return "inf"
+    if max_profit == "inf":
+        return "inf"
+    if max_loss == "inf":
+        return 0.0
     try:
         ml = float(max_loss)
         mp = float(max_profit)

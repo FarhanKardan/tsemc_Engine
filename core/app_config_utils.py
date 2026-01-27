@@ -1,9 +1,65 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, TypedDict
 
 from core.redis_client import get_value_json
+
+
+class CommissionRatesPct(TypedDict, total=False):
+    """
+    Commission rates expressed in percent units.
+    Example: 0.00125 means 0.00125% (so amount = base * rate/100).
+    """
+
+    underlying_buy: Optional[float]
+    underlying_sell: Optional[float]
+    option_buy: Optional[float]
+    option_sell: Optional[float]
+
+
+def _to_float_or_none(x: Any) -> Optional[float]:
+    try:
+        if x is None:
+            return None
+        s = str(x).strip()
+        if not s:
+            return None
+        return float(s)
+    except Exception:
+        return None
+
+
+def get_commission_rates_pct_for_symbol(app_config: Dict[str, Any], *, symbol: str) -> CommissionRatesPct:
+    """
+    Resolve commission rates for a given underlying symbol from:
+    1) app_config["commissions_by_symbol"][symbol] (per-field)
+    2) env defaults (per-field)
+
+    Env vars (percent units):
+    - DEFAULT_UNDERLYING_BUY_COMMISSION_PCT
+    - DEFAULT_UNDERLYING_SELL_COMMISSION_PCT
+    - DEFAULT_OPTION_BUY_COMMISSION_PCT
+    - DEFAULT_OPTION_SELL_COMMISSION_PCT
+    """
+
+    sym = (symbol or "").strip()
+    cfg_map = app_config.get("commissions_by_symbol") if isinstance(app_config, dict) else None
+    sym_cfg = cfg_map.get(sym) if isinstance(cfg_map, dict) and sym in cfg_map else None
+    sym_cfg = sym_cfg if isinstance(sym_cfg, dict) else {}
+
+    def _get(key: str, env_key: str) -> Optional[float]:
+        v = _to_float_or_none(sym_cfg.get(key))
+        if v is not None:
+            return v
+        return _to_float_or_none(os.getenv(env_key))
+
+    return CommissionRatesPct(
+        underlying_buy=_get("underlying_buy", "DEFAULT_UNDERLYING_BUY_COMMISSION_PCT"),
+        underlying_sell=_get("underlying_sell", "DEFAULT_UNDERLYING_SELL_COMMISSION_PCT"),
+        option_buy=_get("option_buy", "DEFAULT_OPTION_BUY_COMMISSION_PCT"),
+        option_sell=_get("option_sell", "DEFAULT_OPTION_SELL_COMMISSION_PCT"),
+    )
 
 
 def get_config_no_from_env() -> Optional[str]:

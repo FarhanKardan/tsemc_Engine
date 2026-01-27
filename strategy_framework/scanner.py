@@ -5,11 +5,13 @@ from datetime import date, datetime
 from time import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from core.app_config_utils import get_commission_rates_pct_for_symbol
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.constants import CONTRACT_SIZE
 from strategy_framework.margin import calculate_opportunity_margin
 from strategy_framework.models import Opportunity
 from strategy_framework.strategy_type import StrategyType
-from strategy_framework.types import InstrumentType
+from strategy_framework.types import InstrumentType, Side
 
 
 DEFAULT_UNDERLYING_SNAPSHOT_PRICE_KEYS: Tuple[str, ...] = (
@@ -237,6 +239,7 @@ def scan_symbol_optionchain(
     overview: Optional[dict],
     underlying_snapshot: Optional[dict],
     strategy_config: StrategyConfig,
+    app_config: Optional[dict] = None,
     expiry_date: Optional[str] = None,
     filters: Optional[Sequence[FilterRule]] = None,
     sort: Optional[Sequence[SortRule]] = None,
@@ -353,6 +356,47 @@ def scan_symbol_optionchain(
             o.ytm = "inf"
             o.annualized_yield = "inf"
 
+    # Populate commissions centrally (per-leg + totals), using app_config mapping + env defaults.
+    rates = get_commission_rates_pct_for_symbol(app_config or {}, symbol=symbol)
+    for o in opps:
+        missing = False
+        buy_total = 0.0
+        sell_total = 0.0
+        for leg in o.orderbook or []:
+            rate_pct: Optional[float]
+            if leg.leg_type == InstrumentType.UNDERLYING:
+                rate_pct = rates.get("underlying_buy") if leg.side == Side.BUY else rates.get("underlying_sell")
+            else:
+                rate_pct = rates.get("option_buy") if leg.side == Side.BUY else rates.get("option_sell")
+
+            if rate_pct is None:
+                leg.commission = None
+                missing = True
+                continue
+
+            # Rates are percent units (e.g. 0.00125 means 0.00125%).
+            try:
+                base = float(CONTRACT_SIZE) * float(leg.execution_price)
+                leg.commission = base * float(rate_pct) / 100.0
+            except Exception:
+                leg.commission = None
+                missing = True
+                continue
+
+            if leg.side == Side.BUY:
+                buy_total += float(leg.commission)
+            else:
+                sell_total += float(leg.commission)
+
+        if missing:
+            o.total_buy_commission = None
+            o.total_sell_commission = None
+            o.total_commission = None
+        else:
+            o.total_buy_commission = float(buy_total)
+            o.total_sell_commission = float(sell_total)
+            o.total_commission = float(buy_total + sell_total)
+
     # Populate margin centrally (so all strategies benefit) before filter/sort.
     for o in opps:
         o.margin = calculate_opportunity_margin(opp=o)
@@ -376,6 +420,7 @@ def scan_symbol_with_registry(
     overview: Optional[dict],
     underlying_snapshot: Optional[dict],
     strategy_config: StrategyConfig,
+    app_config: Optional[dict] = None,
     expiry_date: Optional[str] = None,
     filters: Optional[Sequence[FilterRule]] = None,
     sort: Optional[Sequence[SortRule]] = None,
@@ -390,6 +435,7 @@ def scan_symbol_with_registry(
         overview=overview,
         underlying_snapshot=underlying_snapshot,
         strategy_config=strategy_config,
+        app_config=app_config,
         expiry_date=expiry_date,
         filters=filters,
         sort=sort,
