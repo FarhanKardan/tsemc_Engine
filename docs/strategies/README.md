@@ -30,10 +30,15 @@ Architecture/data inputs are defined in:
 - `LONG_PUT.md` (confirmed)
 - `SHORT_PUT.md` (confirmed)
 - `SHORT_CALL.md` (confirmed)
+- `COVERED_CALL.md`
+- `PROTECTIVE_PUT.md`
 - `STRADDLE.md` (confirmed)
 - `SHORT_STRADDLE.md` (confirmed)
 - `STRANGLE.md` (confirmed)
 - `SHORT_STRANGLE.md` (confirmed)
+- `IRON_CONDOR.md`
+- `IRON_BUTTERFLY.md`
+- `INVERSE_IRON_BUTTERFLY.md`
 - `BOX.md` (confirmed)
 - `CONVERSION.md` (confirmed)
 - `INVERSE_IRON_CONDOR.md` (confirmed)

@@ -6,10 +6,15 @@ from strategy_framework.strategies.bear_put_spread import BearPutSpreadStrategy
 from strategy_framework.strategies.box import LongBoxStrategy, ShortBoxStrategy
 from strategy_framework.strategies.bull_call_spread import BullCallSpreadStrategy
 from strategy_framework.strategies.bull_put_spread import BullPutSpreadStrategy
+from strategy_framework.strategies.covered_call import CoveredCallStrategy
 from strategy_framework.strategies.conversion import ConversionStrategy
+from strategy_framework.strategies.iron_butterfly import IronButterflyStrategy
+from strategy_framework.strategies.iron_condor import IronCondorStrategy
+from strategy_framework.strategies.inverse_iron_butterfly import InverseIronButterflyStrategy
 from strategy_framework.strategies.inverse_iron_condor import InverseIronCondorStrategy
 from strategy_framework.strategies.long_call import LongCallStrategy
 from strategy_framework.strategies.long_put import LongPutStrategy
+from strategy_framework.strategies.protective_put import ProtectivePutStrategy
 from strategy_framework.strategies.short_call import ShortCallStrategy
 from strategy_framework.strategies.short_put import ShortPutStrategy
 from strategy_framework.strategies.short_straddle import ShortStraddleStrategy
@@ -27,6 +32,10 @@ def build_default_registry() -> StrategyRegistry:
     reg.register(ShortPutStrategy())
     reg.register(ShortCallStrategy())
 
+    # Underlying + option combos
+    reg.register(CoveredCallStrategy())
+    reg.register(ProtectivePutStrategy())
+
     # Spreads
     reg.register(BullCallSpreadStrategy())
     reg.register(BearPutSpreadStrategy())
@@ -43,6 +52,9 @@ def build_default_registry() -> StrategyRegistry:
     reg.register(LongBoxStrategy())
     reg.register(ShortBoxStrategy())
     reg.register(ConversionStrategy())
+    reg.register(IronCondorStrategy())
+    reg.register(IronButterflyStrategy())
+    reg.register(InverseIronButterflyStrategy())
     reg.register(InverseIronCondorStrategy())
 
     return reg
