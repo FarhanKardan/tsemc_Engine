@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from dataclasses import replace
 from datetime import date, datetime
 from time import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -325,7 +326,11 @@ def scan_symbol_optionchain(
             or remaining_days_by_expiry(expiry_date=str(exp)),
             underlying_price=float(s0),
         )
-        batch = strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=strategy_config)
+        # Resolve and inject commission rates (percent units) so strategies can compute
+        # commission-adjusted break-evens when desired.
+        rates = get_commission_rates_pct_for_symbol(app_config or {}, symbol=symbol)
+        cfg_for_symbol = replace(strategy_config, commission_rates_pct=dict(rates))
+        batch = strategy.find_opportunities(ctx=ctx, strikes=expiry_slice, config=cfg_for_symbol)
 
         # Fill UI hint centrally for consistency across strategies.
         for o in batch:
@@ -357,8 +362,18 @@ def scan_symbol_optionchain(
             o.annualized_yield = "inf"
 
     # Populate commissions centrally (per-leg + totals), using app_config mapping + env defaults.
+    # If a strategy already populated commissions (e.g. to adjust break-evens), we keep them.
     rates = get_commission_rates_pct_for_symbol(app_config or {}, symbol=symbol)
     for o in opps:
+        already_has_all = True
+        for leg in o.orderbook or []:
+            if leg.commission is None:
+                already_has_all = False
+                break
+        if already_has_all and o.total_commission is not None:
+            # Trust strategy-populated values.
+            continue
+
         missing = False
         buy_total = 0.0
         sell_total = 0.0

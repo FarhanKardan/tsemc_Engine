@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.protective_put import ProtectivePutStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -59,4 +60,37 @@ def test_protective_put_computes_break_even_and_inf_profit():
     assert opp.break_even == 103.0
     assert opp.max_contracts == 9
 
+
+def test_protective_put_break_even_includes_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "95": {
+            "puts_contract_name": "P95",
+            "put_orderbook": _bestlimits(bid=2, bid_vol=10, ask=3, ask_vol=9),
+        }
+    }
+
+    opps = ProtectivePutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+
+    assert opp.total_commission == pytest.approx(1030.0)
+    # break_even per unit: 103 + (1030/1000) = 104.03
+    assert opp.break_even == pytest.approx(104.03)
 

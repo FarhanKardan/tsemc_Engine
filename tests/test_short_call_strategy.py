@@ -74,6 +74,40 @@ def test_short_call_computes_break_even_and_infinite_loss():
     assert opp.max_contracts == 12
 
 
+def test_short_call_break_even_includes_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=90.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "100": {
+            "calls_contract_name": "C100",
+            "call_orderbook": _bestlimits(bid=7, bid_vol=12, ask=8, ask_vol=10),
+        }
+    }
+
+    opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+
+    # total_commission per contract: 1000 * 7 * 1% = 70
+    assert opp.total_commission == pytest.approx(70.0)
+    # break_even = K + net_credit - (total_commission/1000) = 107 - 0.07
+    assert opp.break_even == pytest.approx(106.93)
+
 @pytest.mark.parametrize(
     "k,bid,bid_vol,ask,ask_vol,underlying_price,min_required_volume,expect_opps",
     [

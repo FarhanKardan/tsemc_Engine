@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.iron_condor import IronCondorStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -108,4 +109,59 @@ def test_iron_condor_computes_break_evens_and_profit_loss():
     assert opp.break_even_upper == 250.0 + 8.0
     assert opp.max_contracts == 6
 
+
+def test_iron_condor_break_evens_include_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=200.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "100": {
+            "puts_contract_name": "P100",
+            "calls_contract_name": "C100",
+            "put_orderbook": _bestlimits(bid=1, bid_vol=10, ask=2, ask_vol=9),
+            "call_orderbook": _bestlimits(bid=1, bid_vol=10, ask=2, ask_vol=9),
+        },
+        "150": {
+            "puts_contract_name": "P150",
+            "calls_contract_name": "C150",
+            "put_orderbook": _bestlimits(bid=5, bid_vol=8, ask=6, ask_vol=8),
+            "call_orderbook": _bestlimits(bid=1, bid_vol=8, ask=2, ask_vol=8),
+        },
+        "250": {
+            "puts_contract_name": "P250",
+            "calls_contract_name": "C250",
+            "put_orderbook": _bestlimits(bid=1, bid_vol=7, ask=2, ask_vol=7),
+            "call_orderbook": _bestlimits(bid=6, bid_vol=7, ask=7, ask_vol=7),
+        },
+        "300": {
+            "puts_contract_name": "P300",
+            "calls_contract_name": "C300",
+            "put_orderbook": _bestlimits(bid=1, bid_vol=6, ask=2, ask_vol=6),
+            "call_orderbook": _bestlimits(bid=1, bid_vol=6, ask=1, ask_vol=6),
+        },
+    }
+
+    opps = IronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) >= 1
+    opp = opps[0]
+
+    # total_commission per contract: 1000*(2+5+6+1)*1% = 140
+    assert opp.total_commission == pytest.approx(140.0)
+    # short iron condor: lower += c, upper -= c where c=140/1000=0.14
+    assert opp.break_even_lower == pytest.approx(142.14)
+    assert opp.break_even_upper == pytest.approx(257.86)
 

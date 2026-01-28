@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.short_put import ShortPutStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -71,4 +72,37 @@ def test_short_put_computes_profit_loss_and_break_even():
     assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
+
+def test_short_put_break_even_includes_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=120.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "110": {
+            "puts_contract_name": "P110",
+            "put_orderbook": _bestlimits(bid=5, bid_vol=10, ask=6, ask_vol=10),
+        }
+    }
+
+    opps = ShortPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+
+    assert opp.total_commission == pytest.approx(50.0)
+    # break_even = K - net_credit + (total_commission/1000) = 105 + 0.05
+    assert opp.break_even == pytest.approx(105.05)
 

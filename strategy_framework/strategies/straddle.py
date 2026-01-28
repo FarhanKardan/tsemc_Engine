@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.breakeven_commission import maybe_apply_commissions_and_adjust_break_evens
 from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, inf, safe_rr
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
@@ -116,30 +117,30 @@ class StraddleStrategy(Strategy):
             max_loss_c = to_contract_number_or_inf(max_loss)
             max_profit_c = to_contract_number_or_inf(max_profit)
 
-            out.append(
-                Opportunity(
-                    strategy_type=self.type,
-                    underlying_asset=ctx.underlying_asset,
-                    underlying_price=float(ctx.underlying_price),
-                    expiry_date=ctx.expiry_date,
-                    remaining_days_to_expiry=ctx.remaining_days_to_expiry,
-                    strike_prices=[float(k)],
-                    contract_names=[call_name, put_name],
-                    orderbook=[leg_call, leg_put],
-                    net_debit=net_debit_c,
-                    max_profit=max_profit_c,
-                    max_profit_percent=inf(),
-                    max_loss=max_loss_c,
-                    max_loss_percent=100.0,
-                    ytm=None,
-                    annualized_yield=None,
-                    max_contracts=max_contracts,
-                    margin=None,
-                    RiskReward=safe_rr(max_profit_c, max_loss_c),
-                    break_even_lower=break_even_lower,
-                    break_even_upper=break_even_upper,
-                )
+            opp = Opportunity(
+                strategy_type=self.type,
+                underlying_asset=ctx.underlying_asset,
+                underlying_price=float(ctx.underlying_price),
+                expiry_date=ctx.expiry_date,
+                remaining_days_to_expiry=ctx.remaining_days_to_expiry,
+                strike_prices=[float(k)],
+                contract_names=[call_name, put_name],
+                orderbook=[leg_call, leg_put],
+                net_debit=net_debit_c,
+                max_profit=max_profit_c,
+                max_profit_percent=inf(),
+                max_loss=max_loss_c,
+                max_loss_percent=100.0,
+                ytm=None,
+                annualized_yield=None,
+                max_contracts=max_contracts,
+                margin=None,
+                RiskReward=safe_rr(max_profit_c, max_loss_c),
+                break_even_lower=break_even_lower,
+                break_even_upper=break_even_upper,
             )
+            maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
+            out.append(opp)
 
         return out
 

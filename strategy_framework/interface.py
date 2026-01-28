@@ -12,6 +12,9 @@ from strategy_framework.types import LatestOptionChainExpirySlice
 class StrategyConfig:
     min_required_volume: int = 1
     day_count: int = 365
+    # Optional commission rates (percent units), typically injected by the scanner.
+    # Example: 0.00125 means 0.00125%.
+    commission_rates_pct: Optional[Dict[str, Optional[float]]] = None
 
 
 @dataclass(frozen=True)

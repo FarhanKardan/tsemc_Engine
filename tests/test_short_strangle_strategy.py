@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.short_strangle import ShortStrangleStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -105,4 +106,42 @@ def test_short_strangle_computes_net_credit_break_evens_and_inf_loss():
     assert opp.ytm is None
     assert opp.annualized_yield is None
 
+
+def test_short_strangle_break_evens_include_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "90": {
+            "puts_contract_name": "P90",
+            "put_orderbook": _bestlimits(bid=3, bid_vol=10, ask=4, ask_vol=10),
+        },
+        "110": {
+            "calls_contract_name": "C110",
+            "call_orderbook": _bestlimits(bid=5, bid_vol=10, ask=6, ask_vol=10),
+        },
+    }
+
+    opps = ShortStrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+
+    assert opp.total_commission == pytest.approx(80.0)
+    # short strangle: lower += c, upper -= c where c=80/1000=0.08
+    assert opp.break_even_lower == pytest.approx(82.08)
+    assert opp.break_even_upper == pytest.approx(117.92)
 

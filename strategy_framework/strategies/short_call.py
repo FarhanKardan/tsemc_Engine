@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.breakeven_commission import maybe_apply_commissions_and_adjust_break_evens
 from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, inf, safe_rr
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
@@ -108,32 +109,32 @@ class ShortCallStrategy(Strategy):
             max_profit_c = to_contract_number_or_inf(max_profit)
             max_loss_c = to_contract_number_or_inf(inf())
 
-            out.append(
-                Opportunity(
-                    strategy_type=self.type,
-                    underlying_asset=ctx.underlying_asset,
-                    underlying_price=float(ctx.underlying_price),
-                    expiry_date=ctx.expiry_date,
-                    remaining_days_to_expiry=ctx.remaining_days_to_expiry,
-                    strike_prices=[float(k)],
-                    contract_names=[call_name],
-                    orderbook=[leg],
-                    net_credit=net_credit_c,
-                    max_profit=max_profit_c,
-                    max_profit_percent=None,
-                    max_loss=max_loss_c,
-                    max_loss_percent=inf(),
-                    ytm=None,
-                    annualized_yield=None,
-                    max_contracts=max_contracts,
-                    margin=None,
-                    # Keep RiskReward aligned with existing expected semantics for SHORT_CALL.
-                    # (This is intentionally not using safe_rr.)
-                    RiskReward=inf(),
-                    break_even=break_even,
-                    notes=notes,
-                )
+            opp = Opportunity(
+                strategy_type=self.type,
+                underlying_asset=ctx.underlying_asset,
+                underlying_price=float(ctx.underlying_price),
+                expiry_date=ctx.expiry_date,
+                remaining_days_to_expiry=ctx.remaining_days_to_expiry,
+                strike_prices=[float(k)],
+                contract_names=[call_name],
+                orderbook=[leg],
+                net_credit=net_credit_c,
+                max_profit=max_profit_c,
+                max_profit_percent=None,
+                max_loss=max_loss_c,
+                max_loss_percent=inf(),
+                ytm=None,
+                annualized_yield=None,
+                max_contracts=max_contracts,
+                margin=None,
+                # Keep RiskReward aligned with existing expected semantics for SHORT_CALL.
+                # (This is intentionally not using safe_rr.)
+                RiskReward=inf(),
+                break_even=break_even,
+                notes=notes,
             )
+            maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
+            out.append(opp)
 
         return out
 

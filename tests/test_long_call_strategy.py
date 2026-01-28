@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.long_call import LongCallStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -68,4 +69,38 @@ def test_long_call_computes_net_debit_break_even_and_inf_profit():
     assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
+
+def test_long_call_break_even_includes_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "100": {
+            "calls_contract_name": "C100",
+            "call_orderbook": _bestlimits(bid=4, bid_vol=10, ask=5, ask_vol=10),
+        }
+    }
+
+    opps = LongCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+
+    # total_commission per contract: 1000 * 5 * 1% = 50
+    assert opp.total_commission == pytest.approx(50.0)
+    # break_even per unit: K + net_debit + (total_commission/1000) = 105 + 0.05
+    assert opp.break_even == pytest.approx(105.05)
 

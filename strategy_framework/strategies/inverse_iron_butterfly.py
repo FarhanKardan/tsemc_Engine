@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
+from strategy_framework.breakeven_commission import maybe_apply_commissions_and_adjust_break_evens
 from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, safe_rr
 from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
@@ -242,7 +243,7 @@ class InverseIronButterflyStrategy(Strategy):
         max_profit_c = to_contract_number_or_inf(max_profit)
         max_loss_c = to_contract_number_or_inf(max_loss)
 
-        return Opportunity(
+        opp = Opportunity(
             strategy_type=self.type,
             underlying_asset=ctx.underlying_asset,
             underlying_price=float(ctx.underlying_price),
@@ -265,5 +266,7 @@ class InverseIronButterflyStrategy(Strategy):
             break_even_upper=break_even_upper,
             notes="ytm/annualized_yield skipped until margin/capital formula exists",
         )
+        maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
+        return opp
 
 

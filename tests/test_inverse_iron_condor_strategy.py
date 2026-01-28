@@ -1,6 +1,7 @@
 from strategy_framework.interface import StrategyConfig, StrategyContext
 from strategy_framework.strategies.inverse_iron_condor import InverseIronCondorStrategy
 from strategy_framework.constants import CONTRACT_SIZE
+import pytest
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -99,6 +100,53 @@ def test_inverse_iron_condor_computes_net_debit_profit_and_break_evens_and_yield
     assert opp.ytm == 4.0 / 6.0
     assert opp.annualized_yield == opp.ytm * (365 / 10)
 
+
+def test_inverse_iron_condor_break_evens_include_total_commissions_when_rates_provided():
+    ctx = StrategyContext(
+        underlying_asset="X",
+        expiry_date="20250101",
+        remaining_days_to_expiry=10,
+        underlying_price=100.0,
+    )
+    config = StrategyConfig(
+        min_required_volume=1,
+        day_count=365,
+        commission_rates_pct={
+            "underlying_buy": 1.0,
+            "underlying_sell": 1.0,
+            "option_buy": 1.0,
+            "option_sell": 1.0,
+        },
+    )
+
+    strikes = {
+        "80": {
+            "puts_contract_name": "P80",
+            "put_orderbook": _bestlimits(bid=1, bid_vol=9, ask=2, ask_vol=10),
+        },
+        "90": {
+            "puts_contract_name": "P90",
+            "put_orderbook": _bestlimits(bid=3, bid_vol=11, ask=4, ask_vol=8),
+        },
+        "110": {
+            "calls_contract_name": "C110",
+            "call_orderbook": _bestlimits(bid=4, bid_vol=12, ask=5, ask_vol=7),
+        },
+        "120": {
+            "calls_contract_name": "C120",
+            "call_orderbook": _bestlimits(bid=2, bid_vol=6, ask=3, ask_vol=10),
+        },
+    }
+
+    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    assert len(opps) == 1
+    opp = opps[0]
+
+    # total_commission per contract: 1000*(1+4+5+2)*1% = 120
+    assert opp.total_commission == pytest.approx(120.0)
+    # long inverse iron condor: lower -= c, upper += c where c=120/1000=0.12
+    assert opp.break_even_lower == pytest.approx(83.88)
+    assert opp.break_even_upper == pytest.approx(116.12)
 
 def test_inverse_iron_condor_skips_when_any_leg_not_executable():
     ctx = StrategyContext(
