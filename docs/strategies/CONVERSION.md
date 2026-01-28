@@ -71,8 +71,7 @@ Deterministic once executed:
 
 If `net_debit > 0`:
 - `profit_percent = profit / net_debit * 100`
-- `ytm = profit / net_debit`
-- `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+- `ytm = (profit / net_debit) * (365 / remaining_days_to_expiry)`
 
 If financing/fees later exist, we will adjust.
 
@@ -125,7 +124,7 @@ Underlying:
 - `underlying_price`: `pClosing_UA` for now (later real underlying bid/ask)
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm`, `annualized_yield` (policy differs by direction; see below)
+- `ytm` (policy differs by direction; see below)
 - `contract_names`: `[calls_contract_name, puts_contract_name]` (+ underlying symbol in a separate field)
 - `orderbook`: include call+put orderbooks + selected bid/ask rows + timestamps; include underlying price source metadata
 - `strike_prices`: `[K]`
@@ -136,7 +135,7 @@ Underlying:
 ## Ranking / Sorting Guidance (proposal)
 
 Conversion:
-- Primary: `annualized_yield` (desc)
+- Primary: `ytm` (desc)
 - Secondary: `profit_percent` (desc)
 - Tertiary: liquidity
 
@@ -151,14 +150,14 @@ Reverse conversion:
    - conversion (long underlying + long put + short call)
    - reverse conversion (short underlying + short put + long call)
 2) For now, is it OK to use `pClosing_UA` as \(S_0\) proxy until we implement the underlying endpoint/orderbook?
-3) For **conversion**, do you want `ytm/annualized` like Long Box (since terminal is fixed \(K\))?
-4) For **reverse conversion**, do you want to **skip ytm/annualized** until margin/capital rules exist? (recommended)
+3) For **conversion**, do you want annualized `ytm` like Long Box (since terminal is fixed \(K\))?
+4) For **reverse conversion**, do you want to **skip ytm** until margin/capital rules exist? (recommended)
 
 All confirmation questions are answered: ✅
 
 - Include both conversion and reverse conversion ✅
 - Use `pClosing_UA` as \(S_0\) proxy for now ✅
-- Conversion computes `ytm/annualized_yield` like Long Box ✅
-- Reverse conversion skips `ytm/annualized_yield` until margin/capital rules exist ✅
+- Conversion computes annualized `ytm` like Long Box ✅
+- Reverse conversion skips `ytm` until margin/capital rules exist ✅
 
 

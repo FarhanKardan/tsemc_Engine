@@ -158,17 +158,9 @@ class BullCallSpreadStrategy(Strategy):
         if net_debit > 0:
             max_profit_percent = (max_profit / net_debit) * 100.0
             max_loss_percent = 100.0
-            ytm = max_profit / net_debit
-            annualized = (
-                ytm * (float(config.day_count) / float(ctx.remaining_days_to_expiry))
-                if ctx.remaining_days_to_expiry and ctx.remaining_days_to_expiry > 0
-                else None
-            )
         else:
             max_profit_percent = None
             max_loss_percent = None
-            ytm = None
-            annualized = None
 
         contract_names = [call1_name, call2_name]
         orderbook = [leg_buy, leg_sell]
@@ -192,7 +184,7 @@ class BullCallSpreadStrategy(Strategy):
             max_profit_percent=max_profit_percent,
             max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
-            ytm=ytm,
+            ytm=None,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),

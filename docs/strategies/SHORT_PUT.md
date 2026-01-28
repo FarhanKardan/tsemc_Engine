@@ -59,7 +59,7 @@ To match other credit strategies:
 ### Yield Metrics / Margin (placeholder)
 
 - `margin`: **null** until the margin formula arrives
-- `ytm` / `annualized_yield`: **skip for now** until we can compute yields vs required capital (margin)
+- `ytm`: **skip for now** until we can compute yields vs required capital (margin)
 
 ## Liquidity / Feasibility
 
@@ -97,7 +97,7 @@ All confirmation questions are answered:
    - `max_profit_percent = max_profit/max_loss * 100`
    - `max_loss_percent = 100`
 2) **Yield handling**: confirmed
-   - skip `ytm`/`annualized_yield` until margin formula exists
+   - skip `ytm` until margin formula exists
 3) **Ranking**: confirmed
    - Primary: highest `max_profit_percent`
    - Secondary: biggest safety buffer `(underlying_price - break_even)`

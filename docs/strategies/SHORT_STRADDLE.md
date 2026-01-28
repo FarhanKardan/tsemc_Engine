@@ -66,7 +66,7 @@ Proposed:
 ### Yield Metrics / Margin (placeholder)
 
 - `margin`: **null** until margin formula arrives
-- `ytm` / `annualized_yield`: **skip for now** until we can compute yields vs required capital (margin)
+- `ytm`: **skip for now** until we can compute yields vs required capital (margin)
 
 ## Liquidity / Feasibility
 
@@ -108,7 +108,7 @@ All confirmation questions are answered:
    - `max_loss_percent = inf`
 2) **max_profit_percent**: confirmed as **null** (recommended)
 3) **Yield handling**: confirmed
-   - skip `ytm/annualized_yield` until margin formula exists
+   - skip `ytm` until margin formula exists
 4) **Ranking**: confirmed
    - Primary: highest premium (`net_credit`)
    - Secondary: widest break-even band around spot (maximize distance to nearest break-even)

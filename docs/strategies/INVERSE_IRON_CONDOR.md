@@ -117,7 +117,7 @@ We will scan all valid combinations that satisfy your chosen constraints.
 - `underlying_price`: `pClosing_UA`
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm`, `annualized_yield` (if you choose to compute it)
+- `ytm` (annualized; if you choose to compute it)
 - `contract_names`: 4 option contract names (2 puts + 2 calls)
 - `orderbook`: 4 orderbooks + selected bid/ask rows + timestamps
 - `strike_prices`: `[K1, K2, K3, K4]`
@@ -144,6 +144,6 @@ All confirmation questions are answered: ✅
 - Strike constraint: require \(K_2 < S_0 < K_3\) ✅
 - Yield: choose **A** ✅
   - `ytm = max_profit / net_debit` (when `net_debit > 0`)
-  - `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+  - `ytm = (max_profit / net_debit) * (365 / remaining_days_to_expiry)`
 
 

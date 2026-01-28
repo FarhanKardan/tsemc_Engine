@@ -31,7 +31,7 @@
 
 ## Yield / Margin
 
-- `ytm` / `annualized_yield`: skipped for now
+- `ytm`: skipped for now
 - Margin: computed centrally from SELL option legs
 
 

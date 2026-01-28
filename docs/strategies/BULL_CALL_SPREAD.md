@@ -53,13 +53,12 @@ Let:
 
 ### Yield Metrics (needs your confirmation)
 
-We will compute:
-- `ytm` and `annualized_yield` (day-count 365 constant)
+We will compute (annualized):
+- `ytm` (day-count 365 constant)
 
 - **Definition (confirmed)**:
   - Treat as defined-return at expiry:
-    - `ytm = max_profit / net_debit`
-    - `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+    - `ytm = (max_profit / net_debit) * (365 / remaining_days_to_expiry)`
 
 ## Liquidity / Feasibility
 
@@ -73,7 +72,7 @@ We will compute:
 - `underlying_price`: `pClosing_UA` (for now)
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm` (+ `annualized_yield` field to be added to schema)
+- `ytm`
 - `contract_names`: `[call(K1).calls_contract_name, call(K2).calls_contract_name]`
 - `orderbook`: include both call orderbook snapshots + chosen bid/ask row + timestamps
 - `strike_prices`: `[K1, K2]`
@@ -85,7 +84,7 @@ We will compute:
 ## Filters (examples we will support)
 
 - min `max_profit_percent`
-- min `ytm` or min `annualized_yield`
+- min `ytm`
 - min `remaining_days_to_expiry`
 - min liquidity (`max_contracts`)
 - strike width constraints (\(K2-K1\))
@@ -102,7 +101,7 @@ All confirmation questions are answered:
 ## Ranking / Sorting Guidance
 
 We will keep all computed candidates but prefer sorting/filtering on meaningful metrics, for example:
-- `annualized_yield` (descending)
+- `ytm` (descending)
 - then `max_profit_percent` (descending)
 - then liquidity (`max_contracts`, descending)
 

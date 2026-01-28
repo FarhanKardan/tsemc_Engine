@@ -55,7 +55,7 @@ Let:
 
 ### Yield Metrics (needs your confirmation)
 
-**Confirmed**: skip `ytm` and `annualized_yield` until the margin/capital formula exists.
+**Confirmed**: skip `ytm` until the margin/capital formula exists.
 
 ## Liquidity / Feasibility
 
@@ -69,7 +69,7 @@ Let:
 - `underlying_price`: `pClosing_UA` (for now)
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm` (+ `annualized_yield`) — likely skipped until margin formula
+- `ytm` — likely skipped until margin formula
 - `contract_names`: `[call(K1).calls_contract_name, call(K2).calls_contract_name]`
 - `orderbook`: include both call orderbook snapshots + chosen bid/ask row + timestamps
 - `strike_prices`: `[K1, K2]`

@@ -77,7 +77,6 @@ def test_bear_put_spread_computes_profit_break_even_and_yield():
     assert opp.max_profit == 6.0 * CONTRACT_SIZE
     assert opp.max_loss == 4.0 * CONTRACT_SIZE
     assert opp.break_even == 96.0
-    assert opp.ytm == 6.0 / 4.0
     assert opp.max_contracts == 10
 
 

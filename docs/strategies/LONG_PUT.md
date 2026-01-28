@@ -53,7 +53,7 @@ Let:
 
 Since max profit is unbounded, we skip:
 - `ytm`
-- `annualized_yield`
+- `ytm` (annualized)
 
 ## Liquidity / Feasibility
 
@@ -67,7 +67,7 @@ Since max profit is unbounded, we skip:
 - `underlying_price`: `pClosing_UA` (for now)
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm`, `annualized_yield`
+- `ytm`
 - `contract_names`: `[puts_contract_name]`
 - `orderbook`: include put orderbook snapshot + chosen ask row + timestamps
 - `strike_prices`: `[K]`
@@ -90,7 +90,7 @@ All confirmation questions are answered:
    - `net_debit = put_ask`
    - `max_profit = inf`
    - `break_even = K - net_debit`
-   - `ytm/annualized_yield`: skipped
+   - `ytm`: skipped
 2) **Ranking**: confirmed
    - Primary: cheapest premium (lowest `net_debit`)
    - Secondary: closest break-even (lowest `(underlying_price - break_even)`), then liquidity

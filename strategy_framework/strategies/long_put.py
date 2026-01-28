@@ -104,13 +104,9 @@ class LongPutStrategy(Strategy):
             if net_debit > 0:
                 max_profit_percent = inf()
                 max_loss_percent = 100.0
-                ytm = None
-                annualized = None
             else:
                 max_profit_percent = None
                 max_loss_percent = None
-                ytm = None
-                annualized = None
 
             # Report cash values per 1 contract (contractSize=1000).
             net_debit_c = to_contract_money(net_debit)
@@ -131,7 +127,7 @@ class LongPutStrategy(Strategy):
                 max_profit_percent=max_profit_percent,
                 max_loss=max_loss_c,
                 max_loss_percent=max_loss_percent,
-                ytm=ytm,
+                ytm=None,
                 max_contracts=max_contracts,
                 margin=None,
                 RiskReward=safe_rr(max_profit_c, max_loss_c),

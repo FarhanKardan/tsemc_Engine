@@ -70,7 +70,7 @@ Therefore:
 
 ### Yield Metrics
 
-Skip `ytm/annualized_yield` (same as `STRADDLE`) unless you later want scenario-based yield.
+Skip `ytm` (same as `STRADDLE`) unless you later want scenario-based yield.
 
 ## Liquidity / Feasibility
 

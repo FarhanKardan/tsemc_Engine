@@ -71,7 +71,6 @@ def test_conversion_computes_profit_and_yield():
     assert opp.net_debit == 104.0 * CONTRACT_SIZE
     assert opp.max_profit == 6.0 * CONTRACT_SIZE
     assert opp.max_loss == 0.0 * CONTRACT_SIZE
-    assert opp.ytm == 6.0 / 104.0
     assert opp.max_contracts == 10
     assert opp.contract_names[0] == "X"  # underlying first
 

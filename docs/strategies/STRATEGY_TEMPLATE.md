@@ -34,7 +34,7 @@ Define formulas in *per-contract* and *total* terms:
 - **max_loss**
 - **break-even(s)**
 - **profit_percent** and **loss_percent** definitions
-- **ytm** + **annualized_yield** (day-count 365 constant)
+- **ytm** (annualized; day-count 365 constant)
 - **RiskReward**
 
 ## Liquidity / Feasibility Rules
@@ -49,7 +49,7 @@ Define formulas in *per-contract* and *total* terms:
 - `underlying_price`
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm` (+ annualized)
+- `ytm`
 - `contract_names: []`
 - `orderbook: []` (include the exact bid/ask used, volume, timestamps)
 - `strike_prices: []`

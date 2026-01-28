@@ -55,7 +55,7 @@ Let:
 
 ### Yield Metrics (needs your confirmation)
 
-**Confirmed**: skip `ytm` and `annualized_yield` for now until margin/capital formula is available.
+**Confirmed**: skip `ytm` for now until margin/capital formula is available.
 When margin is implemented, we will define yield as a function of required capital (margin) and time-to-expiry.
 
 ## Liquidity / Feasibility
@@ -70,7 +70,7 @@ When margin is implemented, we will define yield as a function of required capit
 - `underlying_price`: `pClosing_UA` (for now)
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm` (+ `annualized_yield`)
+- `ytm`
 - `contract_names`: `[put(K1).puts_contract_name, put(K2).puts_contract_name]`
 - `orderbook`: include both put orderbook snapshots + chosen bid/ask row + timestamps
 - `strike_prices`: `[K1, K2]`
@@ -81,7 +81,7 @@ When margin is implemented, we will define yield as a function of required capit
 
 ## Filters (examples we will support)
 
-- min `annualized_yield`
+- min `ytm`
 - min `max_profit_percent`
 - max `max_loss` (absolute)
 - min liquidity (`max_contracts`)

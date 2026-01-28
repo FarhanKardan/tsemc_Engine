@@ -66,10 +66,10 @@ Steps (matches Excel rows 6–10):
 
 ## Yield / Annualization
 
-- We need both:
-  - **YTM** (actual yield to maturity) and
-  - **Annualized yield**
+- We output a single yield field:
+  - **YTM** (annualized)
 - Day-count convention: **365**
+- Annualization: \(ytm = raw\_yield * (365 / remaining\_days\_to\_expiry)\)
 - Keep all time/annualization parameters as **constants**
 
 ## Unlimited Max Profit Strategies

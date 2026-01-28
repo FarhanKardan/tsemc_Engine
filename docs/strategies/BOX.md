@@ -72,10 +72,9 @@ Let:
 
 **Yield** (since payoff is fixed):
 - If `net_debit > 0`:
-  - `ytm = profit / net_debit`
-  - `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+  - `ytm = (profit / net_debit) * (365 / remaining_days_to_expiry)`
 
-✅ **Confirmed**: Long Box should compute `ytm` and `annualized_yield` as above.
+✅ **Confirmed**: Long Box should compute annualized `ytm` as above.
 
 ### Liquidity / Feasibility
 
@@ -86,7 +85,7 @@ Let:
 ### Ranking / Sorting Guidance
 
 Suggested ranking:
-- Primary: `annualized_yield` (desc)
+- Primary: `ytm` (desc)
 - Secondary: `profit_percent` (desc)
 - Tertiary: `max_contracts` (desc)
 
@@ -96,7 +95,7 @@ Suggested ranking:
 - `underlying_price`: `pClosing_UA` for now
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm`, `annualized_yield`
+- `ytm`
 - `contract_names`: 4 legs’ contract names
 - `orderbook`: 4 legs’ selected bid/ask rows + timestamps
 - `strike_prices`: `[K1, K2]`
@@ -140,7 +139,7 @@ Until margin exists, we can:
 - still compute `profit` and `profit_percent` vs `W` or vs `abs(net_credit)` (TBD),
 - but **skip `ytm/annualized`** (recommended).
 
-✅ **Confirmed**: Skip `ytm/annualized_yield` for Short Box until margin/capital rules exist.
+✅ **Confirmed**: Skip `ytm` for Short Box until margin/capital rules exist.
 
 ---
 

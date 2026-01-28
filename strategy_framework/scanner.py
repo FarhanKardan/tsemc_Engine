@@ -13,6 +13,7 @@ from strategy_framework.margin import calculate_opportunity_margin
 from strategy_framework.models import Opportunity
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, Side
+from strategy_framework.ytm import compute_annualized_ytm
 
 
 DEFAULT_UNDERLYING_SNAPSHOT_PRICE_KEYS: Tuple[str, ...] = (
@@ -355,9 +356,6 @@ def scan_symbol_optionchain(
     for o in opps:
         if not o.timestamp:
             o.timestamp = found_at
-        # If max_profit is unbounded, yield metrics are also unbounded (per requirement).
-        if o.max_profit == "inf":
-            o.ytm = "inf"
 
     # Populate commissions centrally (per-leg + totals), using app_config mapping + env defaults.
     # If a strategy already populated commissions (e.g. to adjust break-evens), we keep them.
@@ -418,6 +416,10 @@ def scan_symbol_optionchain(
                 o.margin_total = float(o.margin) * float(o.max_contracts)
             except Exception:
                 o.margin_total = None
+
+    # Compute annualized YTM centrally after commissions + margin are populated.
+    for o in opps:
+        o.ytm = compute_annualized_ytm(o, day_count=float(strategy_config.day_count))
 
     opps2 = apply_filters(opps, list(filters or []))
     opps3 = apply_sort(opps2, rules=sort)

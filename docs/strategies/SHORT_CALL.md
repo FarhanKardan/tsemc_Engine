@@ -59,7 +59,7 @@ Proposed handling:
 ### Yield Metrics / Margin (placeholder)
 
 - `margin`: **null** until the margin formula arrives
-- `ytm` / `annualized_yield`: **skip for now** until we can compute yields vs required capital (margin)
+- `ytm`: **skip for now** until we can compute yields vs required capital (margin)
 
 ## Liquidity / Feasibility
 

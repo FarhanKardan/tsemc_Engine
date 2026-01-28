@@ -65,7 +65,7 @@ Downside note (informational):
 ### Yield Metrics
 
 Because max profit is unbounded, `ytm` based on max profit is not meaningful.
-We will **skip** `ytm/annualized_yield` unless you define a specific scenario-based yield metric.
+We will **skip** `ytm` unless you define a specific scenario-based yield metric.
 
 ## Liquidity / Feasibility
 
@@ -103,7 +103,7 @@ Since this is volatility-driven and max profit is unbounded, suggested ranking:
 All confirmation questions are answered:
 
 1) **Definition**: confirmed — `STRADDLE` means **Long Straddle** (buy call + buy put, same strike \(K\), same expiry). The short version is `SHORT_STRADDLE`.
-2) **Yield**: confirmed — skip `ytm/annualized_yield` for now (unless later you want scenario-based yield).
+2) **Yield**: confirmed — skip `ytm` for now (unless later you want scenario-based yield).
 3) **Ranking**: confirmed — cheapest premium first, then closest break-evens to spot, then liquidity.
 
 

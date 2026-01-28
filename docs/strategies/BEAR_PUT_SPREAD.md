@@ -57,8 +57,7 @@ Let:
 ### Yield Metrics (debit convention)
 
 **Confirmed** (same as `BULL_CALL_SPREAD`):
-- `ytm = max_profit / net_debit`
-- `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
+- `ytm = (max_profit / net_debit) * (365 / remaining_days_to_expiry)`
 
 ## Liquidity / Feasibility
 
@@ -72,7 +71,7 @@ Let:
 - `underlying_price`: `pClosing_UA` (for now)
 - `max_profit`, `max_profit_percent`
 - `max_loss`, `max_loss_percent`
-- `ytm` and `annualized_yield`
+- `ytm`
 - `contract_names`: `[put(K1).puts_contract_name, put(K2).puts_contract_name]`
 - `orderbook`: include both put orderbook snapshots + chosen bid/ask row + timestamps
 - `strike_prices`: `[K1, K2]`
@@ -84,7 +83,7 @@ Let:
 ## Ranking / Sorting Guidance
 
 Suggested default sort:
-- `annualized_yield` (descending)
+- `ytm` (descending)
 - then `max_profit_percent` (descending)
 - then liquidity (`max_contracts`, descending)
 

@@ -70,7 +70,7 @@ Strategies are responsible only for generating correct opportunities.
 Filters are applied on the unified `Opportunity` fields, examples:
 - `strategy_type in [...]`
 - `max_profit_percent >= x`
-- `annualized_yield >= y` (if present)
+- `ytm >= y` (if present)
 - `remaining_days_to_expiry` within range
 - `max_contracts >= n`
 - `max_loss_percent <= z` (if meaningful)
@@ -78,7 +78,7 @@ Filters are applied on the unified `Opportunity` fields, examples:
 ## Sorting (default)
 
 Default sort order suggestion:
-- `annualized_yield` desc (nulls last)
+- `ytm` desc (nulls last)
 - `max_profit_percent` desc (nulls last)
 - `max_profit` desc
 - `max_contracts` desc
