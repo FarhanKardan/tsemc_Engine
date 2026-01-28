@@ -17,7 +17,6 @@ See also:
 - **Execution pricing**: BUY at Ask (`pMeOf`), SELL at Bid (`pMeDem`) from top-of-book only.
 - **Unbounded values**: represented as `inf` (per confirmed global rule).
 - **Yield**:
-  - `annualized_yield = ytm * (365 / remaining_days_to_expiry)`
   - `ytm` is strategy-specific; for some strategies we intentionally skip it until margin exists.
 
 ## Schema (JSON)
@@ -51,12 +50,10 @@ See also:
 - `break_even` (number | null)
 - `break_even_lower` (number | null)
 - `break_even_upper` (number | null)
-- `annualized_yield` (number | null)
 - `max_contracts` (number | null)
 - `total_buy_commission` (number | null) — sum of commissions of BUY legs (per 1 contract, Rials)
 - `total_sell_commission` (number | null) — sum of commissions of SELL legs (per 1 contract, Rials)
 - `total_commission` (number | null) — total commission across all legs (per 1 contract, Rials)
-- `notes` (string | null) — e.g., “yield skipped until margin formula”
 
 ## Leg detail (`orderbook` entries) — confirmed format
 
@@ -107,7 +104,6 @@ Optional (future):
   "max_loss": 1234,
   "max_loss_percent": 100,
   "ytm": 0.6208,
-  "annualized_yield": 9.441,
   "margin": null,
   "RiskReward": 0.62,
   "max_contracts": 1,
@@ -127,7 +123,6 @@ Optional (future):
       }
     }
   ],
-  "notes": null
 }
 ```
 
@@ -140,6 +135,6 @@ The opportunity list must be filterable by any combination of:
 - min/max remaining days to expiry
 - min liquidity (`max_contracts`)
 - strike relations constraints (strategy-specific)
-- presence/absence of yield (ytm/annualized)
+- presence/absence of yield (ytm)
 
 

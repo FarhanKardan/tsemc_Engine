@@ -57,7 +57,7 @@ class LongCallStrategy(Strategy):
     - max_profit = inf, max_profit_percent = inf
     - max_loss = net_debit, max_loss_percent = 100
     - break_even = K + net_debit
-    - ytm/annualized_yield skipped (unbounded max profit)
+    - ytm skipped (unbounded max profit)
     """
 
     type: StrategyType = StrategyType.LONG_CALL
@@ -121,12 +121,10 @@ class LongCallStrategy(Strategy):
                 max_loss=max_loss_c,
                 max_loss_percent=100.0,
                 ytm=None,
-                annualized_yield=None,
                 max_contracts=max_contracts,
                 margin=None,
                 RiskReward=safe_rr(max_profit_c, max_loss_c),
                 break_even=break_even,
-                notes="ytm/annualized_yield skipped (unbounded max_profit)",
             )
             maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
             out.append(opp)

@@ -166,13 +166,11 @@ class ConversionStrategy(Strategy):
                 if ctx.remaining_days_to_expiry and ctx.remaining_days_to_expiry > 0
                 else None
             )
-            notes = None
         else:
             max_profit_percent = None
             max_loss_percent = None
             ytm = None
             annualized = None
-            notes = "net_debit<=0; percent/yield skipped"
 
         contract_names = [ctx.underlying_asset, put_name, call_name]
         orderbook = [leg_underlying_buy, leg_put_buy, leg_call_sell]
@@ -197,11 +195,9 @@ class ConversionStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
             ytm=ytm,
-            annualized_yield=annualized,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),
-            notes=notes,
         )
 
 

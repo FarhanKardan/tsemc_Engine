@@ -128,5 +128,4 @@ def test_box_strategy_computes_short_box_profit_and_skips_yield():
     assert opp.max_profit == 0.0 * CONTRACT_SIZE
     assert opp.max_loss == 2.0 * CONTRACT_SIZE
     assert opp.ytm is None
-    assert opp.annualized_yield is None
 

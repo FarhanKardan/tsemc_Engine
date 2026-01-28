@@ -70,7 +70,6 @@ def test_short_call_computes_break_even_and_infinite_loss():
     assert opp.max_loss_percent == "inf"
     assert opp.RiskReward == "inf"
     assert opp.ytm is None
-    assert opp.annualized_yield is None
     assert opp.max_contracts == 12
 
 

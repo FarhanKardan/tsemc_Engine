@@ -73,7 +73,6 @@ def test_straddle_computes_net_debit_break_evens_and_inf_profit():
     assert opp.max_loss == 8.0 * CONTRACT_SIZE
     assert opp.max_loss_percent == 100.0
     assert opp.ytm is None
-    assert opp.annualized_yield is None
 
 
 def test_straddle_break_evens_include_total_commissions_when_rates_provided():

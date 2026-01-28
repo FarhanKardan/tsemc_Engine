@@ -15,7 +15,6 @@ def test_opportunity_model_dump_json_rounds_calculated_fields_half_up_to_2dp():
         max_profit_percent=12.3456,  # => 12.35
         max_loss_percent=None,
         ytm=0.33335,  # => 0.33 (half-up at 5 in 3rd dp depends; here 0.33335 -> 0.33)
-        annualized_yield=0.335,  # => 0.34
         RiskReward=1.2345,  # => 1.23
         # Optional float fields
         net_debit=10.999,  # => 11.00 (serialized as 11.0 in JSON)
@@ -34,7 +33,6 @@ def test_opportunity_model_dump_json_rounds_calculated_fields_half_up_to_2dp():
     assert dumped["max_loss"] == 2.68
     assert dumped["max_profit_percent"] == 12.35
     assert dumped["max_loss_percent"] is None
-    assert dumped["annualized_yield"] == 0.34
     assert dumped["RiskReward"] == 1.23
 
     assert dumped["net_debit"] == 11.0

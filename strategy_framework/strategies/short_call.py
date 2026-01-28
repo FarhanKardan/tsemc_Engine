@@ -60,7 +60,7 @@ class ShortCallStrategy(Strategy):
     - break_even = K + net_credit
     - max_profit_percent = null
     - max_loss_percent = inf
-    - ytm/annualized_yield skipped until margin formula exists
+    - ytm skipped until margin formula exists
     """
 
     type: StrategyType = StrategyType.SHORT_CALL
@@ -102,8 +102,6 @@ class ShortCallStrategy(Strategy):
             max_profit = net_credit
             break_even = float(k) + net_credit
 
-            notes = "ytm/annualized_yield skipped until margin/capital formula exists"
-
             # Report cash values per 1 contract (contractSize=1000).
             net_credit_c = to_contract_money(net_credit)
             max_profit_c = to_contract_number_or_inf(max_profit)
@@ -124,14 +122,12 @@ class ShortCallStrategy(Strategy):
                 max_loss=max_loss_c,
                 max_loss_percent=inf(),
                 ytm=None,
-                annualized_yield=None,
                 max_contracts=max_contracts,
                 margin=None,
                 # Keep RiskReward aligned with existing expected semantics for SHORT_CALL.
                 # (This is intentionally not using safe_rr.)
                 RiskReward=inf(),
                 break_even=break_even,
-                notes=notes,
             )
             maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
             out.append(opp)

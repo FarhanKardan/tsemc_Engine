@@ -185,7 +185,6 @@ class StrangleStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=100.0,
             ytm=None,
-            annualized_yield=None,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),

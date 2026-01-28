@@ -59,7 +59,7 @@ class BearCallSpreadStrategy(Strategy):
     Per confirmed spec:
     - max_profit_percent = max_profit/max_loss * 100
     - max_loss_percent = 100
-    - skip ytm/annualized_yield until margin/capital formula exists
+    - skip ytm until margin/capital formula exists
     - keep-all candidates even if net_credit <= 0
     """
 
@@ -170,8 +170,6 @@ class BearCallSpreadStrategy(Strategy):
             max_profit_percent = None
             max_loss_percent = None
 
-        notes = "ytm/annualized_yield skipped until margin/capital formula exists"
-
         contract_names = [call1_name, call2_name]
         orderbook = [leg_sell, leg_buy]
 
@@ -195,12 +193,10 @@ class BearCallSpreadStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
             ytm=None,
-            annualized_yield=None,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),
             break_even=break_even,
-            notes=notes,
         )
         maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
         return opp

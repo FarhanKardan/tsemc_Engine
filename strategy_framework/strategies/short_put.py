@@ -60,7 +60,7 @@ class ShortPutStrategy(Strategy):
     - break_even = K - net_credit
     - max_profit_percent = (max_profit/max_loss)*100
     - max_loss_percent = 100
-    - ytm/annualized_yield skipped until margin formula exists
+    - ytm skipped until margin formula exists
     """
 
     type: StrategyType = StrategyType.SHORT_PUT
@@ -106,12 +106,10 @@ class ShortPutStrategy(Strategy):
             if max_loss > 0:
                 max_profit_percent = (max_profit / max_loss) * 100.0
                 max_loss_percent = 100.0
-                notes = None
             else:
                 # Shouldn't happen in normal markets, but keep-all: include with null percents.
                 max_profit_percent = None
                 max_loss_percent = None
-                notes = "max_loss<=0; percent metrics skipped"
 
             # Report cash values per 1 contract (contractSize=1000).
             net_credit_c = to_contract_money(net_credit)
@@ -133,12 +131,10 @@ class ShortPutStrategy(Strategy):
                 max_loss=max_loss_c,
                 max_loss_percent=max_loss_percent,
                 ytm=None,
-                annualized_yield=None,
                 max_contracts=max_contracts,
                 margin=None,
                 RiskReward=safe_rr(max_profit_c, max_loss_c),
                 break_even=break_even,
-                notes=notes,
             )
             maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
             out.append(opp)

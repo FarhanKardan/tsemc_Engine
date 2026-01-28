@@ -58,7 +58,7 @@ class LongPutStrategy(Strategy):
     - max_profit = inf
     - max_loss = net_debit
     - break_even = K - net_debit
-    - ytm/annualized_yield skipped (unbounded max_profit)
+    - ytm skipped (unbounded max_profit)
     """
 
     type: StrategyType = StrategyType.LONG_PUT
@@ -106,13 +106,11 @@ class LongPutStrategy(Strategy):
                 max_loss_percent = 100.0
                 ytm = None
                 annualized = None
-                notes = "ytm/annualized_yield skipped (unbounded max_profit)"
             else:
                 max_profit_percent = None
                 max_loss_percent = None
                 ytm = None
                 annualized = None
-                notes = "net_debit<=0; percent/yield skipped"
 
             # Report cash values per 1 contract (contractSize=1000).
             net_debit_c = to_contract_money(net_debit)
@@ -134,12 +132,10 @@ class LongPutStrategy(Strategy):
                 max_loss=max_loss_c,
                 max_loss_percent=max_loss_percent,
                 ytm=ytm,
-                annualized_yield=annualized,
                 max_contracts=max_contracts,
                 margin=None,
                 RiskReward=safe_rr(max_profit_c, max_loss_c),
                 break_even=break_even,
-                notes=notes,
             )
             maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
             out.append(opp)

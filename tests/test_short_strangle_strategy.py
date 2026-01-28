@@ -104,7 +104,6 @@ def test_short_strangle_computes_net_credit_break_evens_and_inf_loss():
     assert opp.break_even_lower == 82.0
     assert opp.break_even_upper == 118.0
     assert opp.ytm is None
-    assert opp.annualized_yield is None
 
 
 def test_short_strangle_break_evens_include_total_commissions_when_rates_provided():

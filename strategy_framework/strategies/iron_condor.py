@@ -255,13 +255,11 @@ class IronCondorStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
             ytm=None,
-            annualized_yield=None,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),
             break_even_lower=break_even_lower,
             break_even_upper=break_even_upper,
-            notes="ytm/annualized_yield skipped until margin/capital formula exists",
         )
         maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
         return opp

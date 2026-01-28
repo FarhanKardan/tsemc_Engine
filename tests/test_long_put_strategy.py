@@ -68,7 +68,6 @@ def test_long_put_computes_profit_break_even_and_yield():
     # When max_profit is inf, yield metrics are forced to inf by the scanner post-processing rules.
     # Strategy itself leaves them unset.
     assert opp.ytm is None
-    assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
 

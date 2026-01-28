@@ -29,7 +29,6 @@ class _FakeStrategy:
                     max_loss=1.0,
                     max_profit_percent=float(k),
                     max_loss_percent=100.0,
-                    annualized_yield=float(k),
                     max_contracts=int(config.min_required_volume),
                 )
             )
@@ -60,7 +59,7 @@ def test_scanner_resolves_underlying_from_snapshot_and_remaining_days_from_overv
         strategy_config=cfg,
     )
 
-    # default sort: annualized_yield desc => strike 3 then 2 then 1
+    # default sort: max_profit_percent desc => strike 3 then 2 then 1
     assert [o.strike_prices[0] for o in opps] == [3.0, 2.0, 1.0]
     assert all(o.underlying_price == 12345.0 for o in opps)
     # ensure remained days came through per expiry

@@ -81,7 +81,6 @@ def test_bull_put_spread_computes_profit_loss_break_even_and_skips_yield():
     assert opp.max_profit_percent == (4.0 / 6.0) * 100.0
     assert opp.max_loss_percent == 100.0
     assert opp.ytm is None
-    assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
 

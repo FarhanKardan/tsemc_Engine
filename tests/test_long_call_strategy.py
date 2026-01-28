@@ -66,7 +66,6 @@ def test_long_call_computes_net_debit_break_even_and_inf_profit():
     assert opp.max_loss == 5.0 * CONTRACT_SIZE
     assert opp.max_loss_percent == 100.0
     assert opp.ytm is None
-    assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
 

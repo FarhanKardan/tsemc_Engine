@@ -62,7 +62,7 @@ class ShortStrangleStrategy(Strategy):
     - max_loss = inf
     - max_profit_percent = null
     - max_loss_percent = inf
-    - skip ytm/annualized_yield until margin/capital formula exists
+    - skip ytm until margin/capital formula exists
     """
 
     type: StrategyType = StrategyType.SHORT_STRANGLE
@@ -166,8 +166,6 @@ class ShortStrangleStrategy(Strategy):
         break_even_lower = float(kp) - net_credit
         break_even_upper = float(kc) + net_credit
 
-        notes = "ytm/annualized_yield skipped until margin/capital formula exists"
-
         # Report cash values per 1 contract (contractSize=1000).
         net_credit_c = to_contract_money(net_credit)
         max_profit_c = to_contract_number_or_inf(net_credit)
@@ -188,13 +186,11 @@ class ShortStrangleStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=inf(),
             ytm=None,
-            annualized_yield=None,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=None,
             break_even_lower=break_even_lower,
             break_even_upper=break_even_upper,
-            notes=notes,
         )
         maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
         return opp

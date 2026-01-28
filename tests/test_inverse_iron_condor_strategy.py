@@ -98,7 +98,6 @@ def test_inverse_iron_condor_computes_net_debit_profit_and_break_evens_and_yield
     assert opp.break_even_upper == 116.0
     assert opp.max_contracts == 6  # min(9,8,7,6)
     assert opp.ytm == 4.0 / 6.0
-    assert opp.annualized_yield == opp.ytm * (365 / 10)
 
 
 def test_inverse_iron_condor_break_evens_include_total_commissions_when_rates_provided():

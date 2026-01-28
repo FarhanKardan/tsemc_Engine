@@ -158,7 +158,6 @@ class SortRule:
 
 
 DEFAULT_SORT: Tuple[SortRule, ...] = (
-    SortRule("annualized_yield", desc=True, nulls_last=True),
     SortRule("max_profit_percent", desc=True, nulls_last=True),
     SortRule("max_profit", desc=True, nulls_last=True),
     SortRule("max_contracts", desc=True, nulls_last=True),
@@ -359,7 +358,6 @@ def scan_symbol_optionchain(
         # If max_profit is unbounded, yield metrics are also unbounded (per requirement).
         if o.max_profit == "inf":
             o.ytm = "inf"
-            o.annualized_yield = "inf"
 
     # Populate commissions centrally (per-leg + totals), using app_config mapping + env defaults.
     # If a strategy already populated commissions (e.g. to adjust break-evens), we keep them.

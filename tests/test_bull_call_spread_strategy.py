@@ -76,7 +76,6 @@ def test_bull_call_spread_computes_profit_and_yield():
     assert opp.max_loss == 4.0 * CONTRACT_SIZE
     assert opp.break_even == 104.0
     assert opp.ytm == 6.0 / 4.0
-    assert opp.annualized_yield == opp.ytm * (365 / 10)
     assert opp.max_contracts == 10
 
 

@@ -82,7 +82,6 @@ class Opportunity(BaseModel):
     max_loss_percent: Optional[NumberOrInf] = None
 
     ytm: Optional[NumberOrInf] = None
-    annualized_yield: Optional[NumberOrInf] = None
 
     contract_names: list[str] = Field(default_factory=list)
     orderbook: list[ExecutionLeg] = Field(default_factory=list)
@@ -110,7 +109,6 @@ class Opportunity(BaseModel):
     break_even_lower: Optional[float] = None
     break_even_upper: Optional[float] = None
     max_contracts: Optional[int] = None
-    notes: Optional[str] = None
 
     # --- Serialization helpers: round calculated numeric fields to 2dp on JSON output ---
     @field_serializer(
@@ -125,7 +123,6 @@ class Opportunity(BaseModel):
         "max_profit_percent",
         "max_loss_percent",
         "ytm",
-        "annualized_yield",
         "RiskReward",
         when_used="json",
     )

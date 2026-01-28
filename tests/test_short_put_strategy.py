@@ -69,7 +69,6 @@ def test_short_put_computes_profit_loss_and_break_even():
     assert opp.max_profit_percent == (5.0 / 105.0) * 100.0
     assert opp.max_loss_percent == 100.0
     assert opp.ytm is None
-    assert opp.annualized_yield is None
     assert opp.max_contracts == 10
 
 

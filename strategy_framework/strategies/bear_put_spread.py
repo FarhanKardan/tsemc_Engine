@@ -166,13 +166,11 @@ class BearPutSpreadStrategy(Strategy):
                 if ctx.remaining_days_to_expiry and ctx.remaining_days_to_expiry > 0
                 else None
             )
-            notes = None
         else:
             max_profit_percent = None
             max_loss_percent = None
             ytm = None
             annualized = None
-            notes = "net_debit<=0; percent/yield skipped"
 
         contract_names = [put1_name, put2_name]
         orderbook = [leg_buy, leg_sell]
@@ -197,12 +195,10 @@ class BearPutSpreadStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
             ytm=ytm,
-            annualized_yield=annualized,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),
             break_even=break_even,
-            notes=notes,
         )
         maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
         return opp

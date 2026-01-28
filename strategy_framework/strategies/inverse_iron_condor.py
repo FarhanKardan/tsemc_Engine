@@ -65,7 +65,7 @@ class InverseIronCondorStrategy(Strategy):
     - max_profit = max(K2-K1, K4-K3) - net_debit
     - break_even_lower = K2 - net_debit
     - break_even_upper = K3 + net_debit
-    - ytm = max_profit/net_debit ; annualized_yield = ytm*(365/days)
+    - ytm = max_profit/net_debit
     """
 
     type: StrategyType = StrategyType.INVERSE_IRON_CONDOR
@@ -242,13 +242,11 @@ class InverseIronCondorStrategy(Strategy):
                 if ctx.remaining_days_to_expiry and ctx.remaining_days_to_expiry > 0
                 else None
             )
-            notes = None
         else:
             max_profit_percent = None
             max_loss_percent = None
             ytm = None
             annualized = None
-            notes = "net_debit<=0; percent/yield skipped"
 
         # Report cash values per 1 contract (contractSize=1000).
         net_debit_c = to_contract_money(net_debit)
@@ -270,13 +268,11 @@ class InverseIronCondorStrategy(Strategy):
             max_loss=max_loss_c,
             max_loss_percent=max_loss_percent,
             ytm=ytm,
-            annualized_yield=annualized,
             max_contracts=max_contracts,
             margin=None,
             RiskReward=safe_rr(max_profit_c, max_loss_c),
             break_even_lower=break_even_lower,
             break_even_upper=break_even_upper,
-            notes=notes,
         )
         maybe_apply_commissions_and_adjust_break_evens(opp=opp, commission_rates_pct=config.commission_rates_pct)
         return opp

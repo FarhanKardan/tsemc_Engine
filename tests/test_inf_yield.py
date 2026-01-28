@@ -25,7 +25,6 @@ class _InfProfitStrategy:
                 orderbook=[],
                 strike_prices=[],
                 ytm=None,
-                annualized_yield=None,
                 max_contracts=1,
             )
         ]
@@ -44,6 +43,5 @@ def test_max_profit_inf_forces_inf_yields():
     assert len(opps) == 1
     assert opps[0].max_profit == "inf"
     assert opps[0].ytm == "inf"
-    assert opps[0].annualized_yield == "inf"
 
 

@@ -202,14 +202,12 @@ class LongBoxStrategy(Strategy):
                 if ctx.remaining_days_to_expiry and ctx.remaining_days_to_expiry > 0
                 else None
             )
-            notes = None
         else:
             profit_percent = None
             max_profit_percent = None
             max_loss_percent = None
             ytm = None
             annualized = None
-            notes = "net_debit<=0; percent/yield skipped"
 
         contract_names = [call1_name, call2_name, put2_name, put1_name]
         legs = [leg_bc, leg_sc, leg_bp, leg_sp]
@@ -231,10 +229,8 @@ class LongBoxStrategy(Strategy):
             max_loss=to_contract_number_or_inf(max_loss),
             max_loss_percent=max_loss_percent,
             ytm=ytm,
-            annualized_yield=annualized,
             max_contracts=max_contracts,
             RiskReward=safe_rr(to_contract_number_or_inf(max_profit), to_contract_number_or_inf(max_loss)),
-            notes=notes,
         )
         return opp
 
@@ -374,8 +370,7 @@ class ShortBoxStrategy(Strategy):
         max_profit = max(profit, 0.0)
         max_loss = max(-profit, 0.0)
 
-        # As per spec: skip ytm/annualized until margin/capital rules exist.
-        notes = "ytm/annualized_yield skipped until margin/capital rules exist"
+        # As per spec: skip ytm until margin/capital rules exist.
 
         contract_names = [call1_name, call2_name, put2_name, put1_name]
         orderbook = [leg_sc1, leg_bp2, leg_sp2, leg_bp1]
@@ -393,10 +388,8 @@ class ShortBoxStrategy(Strategy):
             max_profit=to_contract_number_or_inf(max_profit),
             max_loss=to_contract_number_or_inf(max_loss),
             ytm=None,
-            annualized_yield=None,
             max_contracts=max_contracts,
             RiskReward=safe_rr(to_contract_number_or_inf(max_profit), to_contract_number_or_inf(max_loss)),
-            notes=notes,
         )
 
 
