@@ -34,6 +34,11 @@ def get_info_for_optionchain_item(item: dict) -> dict:
         #open interests
         "puts_open_interests": item.get("oP_P", 0),
         "calls_open_interests": item.get("oP_C", 0),
+
+        #volumes
+        "puts_volume": item.get("qTotTran5J_P", 0),
+        "calls_volume": item.get("qTotTran5J_C", 0),
+
         # Populate insCodes (used to fill Opportunity.orderbook[].source.insCode)
         "puts_insCode": item.get("insCode_P"),
         "calls_insCode": item.get("insCode_C"),
