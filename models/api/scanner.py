@@ -27,7 +27,10 @@ class ScanRequestModel(BaseModel):
     # post-processing
     filters: List[ScanFilterModel] = Field(default_factory=list)
     sort: Optional[List[ScanSortModel]] = None
-    top_n: Optional[int] = None
+    top_n: Optional[int] = Field(
+        default=None,
+        description="Max number of opportunities to return. If not set, all matching records are returned.",
+    )
 
     # strategy runtime config
     min_required_volume: int = 1

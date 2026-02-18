@@ -175,7 +175,7 @@ async def scan(req: ScanRequestModel,_: None = Depends(require_incoming_api_toke
     sort: Optional[Sequence[SortRule]] = (
         [SortRule(field=s.field, desc=s.desc, nulls_last=s.nulls_last) for s in req.sort] if req.sort else None
     )
-
+    # When top_n is not set by the caller, pass None so the scanner returns all matching opportunities.
     return await strategy_scanner_service.scan(
         StrategyScanRequest(
             symbol=req.symbol,
