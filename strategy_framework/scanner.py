@@ -11,6 +11,7 @@ from strategy_framework.interface import Strategy, StrategyConfig, StrategyConte
 from strategy_framework.constants import CONTRACT_SIZE
 from strategy_framework.margin import calculate_opportunity_margin
 from strategy_framework.models import Opportunity
+from strategy_framework.pnl import compute_opportunity_pnl
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, Side
 from strategy_framework.ytm import compute_annualized_ytm
@@ -416,6 +417,20 @@ def scan_symbol_optionchain(
                 o.margin_total = float(o.margin) * float(o.max_contracts)
             except Exception:
                 o.margin_total = None
+
+    # Fill mark_price for UNDERLYING legs that don't have it (for MTM PnL).
+    for o in opps:
+        try:
+            s0 = float(o.underlying_price)
+        except Exception:
+            continue
+        for leg in o.orderbook or []:
+            if leg.leg_type == InstrumentType.UNDERLYING and leg.mark_price is None:
+                leg.mark_price = s0
+
+    # Compute PNL (mark-to-market: position value - cost - commissions) for each opportunity.
+    for o in opps:
+        o.pnl = compute_opportunity_pnl(o)
 
     # Compute annualized YTM centrally after commissions + margin are populated.
     for o in opps:

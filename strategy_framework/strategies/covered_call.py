@@ -6,7 +6,7 @@ from typing import List, Optional, Tuple
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
 from strategy_framework.breakeven_commission import maybe_apply_commissions_and_adjust_break_evens
 from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource, safe_rr
-from strategy_framework.pricing import NotExecutable, extract_execution_from_bestlimits
+from strategy_framework.pricing import NotExecutable, extract_execution_and_mark_from_bestlimits
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, LatestOptionChainExpirySlice, Side
 from strategy_framework.units import to_contract_money, to_contract_number_or_inf
@@ -33,6 +33,7 @@ def _mk_underlying_leg(*, side: Side, underlying_asset: str, underlying_price: f
         execution_price=float(underlying_price),
         execution_volume=0,
         source=OrderbookSource(insCode=None),
+        mark_price=float(underlying_price),
     )
 
 
@@ -42,7 +43,9 @@ def _mk_sell_call_leg(
     contract_name: str,
     best_limits_blob: Optional[dict],
 ) -> Tuple[Optional[ExecutionLeg], Optional[float], Optional[int], Optional[NotExecutable]]:
-    price, vol, price_type, err = extract_execution_from_bestlimits(side=Side.SELL, best_limits_blob=best_limits_blob)
+    price, vol, price_type, mark_price, err = extract_execution_and_mark_from_bestlimits(
+        side=Side.SELL, best_limits_blob=best_limits_blob
+    )
     if err:
         return None, None, None, err
 
@@ -60,6 +63,7 @@ def _mk_sell_call_leg(
         execution_price=float(price),
         execution_volume=int(vol),
         source=src,
+        mark_price=mark_price,
     )
     return leg, float(price), int(vol), None
 
