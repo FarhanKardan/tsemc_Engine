@@ -22,7 +22,11 @@ class ScanSortModel(BaseModel):
 class ScanRequestModel(BaseModel):
     symbol: str
     strategy_type: StrategyType
-    expiry_date: Optional[str] = None
+    expiry_date: Optional[str] = Field(
+        default=None,
+        description="Optional expiry in YYYYMMDD. When omitted, the scan runs over all expiries for the symbol; "
+        "results are aggregated and then filters, sort, and top_n are applied on the combined list.",
+    )
 
     # post-processing
     filters: List[ScanFilterModel] = Field(default_factory=list)

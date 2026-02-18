@@ -150,7 +150,13 @@ async def get_staleness_metrics(_: None = Depends(require_incoming_api_token)):
     return get_value_json("metrics:staleness") or {}
         
 
-@app.post("/scanner/scan", tags=["scanner"], summary="Run one strategy scan for a symbol and return opportunities", responses={})
+@app.post(
+    "/scanner/scan",
+    tags=["scanner"],
+    summary="Run one strategy scan for a symbol and return opportunities",
+    description="If expiry_date is not provided, all expiries are scanned and then filters, sort, and top_n are applied on the combined results.",
+    responses={},
+)
 async def scan(req: ScanRequestModel,_: None = Depends(require_incoming_api_token)):
     # Validate symbol against app_config.allowed_stocks (policy match with symbol_name decorator).
     validate_symbol_or_raise(req.symbol, field_name="symbol")

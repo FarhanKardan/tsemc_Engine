@@ -95,3 +95,48 @@ def test_scanner_filters_and_topn():
     assert opps[0].underlying_price == 100.0
 
 
+def test_scanner_all_expiries_then_filter_sort_topn():
+    """When expiry_date is not set, scan runs over all expiries; filter/sort/top_n are applied on the combined list."""
+    strategy = _FakeStrategy()
+    cfg = StrategyConfig(min_required_volume=1, day_count=365)
+
+    optionchain_by_symbol = {
+        "20250101": {"1": {}, "2": {}},
+        "20250102": {"3": {}, "4": {}},
+    }
+    overview = {
+        "opt1": {"lval30_UA": "X", "endDate": "20250101", "remainedDay": 10, "pClosing_UA": 100},
+        "opt2": {"lval30_UA": "X", "endDate": "20250102", "remainedDay": 20, "pClosing_UA": 100},
+    }
+    underlying_snapshot = {"data": {"pClosing": 100}}
+
+    # No expiry_date => all expiries scanned; no filter/sort/top_n => all opportunities returned
+    all_opps = scan_symbol_optionchain(
+        strategy=strategy,
+        symbol="X",
+        optionchain_by_symbol=optionchain_by_symbol,
+        overview=overview,
+        underlying_snapshot=underlying_snapshot,
+        strategy_config=cfg,
+        expiry_date=None,
+    )
+    expiries_seen = {o.expiry_date for o in all_opps}
+    assert expiries_seen == {"20250101", "20250102"}, "expected opportunities from both expiries"
+    assert len(all_opps) == 4
+
+    # Filter + sort + top_n applied on the combined list: max_profit >= 2, sort desc, top_n=1 => single best
+    filtered = scan_symbol_optionchain(
+        strategy=strategy,
+        symbol="X",
+        optionchain_by_symbol=optionchain_by_symbol,
+        overview=overview,
+        underlying_snapshot=underlying_snapshot,
+        strategy_config=cfg,
+        expiry_date=None,
+        filters=[FilterRule(field="max_profit", op="gte", value=2)],
+        sort=[SortRule(field="max_profit", desc=True)],
+        top_n=1,
+    )
+    assert len(filtered) == 1
+    assert filtered[0].max_profit == 4.0
+    assert filtered[0].expiry_date == "20250102"
