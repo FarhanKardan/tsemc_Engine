@@ -38,7 +38,6 @@ These are intentionally centralized so we can change them later via constants.
   - Per-leg: `orderbook[i].commission` (Rials, per 1 contract)
   - Totals: `total_buy_commission`, `total_sell_commission`, `total_commission` (Rials, per 1 contract)
 - Commission rates are configured per underlying symbol via `app_config.commissions_by_symbol`, with env var defaults when missing.
-- **PNL**: Mark-to-market PnL per 1 contract: `pnl = position_value - cost - total_commission` (debit) or `position_value + net_credit - total_commission` (credit), where `position_value` is the sum of leg values at current bid (long) / ask (short); margin is not subtracted.
 
 ## Margin
 

@@ -54,7 +54,6 @@ See also:
 - `total_buy_commission` (number | null) — sum of commissions of BUY legs (per 1 contract, Rials)
 - `total_sell_commission` (number | null) — sum of commissions of SELL legs (per 1 contract, Rials)
 - `total_commission` (number | null) — total commission across all legs (per 1 contract, Rials)
-- `pnl` (number | null) — mark-to-market profit per 1 contract (Rials): position value at current bid/ask and current underlying minus cost and commissions; null if mark prices or commissions are missing
 
 ## Leg detail (`orderbook` entries) — confirmed format
 
@@ -78,8 +77,6 @@ Each entry:
   - BUY legs: `0`
   - UNDERLYING legs: `0`
   - SELL CALL/PUT legs: computed (see `docs/CONVENTIONS.md`)
-- `mark_price` (number | null)
-  - For MTM PnL: bid for long (BUY) legs, ask for short (SELL) legs; for UNDERLYING legs use current underlying price
 - `source` (object):
   - `insCode` (string | null)
   - `last_update_timestamp` (number | null)

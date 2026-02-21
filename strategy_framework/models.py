@@ -64,9 +64,6 @@ class ExecutionLeg(BaseModel):
     # Per-leg commission amount (Rials, per 1 contract). Filled centrally in scanner.
     commission: Optional[float] = None
 
-    # Mark price for MTM PnL: bid for long (BUY), ask for short (SELL); underlying = underlying_price.
-    mark_price: Optional[float] = None
-
 
 class Opportunity(BaseModel):
     """
@@ -85,7 +82,6 @@ class Opportunity(BaseModel):
     max_loss_percent: Optional[NumberOrInf] = None
 
     ytm: Optional[NumberOrInf] = None
-    pnl: Optional[NumberOrInf] = None
 
     contract_names: list[str] = Field(default_factory=list)
     orderbook: list[ExecutionLeg] = Field(default_factory=list)
@@ -127,7 +123,6 @@ class Opportunity(BaseModel):
         "max_profit_percent",
         "max_loss_percent",
         "ytm",
-        "pnl",
         "RiskReward",
         when_used="json",
     )
