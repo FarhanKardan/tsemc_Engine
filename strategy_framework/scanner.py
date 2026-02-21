@@ -10,6 +10,7 @@ from core.app_config_utils import get_commission_rates_pct_for_symbol
 from strategy_framework.interface import Strategy, StrategyConfig, StrategyContext
 from strategy_framework.constants import CONTRACT_SIZE
 from strategy_framework.margin import calculate_opportunity_margin
+from strategy_framework.moneyness import compute_moneyness
 from strategy_framework.models import Opportunity
 from strategy_framework.strategy_type import StrategyType
 from strategy_framework.types import InstrumentType, Side
@@ -356,6 +357,12 @@ def scan_symbol_optionchain(
     for o in opps:
         if not o.timestamp:
             o.timestamp = found_at
+
+    # Populate moneyness from strategy type, underlying price, and strikes.
+    for o in opps:
+        m = compute_moneyness(o.strategy_type, o.underlying_price, o.strike_prices)
+        if m is not None:
+            o.moneyness = m
 
     # Populate commissions centrally (per-leg + totals), using app_config mapping + env defaults.
     # If a strategy already populated commissions (e.g. to adjust break-evens), we keep them.

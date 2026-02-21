@@ -54,6 +54,7 @@ See also:
 - `total_buy_commission` (number | null) — sum of commissions of BUY legs (per 1 contract, Rials)
 - `total_sell_commission` (number | null) — sum of commissions of SELL legs (per 1 contract, Rials)
 - `total_commission` (number | null) — total commission across all legs (per 1 contract, Rials)
+- `moneyness` (string | null) — one of `"DeepITM"`, `"ITM"`, `"ATM"`, `"OTM"`, `"DeepOTM"`. Derived by the scanner from `strategy_type`, `underlying_price`, and `strike_prices` (per-strategy reference strike and call/put logic).
 
 ## Leg detail (`orderbook` entries) — confirmed format
 

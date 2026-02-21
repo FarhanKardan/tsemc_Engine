@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Any, Optional
+from typing import Any, Literal, Optional
+
+# Moneyness is filled by the scanner from strategy type, underlying_price, and strike_prices.
+Moneyness = Literal["DeepITM", "ITM", "ATM", "OTM", "DeepOTM"]
 
 from pydantic import BaseModel, Field, field_serializer, model_serializer
 
@@ -86,6 +89,9 @@ class Opportunity(BaseModel):
     contract_names: list[str] = Field(default_factory=list)
     orderbook: list[ExecutionLeg] = Field(default_factory=list)
     strike_prices: list[float] = Field(default_factory=list)
+
+    # Derived by scanner from strategy_type, underlying_price, and strike_prices.
+    moneyness: Optional[Moneyness] = None
 
     remaining_days_to_expiry: Optional[int] = None
     expiry_date: str
