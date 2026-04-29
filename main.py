@@ -74,6 +74,29 @@ def require_incoming_api_token(api_token: Optional[str] = Header(default=None)) 
     if not api_token or api_token != expected:
         raise HTTPException(status_code=401, detail="invalid api_token")
 
+
+@app.get(
+    "/reader/metadata",
+    tags=["reader"],
+    summary="Reader node metadata",
+    responses={},
+)
+async def get_reader_metadata(_: None = Depends(require_incoming_api_token)):
+    cfg = _get_app_config()
+    reader_type: Optional[str] = None
+    if isinstance(cfg, dict):
+        v = cfg.get("reader_type")
+        if isinstance(v, str):
+            s = v.strip()
+            reader_type = s if s else None
+    return {"reader_type": reader_type}
+
+
+@app.get("/reader/health", tags=["reader"], summary="Liveness probe", responses={})
+async def reader_health(_: None = Depends(require_incoming_api_token)):
+    return {"status": True, "message": ""}
+
+
 @app.on_event("startup")
 async def startup_event():
     await init_config()
