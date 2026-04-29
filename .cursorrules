@@ -1,0 +1,17 @@
+# tsetmc — Cursor project notes
+
+## Memory Bank (start here after a session reset)
+
+Read all of `memory-bank/` in order: `projectbrief.md` → `productContext.md` → `systemPatterns.md` → `techContext.md` → `activeContext.md` → `progress.md`.
+
+## Where things live
+
+- **Implementation strategies**: `strategy_framework/strategies/`; registration: `strategy_framework/default_registry.py`.
+- **Scanner HTTP**: `services/strategy_scanner_service.py`, endpoints in `main.py` (`/scanner/scan`, `/scanner/get_available_strategies`).
+- **Legacy Long Box alerting path**: `services/arbitrage_scanner_service.py`, `strategies/long_box.py`.
+- **Canonical architecture / Redis keys**: `docs/ARCHITECTURE.md`; chains: `planning/CONTEXT.md`.
+- **App configuration**: `configs/app_config.json` (allowed stocks by config_no, staleness thresholds, commissions).
+
+## Conventions
+
+Pricing, contract size, European/cash: `docs/CONVENTIONS.md`. Unified opportunity schema: `docs/OPPORTUNITY_SCHEMA.md`.

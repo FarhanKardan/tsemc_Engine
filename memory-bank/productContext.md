@@ -1,0 +1,19 @@
+# Product Context
+
+## Problems addressed
+
+- **Fragmented sources**: Raw TSETMC APIs return overview and per-instrument orderbooks; the app merges them into a **nested option chain** keyed by underlying → expiry → strike.
+- **Arbitrage and screening**: Users need repeatable **strategy evaluation** across many names and expiries, with comparable fields (P/L bands, yields where defined, liquidity filtering).
+- **Operational noise**: Alerts use deduplication keys in Redis (`sent_opp:*`) so repeated signals do not spam channels.
+
+## How it should work (user-facing)
+
+1. Operators or jobs refresh overview and orderbooks (`/overview/update`, `/orderbook/update`, `/utils/process_queue`).
+2. Underlying snapshots can be warmed for strike-constrained strategies (`underlying_overview`, symbol→`insCode` mapping).
+3. Clients call **`POST /scanner/scan`** with a `StrategyType`, symbol, optional filters/sort/`top_n`, and receive **`Opportunity`** objects aligned with `docs/OPPORTUNITY_SCHEMA.md`.
+4. Staleness and health are observable via **`/metrics/get_staleness`** and related Redis keys (`docs/METRICS.md`).
+
+## UX goals
+
+- Prefer **deterministic conventions** over ad-hoc per-strategy math (see `docs/CONVENTIONS.md`).
+- Strategy enumeration and payloads should be stable for integrations (strategy registry in `strategy_framework/default_registry.py`).
