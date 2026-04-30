@@ -8,10 +8,11 @@
 
 ## How it should work (user-facing)
 
-1. Operators or jobs refresh overview and orderbooks (`/overview/update`, `/orderbook/update`, `/utils/process_queue`).
+1. Operators or jobs refresh overview and orderbooks (`/utils/update_overview`, `/utils/update_orderbook`, `/utils/process_queue` — see `docs/ARCHITECTURE.md` for paths).
 2. Underlying snapshots can be warmed for strike-constrained strategies (`underlying_overview`, symbol→`insCode` mapping).
-3. Clients call **`POST /scanner/scan`** with a `StrategyType`, symbol, optional filters/sort/`top_n`, and receive **`Opportunity`** objects aligned with `docs/OPPORTUNITY_SCHEMA.md`.
-4. Staleness and health are observable via **`/metrics/get_staleness`** and related Redis keys (`docs/METRICS.md`).
+3. **`GET /data/*`** endpoints accept **`response_mode`**: **`generic`** (default) returns normalized Pydantic-backed JSON where implemented; **`provider`** returns raw Redis/TSETMC-shaped payloads. Full instrument overview and `get_symbols` still pass through provider JSON for `generic` until dedicated DTOs exist.
+4. Clients call **`POST /scanner/scan`** with a `StrategyType`, symbol, optional filters/sort/`top_n`, and receive **`Opportunity`** objects aligned with `docs/OPPORTUNITY_SCHEMA.md`.
+5. Staleness and health are observable via **`/metrics/get_staleness`** and related Redis keys (`docs/METRICS.md`).
 
 ## UX goals
 

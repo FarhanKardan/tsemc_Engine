@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository delivers a **TSETMC-backed engine** for the Tehran equity options market: it aggregates overview and orderbook data, maintains Redis-backed caches (`overview`, `latest_optionchain`, underlying snapshots), exposes a **FastAPI** surface, and runs **option strategy scanning** with a unified opportunity model (`strategy_framework`).
+This repository delivers a **TSETMC-backed engine** for the Tehran equity options market: it aggregates overview and orderbook data, maintains Redis-backed caches (`overview`, `latest_optionchain`, underlying snapshots), exposes a **FastAPI** surface (including **reader-agnostic DTOs** for some `/data` reads via `response_mode`), and runs **option strategy scanning** with a unified opportunity model (`strategy_framework`).
 
 ## Primary goals
 

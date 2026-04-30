@@ -1,26 +1,27 @@
 # Active Context
 
-**Snapshot date**: 2026-04-29
+**Snapshot date**: 2026-04-30
 
 ## Current focus
 
-- **Strategy implementation** lives in **`strategy_framework/`** (models, pricing, scanner helpers, **`default_registry`** with spreads, singles, boxes, conversion, iron/inverse variants, covered/protective, etc.).
-- **HTTP integration** uses **`services/strategy_scanner_service.py`** and **`POST /scanner/scan`** in `main.py` (imports `StrategyConfig`, filters, `Opportunity`, `StrategyType` from `strategy_framework`).
-- Canonical **schemas and conventions** remain in-repo: `planning/CONTEXT.md`, `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`, `docs/OPPORTUNITY_SCHEMA.md`.
+- **HTTP `/data` read API**: all **`GET /data/*`** routes support **`response_mode`** query (`generic` default, `provider`). Generic DTOs and mappers cover **underlying snapshots** and **option chains** (per-symbol and full-blob). **`get_overview`**, **`get_overview_by_symbol`**, **`get_symbols`**: `generic` still returns provider-shaped JSON until dedicated contracts exist.
+- **OpenAPI examples**: **`main_metadata.py`** + vendored samples under **`sample_responces/openapi/`** (`get_underlying_overview_by_symbol.json`, `get_optionchain_by_symbol.json`).
+- **Strategy implementation** unchanged: **`strategy_framework/`**, **`POST /scanner/scan`** via **`StrategyScannerService`** (raw Redis/service shapes only on the scan path).
+- Canonical **schemas and conventions**: `planning/CONTEXT.md`, `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`, `docs/OPPORTUNITY_SCHEMA.md`.
 
 ## Recent workspace note
 
-- Git shows local modification on **`configs/app_config.json`** (allowed stocks list, commissions/metrics backups, etc.) relative to branch `development`. Treat repo config discipline as operational (do not commit secrets).
+- Git may show local changes on **`configs/app_config.json`** relative to `development`. Treat as operational (do not commit secrets).
 
 ## Active decisions / assumptions
 
-1. Prefer **`latest_optionchain`** (and `/overview/get_optionchain`) as the canonical input shape for framework strategies; planner docs still describe legacy normalizers for historical long-box flow.
-2. **`planning/STATUS.md`** last updated 2025-12-31: all 15 strategy *specs* in `docs/strategies/` were complete; codebase has since substantially implemented the **`strategy_framework`** (broader than that list — includes e.g. iron butterfly/condor, covered/protective). Use **`strategy_framework/default_registry.py`** and **`/scanner/get_available_strategies`** as source of truth for what is wired.
+1. Prefer **`latest_optionchain`** as the canonical input shape for framework strategies; HTTP generic mapping is for **clients**, not the scanner pipeline.
+2. **`planning/STATUS.md`** last updated 2025-12-31; live strategy list: **`strategy_framework/default_registry.py`** and **`/scanner/get_available_strategies`**.
 
 ## Suggested next steps (when touching this repo again)
 
-- Reconcile **`README.md`** “Project Structure” bullets with **`strategy_framework/`** and **`services/strategy_scanner_service.py`** if user-facing onboarding needs to stay accurate.
-- Optional: refresh **`planning/STATUS.md`** “Next steps” to reflect framework + scanner parity with PLAN tasks (PLAN markdown shows PLAN-001 … completed).
+- Reconcile **`README.md`** / **`docs/ARCHITECTURE.md`** with actual **`/data/*`** paths and **`response_mode`** if user-facing docs should mention generic DTOs.
+- Optional: generic DTOs for **full overview** and **`get_symbols`**; then remove pass-through behavior for those routes under `response_mode=generic`.
 
 ## Related agent transcripts
 
