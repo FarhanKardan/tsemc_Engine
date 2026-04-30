@@ -1,16 +1,25 @@
 from core.app_config_loader import load_app_config
-from fastapi import FastAPI,Query,Request, HTTPException,Header,Depends
+from fastapi import FastAPI, Query, Request, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from models.enums.queue_type import QueueTypeENUM
 from starlette.middleware.base import BaseHTTPMiddleware
 
 import json
 from datetime import datetime
-from typing import Optional, Sequence,Any, Dict
-from core.configurations import init as init_config,DEBUG
+from typing import Any, Dict, Literal, Optional, Sequence
+
+import main_metadata
+from core.configurations import init as init_config, DEBUG
 from core.custom_logger import get_logger
-from core.redis_client import init as redis_init , set_value,get_value,get_value_json
+from core.redis_client import init as redis_init, set_value, get_value, get_value_json
 from core.decorators import require_allowed_symbol_name, validate_symbol_or_raise
+from services.reader_response_mappers import (
+    map_tsetmc_option_chain_by_symbol,
+    map_tsetmc_optionchain_all,
+    map_tsetmc_underlying_overview_all,
+    map_tsetmc_underlying_snapshot,
+    serialize_generic,
+)
 from services.tsetmc_service import TsetmcService
 from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
 from strategy_framework.interface import StrategyConfig
@@ -75,6 +84,13 @@ def require_incoming_api_token(api_token: Optional[str] = Header(default=None)) 
         raise HTTPException(status_code=401, detail="invalid api_token")
 
 
+ResponseMode = Literal["generic", "provider"]
+response_mode_query = Query(
+    "generic",
+    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+)
+
+
 @app.get(
     "/reader/metadata",
     tags=["reader"],
@@ -101,35 +117,132 @@ async def reader_health(_: None = Depends(require_incoming_api_token)):
 async def startup_event():
     await init_config()
 
-@app.get("/data/get_overview",tags=["data"],summary="",responses={})
-async def get_overview(_: None = Depends(require_incoming_api_token)):
+@app.get(
+    "/data/get_overview",
+    tags=["data"],
+    summary="Full instrument overview (Redis)",
+    description=(
+        main_metadata.DATA_RESPONSE_MODE_DESCRIPTION
+        + " Generic DTO for this payload is not implemented yet; `response_mode=generic` returns the same provider JSON."
+    ),
+    responses={},
+)
+async def get_overview(
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+):
+    _ = response_mode
     return await tsetmc_service.get_overview()
 
-@app.get("/data/get_overview_by_symbol",tags=["data"],summary="",responses={})
+
+@app.get(
+    "/data/get_overview_by_symbol",
+    tags=["data"],
+    summary="Instrument overview slice for one symbol",
+    description=(
+        main_metadata.DATA_RESPONSE_MODE_DESCRIPTION
+        + " Generic DTO for this payload is not implemented yet; `response_mode=generic` returns the same provider JSON."
+    ),
+    responses={},
+)
 @require_allowed_symbol_name()
-async def get_overview_by_symbol(symbol_name: str,_: None = Depends(require_incoming_api_token)):
+async def get_overview_by_symbol(
+    symbol_name: str,
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+):
+    _ = response_mode
     return await tsetmc_service.get_overview_by_symbol(symbol_name)
 
-@app.get("/data/get_underlying_overview",tags=["data"],summary="",responses={})
-async def get_underlying_overview(_: None = Depends(require_incoming_api_token)):
-    return await tsetmc_service.get_underlying_overview() 
 
-@app.get("/data/get_underlying_overview_by_symbol",tags=["data"],summary="",responses={})
+@app.get(
+    "/data/get_underlying_overview",
+    tags=["data"],
+    summary="Underlying snapshots keyed by insCode",
+    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+    responses={},
+)
+async def get_underlying_overview(
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+):
+    raw = await tsetmc_service.get_underlying_overview()
+    if response_mode == "provider":
+        return raw
+    return serialize_generic(map_tsetmc_underlying_overview_all(raw))
+
+
+@app.get(
+    "/data/get_underlying_overview_by_symbol",
+    tags=["data"],
+    summary="Underlying snapshot for one symbol",
+    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+    responses=main_metadata.OPENAPI_GET_UNDERLYING_OVERVIEW_BY_SYMBOL,
+)
 @require_allowed_symbol_name()
-async def get_underlying_overview_by_symbol(symbol_name: str,_: None = Depends(require_incoming_api_token)):
-    return await tsetmc_service.get_underlying_overview_by_symbol(symbol_name)
+async def get_underlying_overview_by_symbol(
+    symbol_name: str,
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+):
+    raw = await tsetmc_service.get_underlying_overview_by_symbol(symbol_name)
+    if response_mode == "provider":
+        return raw
+    return map_tsetmc_underlying_snapshot(symbol_name, raw).model_dump(mode="json")
 
-@app.get("/data/get_optionchain",tags=["data"],summary="",responses={})
-async def get_optionchain(_: None = Depends(require_incoming_api_token)):
-    return get_value_json("latest_optionchain")
 
-@app.get("/data/get_optionchain_by_symbol",tags=["data"],summary="",responses={})
+@app.get(
+    "/data/get_optionchain",
+    tags=["data"],
+    summary="Latest option chain for all symbols",
+    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+    responses={},
+)
+async def get_optionchain(
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+):
+    raw = get_value_json("latest_optionchain") or {}
+    if response_mode == "provider":
+        return raw
+    return serialize_generic(map_tsetmc_optionchain_all(raw))
+
+
+@app.get(
+    "/data/get_optionchain_by_symbol",
+    tags=["data"],
+    summary="Option chain for one symbol",
+    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+    responses=main_metadata.OPENAPI_GET_OPTIONCHAIN_BY_SYMBOL,
+)
 @require_allowed_symbol_name()
-async def get_optionchain_by_symbol(symbol_name: str,_: None = Depends(require_incoming_api_token)):
-    return await tsetmc_service.get_optionchain_by_symbol(symbol_name)
+async def get_optionchain_by_symbol(
+    symbol_name: str,
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+):
+    raw = await tsetmc_service.get_optionchain_by_symbol(symbol_name)
+    if response_mode == "provider":
+        return raw
+    return map_tsetmc_option_chain_by_symbol(symbol_name, raw).model_dump(mode="json")
 
-@app.get("/data/get_symbols",tags=["data"],summary="",responses={})
-async def get_symbols(use_app_config: bool = False,_: None = Depends(require_incoming_api_token)):
+
+@app.get(
+    "/data/get_symbols",
+    tags=["data"],
+    summary="Symbols map or allowed list",
+    description=(
+        main_metadata.DATA_RESPONSE_MODE_DESCRIPTION
+        + " Generic DTO for this payload is not implemented yet; `response_mode=generic` returns the same provider JSON."
+    ),
+    responses={},
+)
+async def get_symbols(
+    _: None = Depends(require_incoming_api_token),
+    response_mode: ResponseMode = response_mode_query,
+    use_app_config: bool = False,
+):
+    _ = response_mode
     return await tsetmc_service.get_symbols(use_app_config)
 
 

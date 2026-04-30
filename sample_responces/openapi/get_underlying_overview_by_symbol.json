@@ -1,0 +1,42 @@
+{
+  "last_update_timestamp": 1771157055,
+  "last_update_datetime": "2026/02/15T15:34:15",
+  "data": {
+    "instrumentState": {
+      "idn": 0,
+      "dEven": 0,
+      "hEven": 0,
+      "insCode": null,
+      "lVal18AFC": null,
+      "lVal30": null,
+      "cEtaval": "A ",
+      "realHeven": 0,
+      "underSupervision": 0,
+      "cEtavalTitle": "مجاز"
+    },
+    "instrument": null,
+    "lastHEven": 122951,
+    "finalLastDate": 20260215,
+    "nvt": 0,
+    "mop": 0,
+    "pRedTran": 0,
+    "thirtyDayClosingHistory": null,
+    "priceChange": 0,
+    "priceMin": 31020,
+    "priceMax": 31290,
+    "priceYesterday": 32310,
+    "priceFirst": 31150,
+    "last": false,
+    "id": 0,
+    "insCode": "0",
+    "dEven": 20260215,
+    "hEven": 122951,
+    "pClosing": 31090,
+    "iClose": false,
+    "yClose": false,
+    "pDrCotVal": 29000,
+    "zTotTran": 1739,
+    "qTotTran5J": 30978300,
+    "qTotCap": 963156645670
+  }
+}
