@@ -36,7 +36,7 @@ flowchart LR
 ### Reader metadata and `/data/*`
 
 - **`main_metadata.py`**: OpenAPI example payloads (loads vendored JSON from `sample_responces/openapi/`); shared `DATA_RESPONSE_MODE_DESCRIPTION`.
-- **`models/api/generic_reader.py`**: Reader-agnostic DTOs (`UnderlyingSnapshotGeneric`, `OptionChainGeneric`, orderbook levels, etc.).
+- **`solon_strategy.generic_reader`** (sibling framework package): Reader-agnostic DTOs (`UnderlyingSnapshotGeneric`, `OptionChainGeneric`, orderbook levels, etc.).
 - **`services/reader_response_mappers.py`**: TSETMC/Redis → generic mappers (`map_tsetmc_underlying_snapshot`, `map_tsetmc_option_chain_by_symbol`, bulk helpers for full `underlying_overview` / `latest_optionchain`). **`StrategyScannerService` still calls `TsetmcService` only** — no mapper on the internal scan path.
 - **Every `GET /data/*` route** accepts **`response_mode`** (`generic` default, `provider`). Mapped in generic mode: underlying overview (whole + by symbol), option chain (whole + by symbol). **Pass-through** for `generic` on `get_overview`, `get_overview_by_symbol`, `get_symbols` until phase-2 DTOs.
 

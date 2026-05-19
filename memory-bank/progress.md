@@ -11,7 +11,7 @@
 | Staleness metrics | `docs/METRICS.md`, `/metrics/get_staleness` |
 | **Strategy framework** (`strategy_framework/*`) — models, pricing, YTM helpers, scanner rules | Implemented; registry in `default_registry.py` |
 | **HTTP scanner API** (`/scanner/scan`, `/scanner/get_available_strategies`) | Wired in `main.py` → `StrategyScannerService` |
-| **`GET /data/*` + `response_mode`** (`generic` / `provider`) | `main.py` + `main_metadata.py` + `reader_response_mappers.py` + `models/api/generic_reader.py` |
+| **`GET /data/*` + `response_mode`** (`generic` / `provider`) | `main.py` + `main_metadata.py` + `reader_response_mappers.py` + `solon_strategy.generic_reader` |
 | OpenAPI examples for underlying / option chain by symbol | `sample_responces/openapi/*.json`, `main_metadata.OPENAPI_*` |
 | Mapper tests | `tests/test_reader_response_mappers.py` |
 | Strategy specs (`docs/strategies/*.md`) | Planning STATUS: 15/15 spec docs completed (2025-12-31) |

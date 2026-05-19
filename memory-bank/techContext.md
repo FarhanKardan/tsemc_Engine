@@ -8,7 +8,7 @@
 | API | FastAPI (`main.py`), Uvicorn |
 | Async HTTP | aiohttp (`clients/tsetmc_client.py`) |
 | Cache / broker | Redis (queues, caches, dedupe); Celery (`celery_worker.py`) |
-| Validation / models | Pydantic v2 (`models/api/scanner.py`, `models/api/generic_reader.py`) |
+| Validation / models | Pydantic v2 (`models/api/scanner.py`, `solon_strategy.generic_reader` in framework package) |
 | Tests | pytest, pytest-asyncio (`tests/test_reader_response_mappers.py` for data DTO mappers) |
 
 ## Dependencies

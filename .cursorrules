@@ -11,7 +11,7 @@ Read all of `memory-bank/` in order: `projectbrief.md` â†’ `productContext.md` â
 - **Legacy Long Box alerting path**: `services/arbitrage_scanner_service.py`, `strategies/long_box.py`.
 - **Canonical architecture / Redis keys**: `docs/ARCHITECTURE.md`; chains: `planning/CONTEXT.md`.
 - **App configuration**: `configs/app_config.json` (allowed stocks by config_no, staleness thresholds, commissions).
-- **Data HTTP + OpenAPI examples**: `main.py` (`GET /data/*`, query `response_mode` default `generic`), `main_metadata.py`, `sample_responces/openapi/`, `models/api/generic_reader.py`, `services/reader_response_mappers.py` (scanner still uses raw `TsetmcService` only).
+- **Data HTTP + OpenAPI examples**: `main.py` (`GET /data/*`, query `response_mode` default `generic`), `main_metadata.py`, `sample_responces/openapi/`, generic DTOs in `solon_strategy.generic_reader` (framework package), `services/reader_response_mappers.py` (scanner still uses raw `TsetmcService` only).
 
 ## Conventions
 
