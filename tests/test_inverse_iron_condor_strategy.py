@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.inverse_iron_condor import InverseIronCondorStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.inverse_iron_condor import InverseIronCondorStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -48,7 +49,7 @@ def test_inverse_iron_condor_respects_inner_strikes_constraint_k2_lt_s0_lt_k3():
         },
     }
 
-    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -88,7 +89,7 @@ def test_inverse_iron_condor_computes_net_debit_profit_and_break_evens_and_yield
         },
     }
 
-    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 6.0 * CONTRACT_SIZE
@@ -136,7 +137,7 @@ def test_inverse_iron_condor_break_evens_include_total_commissions_when_rates_pr
         },
     }
 
-    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 
@@ -174,7 +175,7 @@ def test_inverse_iron_condor_skips_when_any_leg_not_executable():
         },
     }
 
-    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = InverseIronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 

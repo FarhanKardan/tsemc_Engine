@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.box import LongBoxStrategy, ShortBoxStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.box import LongBoxStrategy, ShortBoxStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -43,7 +44,7 @@ def test_box_strategy_skips_when_leg_not_executable():
         },
     }
 
-    opps = LongBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongBoxStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -79,7 +80,7 @@ def test_box_strategy_computes_long_box_profit():
         },
     }
 
-    opps = LongBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongBoxStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 8.0 * CONTRACT_SIZE
@@ -121,7 +122,7 @@ def test_box_strategy_computes_short_box_profit_and_skips_yield():
         },
     }
 
-    opps = ShortBoxStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortBoxStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_credit == 8.0 * CONTRACT_SIZE

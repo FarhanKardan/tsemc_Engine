@@ -2,7 +2,9 @@ import os
 import csv
 import json
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
+
+import aiohttp
 
 from core.custom_logger import get_logger
 from core.redis_client import get_redis_client, get_value_json
@@ -10,7 +12,7 @@ from services.tsetmc_service import TsetmcService
 from services.option_chain_service import OptionChainFetcher
 from strategies.long_box import LongBoxStrategy, LongBoxOpportunity
 from utils.data_aggregator import DataAggregator
-from telegram_handler.telegram_sender import TelegramSender
+from telegram_handler.reader_webhook_client import post_json_with_retries
 
 logger = get_logger()
 
@@ -25,9 +27,9 @@ class ArbitrageScannerService:
         self.fetcher = OptionChainFetcher()
         self.strategy = LongBoxStrategy()
         self.aggregator = DataAggregator()
-        self.telegram_sender = TelegramSender()
         self.redis_client = get_redis_client()
-        
+        self._reader_webhook_missing_logged = False
+
         self._ensure_csv_headers()
 
     def _load_symbols_from_config(self) -> List[str]:
@@ -68,30 +70,37 @@ class ArbitrageScannerService:
 
     async def scan(self):
         logger.info("Starting Arbitrage Scan Task")
+        self._reader_webhook_missing_logged = False
         try:
             logger.info("Fetching Market Overview for Scan...")
             overview_data = await self.client.get_overview()
             raw_items = overview_data.get("instrumentOptMarketWatch", [])
             grouped_data = self.aggregator.group_data(raw_items)
-            
-            for symbol in self.symbols:
-                await self._process_symbol(symbol, grouped_data)
-                
+
+            timeout = aiohttp.ClientTimeout(total=30.0)
+            async with aiohttp.ClientSession(timeout=timeout) as webhook_session:
+                for symbol in self.symbols:
+                    await self._process_symbol(symbol, grouped_data, webhook_session)
+
         except Exception as e:
             logger.exception(f"Arbitrage Scan Failed: {e}")
 
-    async def _process_symbol(self, symbol: str, grouped_data: Dict[str, Any]):
+    async def _process_symbol(
+        self, symbol: str, grouped_data: Dict[str, Any], webhook_session: aiohttp.ClientSession
+    ):
         if symbol not in grouped_data:
             return
 
         expiries = grouped_data[symbol]
         for expiry in expiries.keys():
             try:
-                await self._analyze_expiry(symbol, expiry)
+                await self._analyze_expiry(symbol, expiry, webhook_session)
             except Exception as e:
                 logger.error(f"Error scanning {symbol} {expiry}: {e}")
 
-    async def _analyze_expiry(self, symbol: str, expiry: str):
+    async def _analyze_expiry(
+        self, symbol: str, expiry: str, webhook_session: aiohttp.ClientSession
+    ):
         chain_data = await self.fetcher.get_option_chain(symbol, expiry)
         
         strategy_input = { expiry: {} }
@@ -118,9 +127,31 @@ class ArbitrageScannerService:
         best_opp = self.strategy.find_best_opportunity(strategy_input, min_required_volume=1)
         
         if best_opp and best_opp.profit > 0:
-            await self._handle_opportunity(best_opp, symbol)
+            await self._handle_opportunity(best_opp, symbol, webhook_session)
 
-    async def _handle_opportunity(self, opp: LongBoxOpportunity, symbol: str):
+    def _resolve_reader_webhook(self) -> Tuple[Optional[str], Optional[str]]:
+        bearer = os.getenv("READER_WEBHOOK_BEARER_SECRET", "").strip() or None
+        url = os.getenv("READER_WEBHOOK_URL", "").strip() or None
+        if not url:
+            config = get_value_json("app_config")
+            if config:
+                u = config.get("reader_webhook_url")
+                if u:
+                    url = str(u).strip() or None
+        if not url:
+            try:
+                with open("configs/app_config.json", "r", encoding="utf-8") as f:
+                    file_cfg = json.load(f)
+                u = file_cfg.get("reader_webhook_url")
+                if u:
+                    url = str(u).strip() or None
+            except (OSError, json.JSONDecodeError):
+                pass
+        return url, bearer
+
+    async def _handle_opportunity(
+        self, opp: LongBoxOpportunity, symbol: str, webhook_session: aiohttp.ClientSession
+    ):
         # Generate unique ID for deduplication
         opp_id = f"{symbol}:{opp.expiry}:{opp.strike_low}:{opp.strike_high}"
         redis_key = f"sent_opp:{opp_id}"
@@ -154,18 +185,30 @@ class ArbitrageScannerService:
             "Sell_Put_Vol": opp.sell_put_vol
         }
 
-        # Send Telegram
         if not already_sent:
-            try:
-                msg = self.telegram_sender.format_opportunity_message(opp_dict)
-                await self.telegram_sender.send_message(msg)
-                if self.redis_client:
-                    # Cache for 30 minutes (1800 seconds)
-                    self.redis_client.set(redis_key, "1", ex=1800)
-            except Exception as e:
-                logger.error(f"Telegram Send Error: {e}")
+            webhook_url, webhook_bearer = self._resolve_reader_webhook()
+            if not webhook_url or not webhook_bearer:
+                if not self._reader_webhook_missing_logged:
+                    logger.warning(
+                        "READER_WEBHOOK_URL or READER_WEBHOOK_BEARER_SECRET not set; "
+                        "skipping reader webhook POST"
+                    )
+                    self._reader_webhook_missing_logged = True
+            else:
+                try:
+                    payload = {**opp_dict, "source_reader": "tsetmc"}
+                    ok = await post_json_with_retries(
+                        webhook_url,
+                        payload,
+                        webhook_bearer,
+                        session=webhook_session,
+                    )
+                    if ok and self.redis_client:
+                        self.redis_client.set(redis_key, "1", ex=1800)
+                except Exception as e:
+                    logger.error(f"Reader webhook error: {e}")
         else:
-            logger.info(f"Skipping Telegram for {opp_id} (already sent recently)")
+            logger.info(f"Skipping reader webhook for {opp_id} (already sent recently)")
 
         # Write CSV
         self._write_to_csv(opp, symbol, timestamp)

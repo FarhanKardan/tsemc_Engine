@@ -3,14 +3,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional, Sequence
 
+from solon_strategy.default_registry import build_default_registry
+from solon_strategy.interface import StrategyConfig
+from solon_strategy.models import Opportunity
+from solon_strategy.scanner import FilterRule, SortRule, scan_symbol_with_registry
+from solon_strategy.strategy_type import StrategyType
+
+from adapters.tsetmc.strategy_inputs import (
+    build_expiry_scan_inputs,
+    resolve_underlying_inscode,
+    resolve_underlying_price,
+)
 from core.app_config_loader import load_app_config
+from core.app_config_utils import get_commission_rates_pct_for_symbol
 from core.redis_client import get_value_json
 from services.tsetmc_service import TsetmcService
-from strategy_framework.default_registry import build_default_registry
-from strategy_framework.interface import StrategyConfig
-from strategy_framework.models import Opportunity
-from strategy_framework.scanner import FilterRule, SortRule, scan_symbol_with_registry
-from strategy_framework.strategy_type import StrategyType
 
 
 @dataclass
@@ -28,7 +35,7 @@ class StrategyScannerService:
     """
     Unified scanner (SCAN-001):
     - Loads optionchain + overview + underlying snapshot from Redis via TsetmcService
-    - Iterates (symbol, expiry) for that symbol
+    - Maps TSETMC shapes to canonical ExpirySlice via adapters.tsetmc
     - Runs one selected strategy per request
     - Applies filter/sort/top-N, returns results (no merging across strategies)
     """
@@ -49,21 +56,41 @@ class StrategyScannerService:
         if not isinstance(app_config, dict):
             app_config = load_app_config()
 
+        s0 = resolve_underlying_price(
+            symbol=req.symbol,
+            underlying_snapshot=underlying,
+            overview=overview,
+        )
+        if s0 is None:
+            return []
+
+        expiries = build_expiry_scan_inputs(
+            symbol=req.symbol,
+            optionchain_by_symbol=optionchain_by_symbol,
+            overview=overview,
+            expiry_date=req.expiry_date,
+        )
+        if not expiries:
+            return []
+
         cfg = req.strategy_config or StrategyConfig()
+        rates = get_commission_rates_pct_for_symbol(app_config or {}, symbol=req.symbol)
+        ua_ref = resolve_underlying_inscode(
+            symbol=req.symbol,
+            underlying_snapshot=underlying,
+            overview=overview,
+        )
 
         return scan_symbol_with_registry(
             registry=self.registry.all(),
             strategy_type=req.strategy_type,
             symbol=req.symbol,
-            optionchain_by_symbol=optionchain_by_symbol,
-            overview=overview,
-            underlying_snapshot=underlying,
+            underlying_price=float(s0),
+            expiries=expiries,
             strategy_config=cfg,
-            app_config=app_config,
-            expiry_date=req.expiry_date,
+            commission_rates_pct=dict(rates),
+            underlying_instrument_ref=ua_ref,
             filters=req.filters,
             sort=req.sort,
             top_n=req.top_n,
         )
-
-

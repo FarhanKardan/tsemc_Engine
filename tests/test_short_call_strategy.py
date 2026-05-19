@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.short_call import ShortCallStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.short_call import ShortCallStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -35,7 +36,7 @@ def test_short_call_skips_when_leg_not_executable():
         }
     }
 
-    opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortCallStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -57,7 +58,7 @@ def test_short_call_computes_break_even_and_infinite_loss():
         }
     }
 
-    opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortCallStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_credit == 7.0 * CONTRACT_SIZE
@@ -98,7 +99,7 @@ def test_short_call_break_even_includes_total_commissions_when_rates_provided():
         }
     }
 
-    opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortCallStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 
@@ -138,7 +139,7 @@ def test_short_call_various_numbers(
         }
     }
 
-    opps = ShortCallStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortCallStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == expect_opps
     if not opps:
         return

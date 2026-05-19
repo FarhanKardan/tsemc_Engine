@@ -1,16 +1,18 @@
 from __future__ import annotations
 
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
-from strategy_framework.scanner import scan_symbol_optionchain
-from strategy_framework.strategy_type import StrategyType
-from strategy_framework.types import InstrumentType, Side
+from adapters.tsetmc.strategy_inputs import build_expiry_scan_inputs, resolve_underlying_inscode, resolve_underlying_price
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.inputs import ExpirySlice
+from solon_strategy.models import ExecutionLeg, Opportunity, OrderbookSource
+from solon_strategy.scanner import scan_symbol
+from solon_strategy.strategy_type import StrategyType
+from solon_strategy.types import InstrumentType, Side
 
 
 class _OneLegStrategy:
     type: StrategyType = StrategyType.SHORT_CALL
 
-    def find_opportunities(self, *, ctx: StrategyContext, strikes: dict, config: StrategyConfig):
+    def find_opportunities(self, *, ctx: StrategyContext, expiry: ExpirySlice, config: StrategyConfig):
         leg = ExecutionLeg(
             leg_type=InstrumentType.CALL,
             side=Side.SELL,
@@ -49,15 +51,25 @@ def test_scanner_fills_leg_source_inscode_from_optionchain():
             }
         }
     }
-
-    opps = scan_symbol_optionchain(
-        strategy=_OneLegStrategy(),
+    overview = {}
+    underlying_snapshot = {"data": {"pClosing": 100.0}}
+    expiries = build_expiry_scan_inputs(
         symbol="SYM",
         optionchain_by_symbol=optionchain_by_symbol,
-        overview={},
-        underlying_snapshot={"data": {"pClosing": 100.0}},
-        strategy_config=StrategyConfig(),
+        overview=overview,
         expiry_date="20260114",
+    )
+    s0 = resolve_underlying_price(symbol="SYM", underlying_snapshot=underlying_snapshot, overview=overview)
+    opps = scan_symbol(
+        strategy=_OneLegStrategy(),
+        symbol="SYM",
+        underlying_price=float(s0),
+        expiries=expiries,
+        strategy_config=StrategyConfig(),
+        commission_rates_pct={},
+        underlying_instrument_ref=resolve_underlying_inscode(
+            symbol="SYM", underlying_snapshot=underlying_snapshot, overview=overview
+        ),
     )
 
     assert len(opps) == 1
@@ -67,7 +79,7 @@ def test_scanner_fills_leg_source_inscode_from_optionchain():
 class _UnderlyingLegStrategy:
     type: StrategyType = StrategyType.CONVERSION
 
-    def find_opportunities(self, *, ctx: StrategyContext, strikes: dict, config: StrategyConfig):
+    def find_opportunities(self, *, ctx: StrategyContext, expiry: ExpirySlice, config: StrategyConfig):
         leg = ExecutionLeg(
             leg_type=InstrumentType.UNDERLYING,
             side=Side.BUY,
@@ -96,20 +108,27 @@ class _UnderlyingLegStrategy:
 
 
 def test_scanner_fills_underlying_leg_inscode_from_overview():
-    # overview items contain uaInsCode for the underlying symbol
     overview = {
         "any": {"lval30_UA": "SYM", "uaInsCode": "U123", "pClosing_UA": 100.0},
     }
-    opps = scan_symbol_optionchain(
+    optionchain_by_symbol = {"20260114": {}}
+    expiries = build_expiry_scan_inputs(
+        symbol="SYM",
+        optionchain_by_symbol=optionchain_by_symbol,
+        overview=overview,
+        expiry_date="20260114",
+    )
+    s0 = resolve_underlying_price(symbol="SYM", underlying_snapshot=None, overview=overview)
+    opps = scan_symbol(
         strategy=_UnderlyingLegStrategy(),
         symbol="SYM",
-        optionchain_by_symbol={"20260114": {}},
-        overview=overview,
-        underlying_snapshot=None,
+        underlying_price=float(s0),
+        expiries=expiries,
         strategy_config=StrategyConfig(),
-        expiry_date="20260114",
+        commission_rates_pct={},
+        underlying_instrument_ref=resolve_underlying_inscode(
+            symbol="SYM", underlying_snapshot=None, overview=overview
+        ),
     )
     assert len(opps) == 1
     assert opps[0].orderbook[0].source.insCode == "U123"
-
-

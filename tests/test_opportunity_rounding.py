@@ -1,5 +1,5 @@
-from strategy_framework.models import Opportunity, inf
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.models import Opportunity, inf
+from solon_strategy.strategy_type import StrategyType
 
 
 def test_opportunity_model_dump_json_rounds_calculated_fields_half_up_to_2dp():

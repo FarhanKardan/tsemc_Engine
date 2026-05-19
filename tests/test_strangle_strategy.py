@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.strangle import StrangleStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.strangle import StrangleStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -44,7 +45,7 @@ def test_strangle_requires_kp_lt_s0_lt_kc():
         },
     }
 
-    opps = StrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = StrangleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -68,7 +69,7 @@ def test_strangle_skips_when_leg_not_executable():
         },
     }
 
-    opps = StrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = StrangleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -96,7 +97,7 @@ def test_strangle_computes_net_debit_and_break_evens_and_inf_profit():
         },
     }
 
-    opps = StrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = StrangleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 8.0 * CONTRACT_SIZE
@@ -137,7 +138,7 @@ def test_strangle_break_evens_include_total_commissions_when_rates_provided():
         },
     }
 
-    opps = StrangleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = StrangleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 

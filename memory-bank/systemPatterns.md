@@ -10,7 +10,7 @@ flowchart LR
   R[(Redis)]
   API[FastAPI main.py]
   SSCAN[StrategyScannerService]
-  SF[strategy_framework]
+  SF[solon_strategy package]
 
   TSETMC --> CLI --> TSVC --> R
   API --> TSVC
@@ -21,15 +21,15 @@ flowchart LR
 
 1. **Overview → orderbooks → option chain**: As in `docs/ARCHITECTURE.md` — enqueue overview refresh, process queue for orderbooks, `update_optionchain()` writes **`latest_optionchain`**.
 2. **Underlying pipeline**: Search `insCode`, fetch closing price info, Redis keys **`underlying_overview`** and **`underlying_symbol_to_inscode`**.
-3. **Scanner HTTP path**: `StrategyScannerService` (see `services/strategy_scanner_service.py`) resolves option chain data, invokes **`StrategyRegistry`** from `strategy_framework`, returns **`Opportunity`** models.
+3. **Scanner HTTP path**: `StrategyScannerService` (see `services/strategy_scanner_service.py`) resolves option chain data via TSETMC adapters, invokes **`solon_strategy`** registry, returns **`Opportunity`** models.
 4. **Legacy Long Box alerting**: `services/arbitrage_scanner_service.py` + `strategies/long_box.py` / CSV / Telegram dedupe remains a separate operational pattern from the generalized scanner.
 
 ## Strategy implementation pattern
 
-- **`strategy_framework/interface.py`**: Strategy contract.
-- **`strategy_framework/registry.py` / `default_registry.py`**: Register one class per logical strategy variant (e.g. long vs short box).
-- **`strategy_framework/strategies/*.py`**: Concrete strategies; shared math in **`pricing.py`**, **`ytm.py`**, **`moneyness.py`**, **`breakeven_commission.py`**.
-- **`strategy_framework/scanner.py`**: Filtering, sorting, top-N orchestration aligned with docs.
+- **Sibling package** `../solon_strategy_framework` (`pip install -e ../solon_strategy_framework`): provider-agnostic strategies, `Opportunity` models, scanner math.
+- **`adapters/tsetmc/strategy_inputs.py`**: Maps TSETMC Redis/API option chain + overview → canonical `ExpirySlice`.
+- **`services/strategy_scanner_service.py`**: Loads Redis data, runs `solon_strategy.scanner.scan_symbol_with_registry`.
+- Core package: `solon_strategy/interface.py`, `registry.py`, `strategies/*.py`, `pricing.py`, `scanner.py` (no Redis/FastAPI imports).
 
 ## API surface (data + scanner)
 

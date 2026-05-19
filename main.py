@@ -22,10 +22,10 @@ from services.reader_response_mappers import (
 )
 from services.tsetmc_service import TsetmcService
 from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
-from strategy_framework.interface import StrategyConfig
-from strategy_framework.scanner import FilterRule, SortRule
-from strategy_framework.models import Opportunity
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.interface import StrategyConfig
+from solon_strategy.scanner import FilterRule, SortRule
+from solon_strategy.models import Opportunity
+from solon_strategy.strategy_type import StrategyType
 from models.api.scanner import ScanRequestModel
 
 tsetmc_service = TsetmcService(singleton=True)

@@ -55,7 +55,7 @@ def process_queue_task():
 @celery_app.task(name="tasks.scan_arbitrage")
 def scan_arbitrage_task():
     """
-    Scan for arbitrage opportunities and send to Telegram.
+    Scan for arbitrage opportunities and POST them to the core_backend reader webhook.
     """
     #remove
     return

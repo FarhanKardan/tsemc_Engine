@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.short_straddle import ShortStraddleStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.short_straddle import ShortStraddleStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -37,7 +38,7 @@ def test_short_straddle_skips_when_leg_not_executable():
         }
     }
 
-    opps = ShortStraddleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortStraddleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -62,7 +63,7 @@ def test_short_straddle_computes_net_credit_break_evens_and_inf_loss():
         }
     }
 
-    opps = ShortStraddleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortStraddleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_credit == 8.0 * CONTRACT_SIZE
@@ -103,7 +104,7 @@ def test_short_straddle_break_evens_include_total_commissions_when_rates_provide
         }
     }
 
-    opps = ShortStraddleStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ShortStraddleStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 

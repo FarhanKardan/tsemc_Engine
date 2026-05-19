@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from strategy_framework.scanner import remaining_days_by_expiry
+from solon_strategy.scanner import remaining_days_by_expiry
 
 
 def test_remaining_days_by_expiry_date_diff():

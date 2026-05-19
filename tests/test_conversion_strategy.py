@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.conversion import ConversionStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.conversion import ConversionStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 
 
 def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int):
@@ -36,7 +37,7 @@ def test_conversion_skips_when_option_leg_not_executable():
         }
     }
 
-    opps = ConversionStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ConversionStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -64,7 +65,7 @@ def test_conversion_computes_profit_and_yield():
         }
     }
 
-    opps = ConversionStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ConversionStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 

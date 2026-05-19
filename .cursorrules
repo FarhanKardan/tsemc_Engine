@@ -6,7 +6,7 @@ Read all of `memory-bank/` in order: `projectbrief.md` â†’ `productContext.md` â
 
 ## Where things live
 
-- **Implementation strategies**: `strategy_framework/strategies/`; registration: `strategy_framework/default_registry.py`.
+- **Implementation strategies**: sibling package `../solon_strategy_framework` (`solon_strategy.strategies/`); registration: `solon_strategy.default_registry`. TSETMC adapters: `adapters/tsetmc/strategy_inputs.py`.
 - **Scanner HTTP**: `services/strategy_scanner_service.py`, endpoints in `main.py` (`/scanner/scan`, `/scanner/get_available_strategies`).
 - **Legacy Long Box alerting path**: `services/arbitrage_scanner_service.py`, `strategies/long_box.py`.
 - **Canonical architecture / Redis keys**: `docs/ARCHITECTURE.md`; chains: `planning/CONTEXT.md`.

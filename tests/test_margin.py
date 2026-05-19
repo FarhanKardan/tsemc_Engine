@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from strategy_framework.margin import calculate_opportunity_margin, calculate_sell_leg_margin
-from strategy_framework.models import ExecutionLeg, Opportunity
-from strategy_framework.strategy_type import StrategyType
-from strategy_framework.types import InstrumentType, Side
+from solon_strategy.margin import calculate_opportunity_margin, calculate_sell_leg_margin
+from solon_strategy.models import ExecutionLeg, Opportunity
+from solon_strategy.strategy_type import StrategyType
+from solon_strategy.types import InstrumentType, Side
 
 
 def _mk_leg(*, leg_type: InstrumentType, side: Side, strike: float | None, premium: float) -> ExecutionLeg:

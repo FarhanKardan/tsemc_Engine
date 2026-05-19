@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.bull_put_spread import BullPutSpreadStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.bull_put_spread import BullPutSpreadStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -39,7 +40,7 @@ def test_bull_put_spread_skips_when_leg_not_executable():
         },
     }
 
-    opps = BullPutSpreadStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = BullPutSpreadStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -70,7 +71,7 @@ def test_bull_put_spread_computes_profit_loss_break_even_and_skips_yield():
         },
     }
 
-    opps = BullPutSpreadStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = BullPutSpreadStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 
@@ -113,7 +114,7 @@ def test_bull_put_spread_break_even_includes_total_commissions_when_rates_provid
         },
     }
 
-    opps = BullPutSpreadStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = BullPutSpreadStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 

@@ -1,8 +1,8 @@
 import pytest
 
-from strategy_framework.models import Opportunity, inf
-from strategy_framework.strategy_type import StrategyType
-from strategy_framework.ytm import compute_annualized_ytm
+from solon_strategy.models import Opportunity, inf
+from solon_strategy.strategy_type import StrategyType
+from solon_strategy.ytm import compute_annualized_ytm
 
 
 def test_debit_finite_ytm_is_annualized_and_net_of_commissions():

@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.iron_condor import IronCondorStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.iron_condor import IronCondorStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -56,7 +57,7 @@ def test_iron_condor_requires_k2_lt_s0_lt_k3():
         },
     }
 
-    assert IronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config) == []
+    assert IronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config) == []
 
 
 def test_iron_condor_computes_break_evens_and_profit_loss():
@@ -99,7 +100,7 @@ def test_iron_condor_computes_break_evens_and_profit_loss():
         },
     }
 
-    opps = IronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = IronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) >= 1
     opp = opps[0]
     assert opp.net_credit == 8.0 * CONTRACT_SIZE
@@ -155,7 +156,7 @@ def test_iron_condor_break_evens_include_total_commissions_when_rates_provided()
         },
     }
 
-    opps = IronCondorStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = IronCondorStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) >= 1
     opp = opps[0]
 

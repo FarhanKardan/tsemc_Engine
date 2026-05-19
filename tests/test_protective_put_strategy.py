@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.protective_put import ProtectivePutStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.protective_put import ProtectivePutStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -28,7 +29,7 @@ def test_protective_put_skips_when_leg_not_executable():
     )
     config = StrategyConfig(min_required_volume=1, day_count=365)
     strikes = {"90": {"puts_contract_name": "P90", "put_orderbook": {"bestLimits": []}}}
-    assert ProtectivePutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config) == []
+    assert ProtectivePutStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config) == []
 
 
 def test_protective_put_computes_break_even_and_inf_profit():
@@ -51,7 +52,7 @@ def test_protective_put_computes_break_even_and_inf_profit():
         }
     }
 
-    opps = ProtectivePutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ProtectivePutStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 103.0 * CONTRACT_SIZE
@@ -86,7 +87,7 @@ def test_protective_put_break_even_includes_total_commissions_when_rates_provide
         }
     }
 
-    opps = ProtectivePutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = ProtectivePutStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 

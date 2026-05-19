@@ -4,7 +4,7 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field
 
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.strategy_type import StrategyType
 
 
 class ScanFilterModel(BaseModel):

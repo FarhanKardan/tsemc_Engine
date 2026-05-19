@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.models import Opportunity
-from strategy_framework.scanner import scan_symbol_optionchain
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.inputs import ExpirySlice
+from solon_strategy.models import Opportunity
+from solon_strategy.strategy_type import StrategyType
+
+from tests.scan_test_helpers import scan_for_tests
 
 
 class _DummyStrategy:
     type: StrategyType = StrategyType.LONG_CALL
 
-    def find_opportunities(self, *, ctx: StrategyContext, strikes: dict, config: StrategyConfig):
-        # Return one opportunity with missing timestamp (scanner should fill it).
+    def find_opportunities(self, *, ctx: StrategyContext, expiry: ExpirySlice, config: StrategyConfig):
         return [
             Opportunity(
                 strategy_type=self.type,
@@ -30,11 +31,11 @@ class _DummyStrategy:
 
 
 def test_scanner_stamps_epoch_timestamp(monkeypatch):
-    import strategy_framework.scanner as scanner_mod
+    import solon_strategy.scanner as scanner_mod
 
     monkeypatch.setattr(scanner_mod, "time", lambda: 1_700_000_000.9)
 
-    opps = scan_symbol_optionchain(
+    opps = scan_for_tests(
         strategy=_DummyStrategy(),
         symbol="SYM",
         optionchain_by_symbol={"20260114": {}},
@@ -46,5 +47,3 @@ def test_scanner_stamps_epoch_timestamp(monkeypatch):
 
     assert len(opps) == 1
     assert opps[0].timestamp == "1700000000"
-
-

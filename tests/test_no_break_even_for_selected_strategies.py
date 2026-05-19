@@ -1,5 +1,5 @@
-from strategy_framework.models import Opportunity
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.models import Opportunity
+from solon_strategy.strategy_type import StrategyType
 
 
 def test_no_break_even_fields_for_long_box_short_box_and_conversion():

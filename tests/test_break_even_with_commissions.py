@@ -1,9 +1,9 @@
 import pytest
 
-from strategy_framework.breakeven_commission import maybe_apply_commissions_and_adjust_break_evens
-from strategy_framework.models import ExecutionLeg, Opportunity
-from strategy_framework.strategy_type import StrategyType
-from strategy_framework.types import InstrumentType, Side
+from solon_strategy.breakeven_commission import maybe_apply_commissions_and_adjust_break_evens
+from solon_strategy.models import ExecutionLeg, Opportunity
+from solon_strategy.strategy_type import StrategyType
+from solon_strategy.types import InstrumentType, Side
 
 
 def _rates_1pct():

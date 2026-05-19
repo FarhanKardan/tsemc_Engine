@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.long_put import LongPutStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.long_put import LongPutStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -35,7 +36,7 @@ def test_long_put_skips_when_leg_not_executable():
         }
     }
 
-    opps = LongPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongPutStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert opps == []
 
 
@@ -58,7 +59,7 @@ def test_long_put_computes_profit_break_even_and_yield():
         }
     }
 
-    opps = LongPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongPutStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
     assert opp.net_debit == 5.0 * CONTRACT_SIZE
@@ -96,7 +97,7 @@ def test_long_put_break_even_includes_total_commissions_when_rates_provided():
         }
     }
 
-    opps = LongPutStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = LongPutStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) == 1
     opp = opps[0]
 

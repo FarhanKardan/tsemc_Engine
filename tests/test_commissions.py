@@ -2,11 +2,11 @@ import os
 
 import pytest
 
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.models import ExecutionLeg, Opportunity, OrderbookSource
-from strategy_framework.scanner import scan_symbol_optionchain
-from strategy_framework.strategy_type import StrategyType
-from strategy_framework.types import InstrumentType, Side
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.models import ExecutionLeg, Opportunity, OrderbookSource
+from tests.scan_test_helpers import scan_for_tests
+from solon_strategy.strategy_type import StrategyType
+from solon_strategy.types import InstrumentType, Side
 
 from core.app_config_utils import get_commission_rates_pct_for_symbol
 
@@ -51,7 +51,7 @@ def test_get_commission_rates_pct_per_field_fallback(monkeypatch):
 class _StubStrategy:
     type = StrategyType.CONVERSION
 
-    def find_opportunities(self, *, ctx: StrategyContext, strikes: dict, config: StrategyConfig):
+    def find_opportunities(self, *, ctx: StrategyContext, expiry, config: StrategyConfig):
         underlying_leg = ExecutionLeg(
             leg_type=InstrumentType.UNDERLYING,
             side=Side.BUY,
@@ -121,14 +121,15 @@ def test_scanner_commission_per_leg_and_totals(monkeypatch):
         }
     }
 
-    out = scan_symbol_optionchain(
+    rates = get_commission_rates_pct_for_symbol(app_config, symbol="اهرم")
+    out = scan_for_tests(
         strategy=_StubStrategy(),
         symbol="اهرم",
         optionchain_by_symbol={"20260101": {}},
         overview={},
         underlying_snapshot={"data": {"pDrCotVal": 100}},
         strategy_config=StrategyConfig(),
-        app_config=app_config,
+        commission_rates_pct=rates,
     )
     assert len(out) == 1
     opp = out[0]

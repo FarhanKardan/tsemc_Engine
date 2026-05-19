@@ -1,18 +1,18 @@
 from dataclasses import dataclass
 
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.models import Opportunity
-from strategy_framework.scanner import scan_symbol_optionchain
-from strategy_framework.strategy_type import StrategyType
-from strategy_framework.types import LatestOptionChainExpirySlice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.inputs import ExpirySlice
+from solon_strategy.models import Opportunity
+from solon_strategy.strategy_type import StrategyType
+
+from tests.scan_test_helpers import scan_for_tests
 
 
 @dataclass
 class _OneOppStrategy:
     type: StrategyType
 
-    def find_opportunities(self, *, ctx: StrategyContext, strikes: LatestOptionChainExpirySlice, config: StrategyConfig):
-        # Emit a single opp; scanner should fill allow_remove_margin centrally.
+    def find_opportunities(self, *, ctx: StrategyContext, expiry: ExpirySlice, config: StrategyConfig):
         return [
             Opportunity(
                 strategy_type=self.type,
@@ -45,7 +45,7 @@ def test_scanner_sets_allow_remove_margin_only_for_allowed_strategies():
     cfg = StrategyConfig(min_required_volume=1, day_count=365)
 
     for st in StrategyType:
-        opps = scan_symbol_optionchain(
+        opps = scan_for_tests(
             strategy=_OneOppStrategy(type=st),
             symbol="X",
             optionchain_by_symbol=optionchain_by_symbol,
@@ -56,5 +56,3 @@ def test_scanner_sets_allow_remove_margin_only_for_allowed_strategies():
         assert len(opps) == 1
         assert opps[0].strategy_type == st
         assert opps[0].allow_remove_margin is (st in allowed)
-
-

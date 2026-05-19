@@ -13,3 +13,4 @@ python-dateutil==2.9.0
 persiantools==4.2.0
 requests==2.32.5
 beautifulsoup4==4.12.3
+-e ../solon_strategy_framework

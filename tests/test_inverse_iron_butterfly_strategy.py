@@ -1,6 +1,7 @@
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.strategies.inverse_iron_butterfly import InverseIronButterflyStrategy
-from strategy_framework.constants import CONTRACT_SIZE
+from adapters.tsetmc.strategy_inputs import map_expiry_slice
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.strategies.inverse_iron_butterfly import InverseIronButterflyStrategy
+from solon_strategy.constants import CONTRACT_SIZE
 import pytest
 
 
@@ -52,7 +53,7 @@ def test_inverse_iron_butterfly_computes_break_evens():
         },
     }
 
-    opps = InverseIronButterflyStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = InverseIronButterflyStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) >= 1
     opp = opps[0]
     assert opp.net_debit == 10.0 * CONTRACT_SIZE
@@ -101,7 +102,7 @@ def test_inverse_iron_butterfly_break_evens_include_total_commissions_when_rates
         },
     }
 
-    opps = InverseIronButterflyStrategy().find_opportunities(ctx=ctx, strikes=strikes, config=config)
+    opps = InverseIronButterflyStrategy().find_opportunities(ctx=ctx, expiry=map_expiry_slice(strikes), config=config)
     assert len(opps) >= 1
     opp = opps[0]
 

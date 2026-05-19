@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-from strategy_framework.interface import StrategyConfig, StrategyContext
-from strategy_framework.models import Opportunity, inf
-from strategy_framework.scanner import scan_symbol_optionchain
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.interface import StrategyConfig, StrategyContext
+from solon_strategy.inputs import ExpirySlice
+from solon_strategy.models import Opportunity, inf
+from solon_strategy.strategy_type import StrategyType
+
+from tests.scan_test_helpers import scan_for_tests
 
 
 class _InfProfitStrategy:
     type: StrategyType = StrategyType.LONG_CALL
 
-    def find_opportunities(self, *, ctx: StrategyContext, strikes: dict, config: StrategyConfig):
-        # Strategy returns max_profit=inf with yields unset; scanner should set yields to inf too.
+    def find_opportunities(self, *, ctx: StrategyContext, expiry: ExpirySlice, config: StrategyConfig):
         return [
             Opportunity(
                 strategy_type=self.type,
@@ -31,7 +32,7 @@ class _InfProfitStrategy:
 
 
 def test_max_profit_inf_forces_inf_yields():
-    opps = scan_symbol_optionchain(
+    opps = scan_for_tests(
         strategy=_InfProfitStrategy(),
         symbol="SYM",
         optionchain_by_symbol={"20260114": {}},
@@ -43,5 +44,3 @@ def test_max_profit_inf_forces_inf_yields():
     assert len(opps) == 1
     assert opps[0].max_profit == "inf"
     assert opps[0].ytm == "inf"
-
-

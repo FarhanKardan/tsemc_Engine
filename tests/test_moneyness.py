@@ -1,10 +1,10 @@
-"""Tests for strategy_framework.moneyness."""
+"""Tests for solon_strategy.moneyness."""
 from __future__ import annotations
 
 import pytest
 
-from strategy_framework.moneyness import ATM_PCT, DEEP_PCT, compute_moneyness
-from strategy_framework.strategy_type import StrategyType
+from solon_strategy.moneyness import ATM_PCT, DEEP_PCT, compute_moneyness
+from solon_strategy.strategy_type import StrategyType
 
 
 def test_single_strike_call_itm():
