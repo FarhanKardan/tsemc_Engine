@@ -81,6 +81,13 @@
       "option_sell": 0.0015
     }
   },
+  "market_hours": {
+    "enforce": false,
+    "timezone": "Asia/Tehran",
+    "start": "09:00",
+    "end": "13:00",
+    "excluded_weekdays": [3, 4]
+  },
   "scheduling": {
     "fetch_default_seconds": 1,
     "celery_beat": {

@@ -13,6 +13,8 @@ from core.app_config_loader import (
     apply_env_security_overrides,
     load_app_config,
 )
+from core.market_hours import parse_hh_mm
+from zoneinfo import ZoneInfo
 from core.custom_logger import get_logger
 from core.redis_client import get_value_json, set_value
 
@@ -50,6 +52,7 @@ ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
     "tsetmc_http_metrics_last_m",
     "tsetmc_http_metrics_last_y",
     "egress_ips",
+    "market_hours",
 }
 
 REDACTED_KEY = "***"
@@ -66,6 +69,7 @@ _CONFIG_SHAPE_KEYS: Set[str] = {
     "allowed_stocks_by_config_no",
     "sort_by",
     "scheduling",
+    "market_hours",
 }
 
 REQUIRED_TOP_LEVEL_KEYS: Tuple[str, ...] = ()
@@ -183,7 +187,51 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
     if "egress_ips" in payload:
         _validate_egress_ips(payload["egress_ips"])
 
+    market_hours = payload.get("market_hours")
+    if market_hours is not None:
+        _validate_market_hours(market_hours)
+
     return copy.deepcopy(payload)
+
+
+def _validate_market_hours(val: Any) -> None:
+    if not isinstance(val, dict):
+        raise AppConfigValidationError("market_hours must be an object")
+
+    if "enforce" in val and not isinstance(val["enforce"], bool):
+        raise AppConfigValidationError("market_hours.enforce must be a boolean")
+
+    if "timezone" in val:
+        tz = val["timezone"]
+        if not isinstance(tz, str) or not str(tz).strip():
+            raise AppConfigValidationError("market_hours.timezone must be a non-empty string")
+        try:
+            ZoneInfo(str(tz).strip())
+        except Exception as e:
+            raise AppConfigValidationError(f"market_hours.timezone invalid: {tz!r}") from e
+
+    for time_key in ("start", "end"):
+        if time_key in val:
+            try:
+                parse_hh_mm(str(val[time_key]))
+            except ValueError as e:
+                raise AppConfigValidationError(f"market_hours.{time_key} {e}") from e
+
+    excluded = val.get("excluded_weekdays")
+    if excluded is not None:
+        if not isinstance(excluded, list):
+            raise AppConfigValidationError("market_hours.excluded_weekdays must be a list")
+        for item in excluded:
+            try:
+                day = int(item)
+            except (TypeError, ValueError) as e:
+                raise AppConfigValidationError(
+                    "market_hours.excluded_weekdays entries must be integers"
+                ) from e
+            if day < 0 or day > 6:
+                raise AppConfigValidationError(
+                    "market_hours.excluded_weekdays entries must be between 0 and 6"
+                )
 
 
 def _validate_egress_ips(val: Any) -> None:

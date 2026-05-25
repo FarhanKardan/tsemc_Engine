@@ -12,6 +12,7 @@ from core.app_config_utils import (
 )
 from core.app_config_store import get_config_source
 from core.configurations import DEBUG, TEST_Mode
+from core.market_hours import build_market_hours_snapshot
 from core.rate_limiter import RateLimiter
 from core.http_concurrency import resolve_max_concurrent_http
 from core.runtime_config import (
@@ -231,6 +232,7 @@ def build_interval_config_snapshot(app_config: Dict[str, Any]) -> Dict[str, Any]
             "staleness_thresholds_source": "app_config.metrics",
         },
         "rate_limit": _build_rate_limit_section(app_config),
+        "market_hours": build_market_hours_snapshot(app_config),
         "profile": _build_profile_section(app_config),
         "runtime_flags": {
             "SORT_BY": get_sort_by(app_config),

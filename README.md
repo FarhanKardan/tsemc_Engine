@@ -85,6 +85,7 @@ Create a `.env` file (see [.env](.env) for a minimal template):
 | HTTP metrics recent URLs | `tsetmc_http_metrics_last_m` | `TSETMC_HTTP_METRICS_LAST_M` |
 | HTTP metrics recent batches | `tsetmc_http_metrics_last_y` | `TSETMC_HTTP_METRICS_LAST_Y` |
 | Staleness buckets | `metrics.staleness_thresholds_seconds` | — |
+| Market hours gating | `market_hours.enforce` + schedule fields | — (omit section = no gating) |
 
 Example scheduling block (full file: [configs/app_config.json](configs/app_config.json)):
 
@@ -102,6 +103,7 @@ Example scheduling block (full file: [configs/app_config.json](configs/app_confi
 
 - `scheduling.celery_beat.scan_arbitrage` set to **`0` disables** the arb beat task (omitted from the schedule).
 - Beat schedule is built at **worker import** (`workers/celery_worker.py` → `build_celery_beat_schedule()`). After `PUT /config/app_config`, **restart Celery workers and beat** for interval changes to apply.
+- **`market_hours`**: when `enforce` is `true`, Celery tasks skip TSETMC polling outside configured hours (`timezone`, `start`, `end`, `excluded_weekdays`). If Redis `overview` is missing or empty (e.g. after restart), `update_overview`, `update_orderbook`, and `process_queue` still run once to bootstrap stale data for consumers. `scan_arbitrage` stays gated. Manual `/utils/*` endpoints always bypass market-hours gating. Hours are read from Redis at **each task tick** (no worker restart needed for schedule changes). Omit `market_hours` or set `enforce: false` for always-on polling.
 - `allowed_ips`, `allowed_origins`, and `incoming_api_key` cannot be persisted via PUT; they come from `.env` at load. CORS/IP middleware may require an API restart after env changes.
 - **Verify** effective config: `GET /metrics/get_info` (full snapshot) or `config_intervals_summary` on `GET /metrics/get_staleness` — see [docs/METRICS.md](docs/METRICS.md).
 
