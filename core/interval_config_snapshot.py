@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, TypedDict
 
 from core.app_config_utils import (
@@ -50,6 +50,17 @@ CELERY_BEAT_TASKS: List[CeleryBeatTaskDef] = [
 FETCH_DEFAULT_ENV_VAR = "FETCH_INTERVAL_SECONDS"
 FETCH_DEFAULT_SECONDS = 60
 
+SCAN_ARBITRAGE_ENV_VAR = "SCAN_ARBITRAGE_TASK_INTERVAL"
+SCAN_ARBITRAGE_DEFAULT_SECONDS = 20
+
+
+def get_scan_arbitrage_interval_seconds() -> int:
+    return _env_int(SCAN_ARBITRAGE_ENV_VAR, SCAN_ARBITRAGE_DEFAULT_SECONDS)
+
+
+def is_scan_arbitrage_enabled() -> bool:
+    return get_scan_arbitrage_interval_seconds() > 0
+
 
 def _env_raw(name: str) -> Optional[str]:
     v = os.getenv(name)
@@ -65,23 +76,49 @@ def _env_int(name: str, default: int) -> int:
     return int(raw)
 
 
+def _celery_beat_entry_enabled(beat_key: str, interval_seconds: int) -> bool:
+    if beat_key == "scan_arbitrage":
+        return interval_seconds > 0
+    return True
+
+
 def _build_celery_beat_section() -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for spec in CELERY_BEAT_TASKS:
         env_var = spec["env_var"]
         default_seconds = spec["default_seconds"]
         env_raw = _env_raw(env_var)
+        interval_seconds = _env_int(env_var, default_seconds)
         out.append(
             {
                 "beat_key": spec["beat_key"],
                 "task": spec["task"],
                 "env_var": env_var,
                 "env_raw": env_raw,
-                "interval_seconds": _env_int(env_var, default_seconds),
+                "interval_seconds": interval_seconds,
                 "default_seconds": default_seconds,
+                "enabled": _celery_beat_entry_enabled(spec["beat_key"], interval_seconds),
+                "beat_registered": _celery_beat_entry_enabled(spec["beat_key"], interval_seconds),
             }
         )
     return out
+
+
+def build_celery_beat_schedule() -> Dict[str, Dict[str, Any]]:
+    """Beat entries for tasks with interval_seconds > 0 (scan_arbitrage omitted when <= 0)."""
+    schedule: Dict[str, Dict[str, Any]] = {}
+    for spec in CELERY_BEAT_TASKS:
+        env_var = spec["env_var"]
+        default_seconds = spec["default_seconds"]
+        interval_seconds = _env_int(env_var, default_seconds)
+        if not _celery_beat_entry_enabled(spec["beat_key"], interval_seconds):
+            continue
+        schedule[spec["beat_key"]] = {
+            "task": spec["task"],
+            "schedule": timedelta(seconds=interval_seconds),
+            "args": (),
+        }
+    return schedule
 
 
 def _extract_per_symbol_fetch_intervals(stocks_configs: Any) -> Dict[str, int]:

@@ -96,19 +96,22 @@ The repo supports an underlying pipeline:
 - **`average_underlying_update_interval_seconds`**: monitoring metric
 - **`metrics:staleness`**: cache freshness metrics (overview/orderbooks/underlying); see `docs/METRICS.md`
 - **`metrics:tsetmc_http:events`**: rolling list of recent TSETMC HTTP outcomes (status per operation); see `docs/METRICS.md`
-- **`sent_opp:*`**: dedupe keys for Telegram alerts (used by scanner)
+- **`sent_opp:*`**: dedupe keys for arb dispatch (Redis, ~30 minutes)
 
 ## Scanning & Alerts (Current Long Box Flow)
 
-The current arbitrage scan is implemented in `services/arbitrage_scanner_service.py`:
+The current arbitrage scan is implemented in `services/arbitrage_scanner_service.py` with dispatch in `services/arb_opportunity_sink.py`:
 
+- Celery task `tasks.scan_arbitrage` runs on beat interval `SCAN_ARBITRAGE_TASK_INTERVAL` (omitted from beat when `<= 0`)
 - Fetches overview (directly via client) and groups by symbol/expiry
 - For each expiry:
   - Fetches strike orderbooks via `services/option_chain_service.py:OptionChainFetcher`
   - Normalizes the chain to match `strategies/long_box.py` input expectations
   - If best opportunity is profitable:
-    - Sends Telegram message (with Redis dedupe for ~30 minutes)
-    - Appends a row into `long_box_opportunities.csv`
+    - **POST** to `READER_WEBHOOK_URL` when URL and `READER_WEBHOOK_BEARER_SECRET` are set (reader-shaped JSON + `source_reader: tsetmc`)
+    - Otherwise (or when `ARB_MIRROR_TO_LOGS=true`) writes one JSON line per detection under `logs/arb_opportunities/*.jsonl`
+    - Redis dedupe prevents repeat dispatch for the same symbol/expiry/strikes
+- FastAPI: `DELETE /arbitrage/logs`, `GET /arbitrage/logs/download` (zip of JSONL files)
 
 ## Canonical Option Chain Shape (for Strategy Work)
 

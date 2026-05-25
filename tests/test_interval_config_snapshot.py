@@ -20,6 +20,15 @@ def app_config_sample():
     }
 
 
+def test_scan_arbitrage_disabled_in_snapshot(monkeypatch, app_config_sample):
+    monkeypatch.setenv("SCAN_ARBITRAGE_TASK_INTERVAL", "0")
+    snap = build_interval_config_snapshot(app_config_sample)
+    arb = next(x for x in snap["celery_beat"] if x["beat_key"] == "scan_arbitrage")
+    assert arb["interval_seconds"] == 0
+    assert arb["enabled"] is False
+    assert arb["beat_registered"] is False
+
+
 def test_build_interval_config_snapshot_celery_env(monkeypatch, app_config_sample):
     monkeypatch.setenv("UPDATE_OVERVIEW_TASK_INTERVAL", "7")
     monkeypatch.setenv("FETCH_INTERVAL_SECONDS", "3")

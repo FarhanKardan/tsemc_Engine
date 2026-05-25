@@ -1,6 +1,7 @@
 from core.app_config_loader import load_app_config
 from fastapi import FastAPI, Query, Request, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from models.enums.queue_type import QueueTypeENUM
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -27,6 +28,7 @@ from services.reader_response_mappers import (
 from services.tsetmc_service import TsetmcService
 from services.tsetmc_http_metrics import get_tsetmc_http_metrics as fetch_tsetmc_http_metrics
 from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
+from services.arb_logs import delete_all_arb_logs, build_arb_logs_zip
 from solon_strategy.interface import StrategyConfig
 from solon_strategy.scanner import FilterRule, SortRule
 from solon_strategy.models import Opportunity
@@ -380,4 +382,31 @@ async def get_available_strategies(_: None = Depends(require_incoming_api_token)
     return {"strategies": [st.value for st in strategy_scanner_service.registry.all().keys()]}
 
 
-        
+@app.delete(
+    "/arbitrage/logs",
+    tags=["arbitrage"],
+    summary="Delete all local arb opportunity JSONL logs",
+    responses={},
+)
+async def delete_arbitrage_logs(_: None = Depends(require_incoming_api_token)):
+    deleted_count, bytes_freed = delete_all_arb_logs()
+    return {
+        "status": True,
+        "deleted_count": deleted_count,
+        "bytes_freed": bytes_freed,
+    }
+
+
+@app.get(
+    "/arbitrage/logs/download",
+    tags=["arbitrage"],
+    summary="Download all arb opportunity JSONL logs as a zip archive",
+    responses={},
+)
+async def download_arbitrage_logs(_: None = Depends(require_incoming_api_token)):
+    buf, filename = build_arb_logs_zip()
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

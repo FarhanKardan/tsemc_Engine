@@ -54,6 +54,14 @@ Create a `.env` file or ensure the following environment variables are set (see 
 - `REDIS_URL`: URL for Redis connection (e.g., `redis://localhost:6379/0`)
 - `TELEGRAM_BOT_TOKEN`: Token for the Telegram bot
 - `TELEGRAM_CHAT_ID`: Chat ID to send alerts to
+- `SCAN_ARBITRAGE_TASK_INTERVAL`: Celery beat interval for Long Box arb scan (seconds); **`0` disables** the task
+- `READER_WEBHOOK_URL` / `READER_WEBHOOK_BEARER_SECRET`: Optional full URL and Bearer token for core_backend ingress `POST /internal/readers/arbitrage/` (must match backend `READER_WEBHOOK_BEARER_SECRET`)
+- `ARB_MIRROR_TO_LOGS`: If `true`, write `logs/arb_opportunities/*.jsonl` even when the webhook URL is set; if URL/token are unset, JSONL logging is always used
+
+**Arb log APIs** (require `api-token` header matching `incoming_api_key` in `app_config`):
+
+- `DELETE /arbitrage/logs` — remove all local arb JSONL files
+- `GET /arbitrage/logs/download` — zip all `logs/arb_opportunities/*.jsonl`
 
 ### Using Docker Compose
 
