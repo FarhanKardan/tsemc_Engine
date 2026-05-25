@@ -652,3 +652,8 @@ class TsetmcService:
 
     def _get_processing_queue(self) -> list:
         return self.queue_manager.get_processing_snapshot()
+
+    def get_rate_limit_status(self) -> dict:
+        data = self.rate_limiter.get_status()
+        data["queue_length"] = self.queue_manager.get_queue_length()
+        return data

@@ -12,7 +12,7 @@ For deeper schema notes and strategy integration details, also see `planning/CON
   - Fetches overview + orderbooks from `cdn.tsetmc.com`
 - **Cache + Queue Processing Service**: `services/tsetmc_service.py`
   - Maintains Redis-backed `overview` and `latest_optionchain`
-  - Uses a rate limiter + Redis queue manager to batch external calls
+  - Uses a shared Redis token bucket (`tsetmc:rate_limit`) plus `RedisQueueManager` (`tsetmc:queue`) to batch external calls across all Celery workers and the API
 - **Arbitrage Scanner Service (current)**: `services/arbitrage_scanner_service.py`
   - Currently runs `LongBoxStrategy` and sends alerts + writes CSV
 - **Strategies**: `strategies/`
@@ -71,6 +71,8 @@ The repo supports an underlying pipeline:
   - Enqueue orderbook refreshes
 - **`GET /utils/process_queue`**
   - Processes queued tasks (overview/orderbook) and updates Redis
+- **`GET /utils/get_rate_limit`**
+  - Returns shared token-bucket status (`tsetmc:rate_limit`) and Redis queue depth
 
 - **`POST /scanner/scan`**
   - Runs one strategy scan for a symbol and returns opportunities (per-strategy; no merging)

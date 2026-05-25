@@ -276,6 +276,16 @@ async def get_queue(_: None = Depends(require_incoming_api_token)):
     return {"status":True,"message":"","data":tsetmc_service._get_queue()}
 
 
+@app.get(
+    "/utils/get_rate_limit",
+    tags=["utils"],
+    summary="Shared TSETMC token-bucket status and queue depth",
+    responses={},
+)
+async def get_rate_limit(_: None = Depends(require_incoming_api_token)):
+    return {"status": True, "message": "", "data": tsetmc_service.get_rate_limit_status()}
+
+
 @app.get("/report/get_average_orderbooks_interval",tags=["utils"],summary="",responses={})
 async def get_average_orderbooks_interval(_: None = Depends(require_incoming_api_token)):
     return {"status":True,"message":"","data":get_value("average_orderbook_update_interval_seconds")}
