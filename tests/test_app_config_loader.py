@@ -26,3 +26,26 @@ def test_load_app_config_allows_profile_selection(monkeypatch, tmp_path):
     assert cfg["allowed_stocks"] == ["فولاد"]
 
 
+def test_load_app_config_allows_arb_underlyings_env_override(monkeypatch, tmp_path):
+    p = tmp_path / "app_config.json"
+    p.write_text('{"arb_underlyings":["X"]}', encoding="utf-8")
+
+    monkeypatch.setenv("APP_CONFIG_PATH", str(p))
+    monkeypatch.setenv("ARB_UNDERLYINGS", "اهرم,فولاد")
+
+    cfg = load_app_config()
+    assert cfg["arb_underlyings"] == ["اهرم", "فولاد"]
+
+
+def test_load_app_config_allows_arb_underlyings_env_override(monkeypatch, tmp_path):
+    p = tmp_path / "app_config.json"
+    p.write_text('{"arb_underlyings":["X"]}', encoding="utf-8")
+
+    monkeypatch.setenv("APP_CONFIG_PATH", str(p))
+    monkeypatch.delenv("ALLOWED_STOCKS", raising=False)
+    monkeypatch.setenv("ARB_UNDERLYINGS", "اهرم,شستا")
+
+    cfg = load_app_config()
+    assert cfg["arb_underlyings"] == ["اهرم", "شستا"]
+
+

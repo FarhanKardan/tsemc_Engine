@@ -17,6 +17,7 @@ def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     Supported overrides:
     - APP_CONFIG_PATH: override config file path (default: configs/app_config.json)
     - ALLOWED_STOCKS: comma-separated symbols, overrides allowed_stocks directly
+    - ARB_UNDERLYINGS: comma-separated symbols, overrides arb_underlyings
     - CONFIG_NO: select a predefined profile from config key `allowed_stocks_by_config_no`
     """
 
@@ -26,23 +27,25 @@ def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     if p.exists():
         base = json.loads(p.read_text(encoding="utf-8"))
 
-    # 1) Direct override always wins.
+    # 1) Direct override for fetch list.
     allowed_csv = os.getenv("ALLOWED_STOCKS")
     if allowed_csv:
         base["allowed_stocks"] = _split_csv(allowed_csv)
-        return base
+    else:
+        # 2) Profile selection (CONFIG_NO) if present in config.
+        config_no = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
+        if config_no:
+            profiles = base.get("allowed_stocks_by_config_no")
+            if isinstance(profiles, dict) and str(config_no) in profiles:
+                prof_val = profiles.get(str(config_no))
+                if isinstance(prof_val, list):
+                    base["allowed_stocks"] = prof_val
+                elif isinstance(prof_val, str):
+                    base["allowed_stocks"] = _split_csv(prof_val)
 
-    # 2) Profile selection (CONFIG_NO) if present in config.
-    config_no = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
-    if config_no:
-        profiles = base.get("allowed_stocks_by_config_no")
-        if isinstance(profiles, dict) and str(config_no) in profiles:
-            prof_val = profiles.get(str(config_no))
-            if isinstance(prof_val, list):
-                base["allowed_stocks"] = prof_val
-            elif isinstance(prof_val, str):
-                base["allowed_stocks"] = _split_csv(prof_val)
-        return base
+    arb_csv = os.getenv("ARB_UNDERLYINGS")
+    if arb_csv:
+        base["arb_underlyings"] = _split_csv(arb_csv)
 
     return base
 

@@ -1,11 +1,14 @@
-import json
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Set
 
 import aiohttp
 
+from core.app_config_utils import (
+    get_effective_arb_underlyings,
+    get_arb_underlyings_outside_allowed,
+)
 from core.custom_logger import get_logger
-from core.redis_client import get_redis_client, get_value_json
+from core.redis_client import get_redis_client
 from services.tsetmc_service import TsetmcService
 from services.option_chain_service import OptionChainFetcher
 from services.arb_opportunity_sink import dispatch_opportunity, resolve_arb_sink_config
@@ -27,24 +30,30 @@ class ArbitrageScannerService:
         self.redis_client = get_redis_client()
         self._sink_config = resolve_arb_sink_config()
         self._sink_missing_logged = False
+        self._warned_outside_allowed: Set[str] = set()
 
     def _load_symbols_from_config(self) -> List[str]:
-        config = get_value_json("app_config")
-        if config and "allowed_stocks" in config:
-            return config["allowed_stocks"]
+        return get_effective_arb_underlyings()
 
-        try:
-            with open("configs/app_config.json", "r", encoding="utf-8") as f:
-                config = json.load(f)
-                return config.get("allowed_stocks", ["اهرم", "شستا", "خودرو", "فولاد"])
-        except Exception as e:
-            logger.error(f"Failed to load symbols from config: {e}")
-            return ["اهرم", "شستا", "خودرو", "فولاد"]
+    def _warn_arb_symbols_outside_allowed(self) -> None:
+        for symbol in get_arb_underlyings_outside_allowed():
+            if symbol not in self._warned_outside_allowed:
+                logger.warning(
+                    "arb_underlyings symbol %r is not in allowed_stocks for this node; skipping",
+                    symbol,
+                )
+                self._warned_outside_allowed.add(symbol)
 
     async def scan(self):
         logger.info("Starting Arbitrage Scan Task")
         self._sink_config = resolve_arb_sink_config()
         self._sink_missing_logged = False
+        self._warn_arb_symbols_outside_allowed()
+        if not self.symbols:
+            logger.info(
+                "arb_underlyings empty or none intersect allowed_stocks; skipping scan"
+            )
+            return
         try:
             logger.info("Fetching Market Overview for Scan...")
             overview_data = await self.client.get_overview()

@@ -95,6 +95,74 @@ def get_allowed_stocks_from_config(
     return []
 
 
+def _parse_symbol_list(val: Any) -> List[str]:
+    if isinstance(val, list):
+        return [str(x) for x in val if x is not None]
+    if isinstance(val, str):
+        return [x.strip() for x in val.split(",") if x.strip()]
+    return []
+
+
+def get_arb_underlyings_from_config(app_config: Dict[str, Any]) -> List[str]:
+    """Global arb scan list from app_config['arb_underlyings']. Missing/empty => []."""
+    if not isinstance(app_config, dict):
+        return []
+    return _parse_symbol_list(app_config.get("arb_underlyings"))
+
+
+def get_arb_underlyings() -> List[str]:
+    """Read arb_underlyings from Redis app_config."""
+    app_config = get_value_json("app_config") or None
+    if not isinstance(app_config, dict):
+        return []
+    return get_arb_underlyings_from_config(app_config)
+
+
+def get_effective_arb_underlyings_from_config(
+    app_config: Dict[str, Any],
+    *,
+    config_no: Optional[str] = None,
+) -> List[str]:
+    """
+    Symbols to scan: arb_underlyings intersected with allowed fetch list.
+    Preserves arb_underlyings order. Empty when arb list is missing/empty.
+    """
+    arb = get_arb_underlyings_from_config(app_config)
+    if not arb:
+        return []
+    cn = config_no if config_no is not None else get_config_no_from_env()
+    allowed = set(get_allowed_stocks_from_config(app_config, config_no=cn))
+    return [s for s in arb if s in allowed]
+
+
+def get_effective_arb_underlyings(*, config_no: Optional[str] = None) -> List[str]:
+    app_config = get_value_json("app_config") or None
+    if not isinstance(app_config, dict):
+        return []
+    return get_effective_arb_underlyings_from_config(app_config, config_no=config_no)
+
+
+def get_arb_underlyings_outside_allowed_from_config(
+    app_config: Dict[str, Any],
+    *,
+    config_no: Optional[str] = None,
+) -> List[str]:
+    """Symbols listed for arb but not in this node's allowed/fetch list."""
+    arb = get_arb_underlyings_from_config(app_config)
+    if not arb:
+        return []
+    cn = config_no if config_no is not None else get_config_no_from_env()
+    allowed = set(get_allowed_stocks_from_config(app_config, config_no=cn))
+    return [s for s in arb if s not in allowed]
+
+
+def get_arb_underlyings_outside_allowed(*, config_no: Optional[str] = None) -> List[str]:
+    app_config = get_value_json("app_config") or None
+    if not isinstance(app_config, dict):
+        return []
+    return get_arb_underlyings_outside_allowed_from_config(app_config, config_no=config_no)
+
+
 def get_allowed_stocks(*, config_no: Optional[str] = None) -> List[str]:
     """
     Reads app_config from Redis and resolves allowed stocks for this machine.

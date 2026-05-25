@@ -3,6 +3,7 @@
   "allowed_origins": ["*"],
   "incoming_api_key": "1234567890",
   "reader_type": "IranStock",
+  "arb_underlyings": ["اهرم", "شستا", "خودرو"],
   "allowed_stocks_by_config_no": {
     "1": ["اهرم"],
     "6": [

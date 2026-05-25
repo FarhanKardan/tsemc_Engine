@@ -6,7 +6,9 @@ from typing import Any, Dict, List, Optional, TypedDict
 
 from core.app_config_utils import (
     get_allowed_stocks_from_config,
+    get_arb_underlyings_from_config,
     get_config_no_from_env,
+    get_effective_arb_underlyings_from_config,
     get_staleness_thresholds_seconds,
 )
 from core.configurations import DEBUG, TEST_Mode
@@ -182,10 +184,14 @@ def _build_rate_limit_section() -> Dict[str, Any]:
 def _build_profile_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     config_no = get_config_no_from_env()
     allowed = get_allowed_stocks_from_config(app_config, config_no=config_no)
+    arb = get_arb_underlyings_from_config(app_config)
+    effective_arb = get_effective_arb_underlyings_from_config(app_config, config_no=config_no)
     return {
         "config_no": config_no,
         "config_no_env_vars": ["CONFIG_NO", "APP_CONFIG_NO"],
         "allowed_stocks_count": len(allowed),
+        "arb_underlyings_count": len(arb),
+        "arb_underlyings_effective_count": len(effective_arb),
     }
 
 
