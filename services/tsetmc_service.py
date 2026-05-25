@@ -1,4 +1,4 @@
-from time import time
+from time import perf_counter, time
 from datetime import datetime
 import asyncio
 import json
@@ -18,6 +18,7 @@ from core.app_config_utils import get_allowed_stocks
 from core.app_config_utils import get_staleness_thresholds_seconds
 from core.runtime_config import get_fetch_default_seconds, get_sort_by
 from services.staleness_metrics import build_staleness_metrics
+from services.tsetmc_http_metrics import record_process_queue_batch
 from core.debug_agent_log import agent_debug_log
 from core.queue_dedupe import item_dedupe_key
 from utils.cache_timestamps import (
@@ -215,6 +216,8 @@ class TsetmcService:
             if not queue_items:
                 return
 
+        t_full_start = perf_counter()
+
         # In-batch dedupe: one HTTP fetch per dedupe key
         groups: dict[str, list] = {}
         for item, raw_payload in queue_items:
@@ -223,7 +226,9 @@ class TsetmcService:
 
         fetch_keys = list(groups.keys())
         coros = [self._fetch_for_queue_item(groups[key][0][0]) for key in fetch_keys]
+        t_http_start = perf_counter()
         fetch_results = await asyncio.gather(*coros, return_exceptions=True)
+        http_batch_seconds = perf_counter() - t_http_start
         result_by_key = dict(zip(fetch_keys, fetch_results))
 
         success_count = sum(
@@ -505,6 +510,14 @@ class TsetmcService:
                 self._refresh_staleness_metrics()
             except Exception as e:
                 logger.exception(f"process_queue: Failed to write overview to redis: {e}")
+
+        record_process_queue_batch(
+            http_batch_seconds=http_batch_seconds,
+            process_queue_batch_seconds=perf_counter() - t_full_start,
+            queue_items=len(valid_items),
+            unique_fetches=len(fetch_keys),
+            http_success_count=success_count,
+        )
 
     # -------------------------
     # Public helpers

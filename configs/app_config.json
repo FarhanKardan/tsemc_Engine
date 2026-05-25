@@ -9,6 +9,7 @@
   "egress_ips": [],
   "tsetmc_http_metrics_last_n": 2000,
   "tsetmc_http_metrics_last_m": 50,
+  "tsetmc_http_metrics_last_y": 50,
   "arb_underlyings": [],
   "allowed_stocks_by_config_no": {
     "1": [

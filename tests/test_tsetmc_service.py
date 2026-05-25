@@ -78,7 +78,9 @@ async def test_rate_limit_skips_processing():
 
         service = TsetmcService()
         
-        await service.process_queue()
+        with patch("services.tsetmc_service.record_process_queue_batch") as record_batch:
+            await service.process_queue()
+            record_batch.assert_not_called()
         
         # Should NOT pop from queue if no tokens
         mock_queue_manager.pop_batch.assert_not_called()
@@ -119,6 +121,48 @@ async def test_process_queue_dedupes_overview_in_batch():
         mock_client.get_overview.assert_awaited_once()
         mock_rate_limiter.consume.assert_called_once_with(1)
         assert mock_queue_manager.remove_from_processing.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_process_queue_records_batch_metrics():
+    mock_client = AsyncMock()
+    mock_client.get_overview.return_value = {
+        "instrumentOptMarketWatch": [
+            {STOCK_NAME_KEY: "اهرم", "qTotTran5J_P": 100, "lVal18AFC_P": "test_contract"}
+        ]
+    }
+
+    mock_redis = MagicMock()
+    mock_redis.get.return_value = None
+
+    item = QueueItemModel(instrument="OVERVIEW", type=QueueTypeENUM.OVERVIEW)
+    mock_queue_manager = MagicMock()
+    mock_queue_manager.get_queue_length.return_value = 1
+    mock_queue_manager.pop_batch = AsyncMock(return_value=[(item, "raw1")])
+
+    mock_rate_limiter = MagicMock()
+    mock_rate_limiter.get_available_tokens.return_value = 10
+    mock_rate_limiter.batch_size = 10
+
+    with patch("services.tsetmc_service.create_client", return_value=mock_client), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis), \
+         patch("services.tsetmc_service.RedisQueueManager", return_value=mock_queue_manager), \
+         patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
+         patch("services.tsetmc_service.get_allowed_stocks", return_value=["اهرم"]), \
+         patch("services.tsetmc_service.get_value", return_value=None), \
+         patch("services.tsetmc_service.agent_debug_log"), \
+         patch("services.tsetmc_service.record_process_queue_batch") as record_batch:
+
+        service = TsetmcService()
+        await service.process_queue()
+
+        record_batch.assert_called_once()
+        kwargs = record_batch.call_args.kwargs
+        assert kwargs["queue_items"] == 1
+        assert kwargs["unique_fetches"] == 1
+        assert kwargs["http_success_count"] == 1
+        assert kwargs["http_batch_seconds"] >= 0
+        assert kwargs["process_queue_batch_seconds"] >= kwargs["http_batch_seconds"]
 
 
 @pytest.mark.asyncio

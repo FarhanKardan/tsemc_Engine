@@ -83,6 +83,7 @@ Create a `.env` file (see [.env](.env) for a minimal template):
 | Commissions | `commission_defaults` / `commissions_by_symbol` | `DEFAULT_*_COMMISSION_PCT` env vars |
 | HTTP metrics window | `tsetmc_http_metrics_last_n` | `TSETMC_HTTP_METRICS_LAST_N` |
 | HTTP metrics recent URLs | `tsetmc_http_metrics_last_m` | `TSETMC_HTTP_METRICS_LAST_M` |
+| HTTP metrics recent batches | `tsetmc_http_metrics_last_y` | `TSETMC_HTTP_METRICS_LAST_Y` |
 | Staleness buckets | `metrics.staleness_thresholds_seconds` | — |
 
 Example scheduling block (full file: [configs/app_config.json](configs/app_config.json)):
