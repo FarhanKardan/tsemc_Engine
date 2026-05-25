@@ -67,8 +67,10 @@ def _map_quote_book(ob: Any) -> Optional[QuoteBook]:
         levels.append(BookLevel(bid_price=bp, ask_price=ap, bid_quantity=bq, ask_quantity=aq))
     return QuoteBook(
         levels=levels,
-        as_of_timestamp=_to_int_or_none(ob.get("last_update_timestamp")),
-        as_of_datetime=_to_str_or_none(ob.get("last_update_datetime")),
+        as_of_timestamp=_to_int_or_none(ob.get("last_changed_timestamp")),
+        as_of_datetime=_to_str_or_none(ob.get("last_changed_datetime")),
+        last_fetched_timestamp=_to_int_or_none(ob.get("last_fetched_timestamp")),
+        last_fetched_datetime=_to_str_or_none(ob.get("last_fetched_datetime")),
     )
 
 

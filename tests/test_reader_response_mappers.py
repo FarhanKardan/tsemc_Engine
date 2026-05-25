@@ -19,7 +19,7 @@ def test_map_underlying_from_vendored_sample():
     g = map_tsetmc_underlying_snapshot("TEST", raw)
     assert g.symbol == "TEST"
     assert g.close_price == 31090
-    assert g.as_of_datetime == "2026/02/15T15:34:15"
+    assert g.last_fetched_datetime == "2026/02/15T15:34:15"
     assert g.state is not None
     assert g.state.supervision_title == "مجاز"
 
@@ -27,8 +27,10 @@ def test_map_underlying_from_vendored_sample():
 def test_map_underlying_overview_all_fills_ins_code_from_key():
     raw = {
         "12345": {
-            "last_update_timestamp": 1,
-            "last_update_datetime": "x",
+            "last_fetched_timestamp": 1,
+            "last_fetched_datetime": "x",
+            "last_changed_timestamp": 1,
+            "last_changed_datetime": "x",
             "data": {"insCode": "0", "pClosing": 100},
         }
     }
@@ -51,8 +53,8 @@ def test_map_option_chain_minimal():
                 "calls_volume": 4,
                 "puts_insCode": "pi",
                 "calls_insCode": "ci",
-                "put_orderbook": {"bestLimits": [], "last_update_timestamp": 9, "last_update_datetime": "t"},
-                "call_orderbook": {"bestLimits": [], "last_update_timestamp": 9, "last_update_datetime": "t"},
+                "put_orderbook": {"bestLimits": [], "last_fetched_timestamp": 9, "last_fetched_datetime": "t", "last_changed_timestamp": 9, "last_changed_datetime": "t"},
+                "call_orderbook": {"bestLimits": [], "last_fetched_timestamp": 9, "last_fetched_datetime": "t", "last_changed_timestamp": 9, "last_changed_datetime": "t"},
                 "puts_sell_price": 2,
                 "puts_buy_price": 0,
                 "calls_sell_price": 11,
@@ -80,7 +82,7 @@ def test_map_optionchain_all_two_symbols():
 
 def test_serialize_generic_nested_models():
     d = map_tsetmc_underlying_overview_all(
-        {"1": {"last_update_timestamp": 0, "last_update_datetime": "", "data": {"insCode": "1", "pClosing": 5}}}
+        {"1": {"last_fetched_timestamp": 0, "last_fetched_datetime": "", "last_changed_timestamp": 0, "last_changed_datetime": "", "data": {"insCode": "1", "pClosing": 5}}}
     )
     dumped = serialize_generic(d)
     assert dumped["1"]["close_price"] == 5

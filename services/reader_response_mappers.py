@@ -77,8 +77,10 @@ def _map_orderbook(ob: Any) -> Optional[OrderbookGeneric]:
         return None
     limits = ob.get("bestLimits")
     return OrderbookGeneric(
-        last_update_timestamp=_as_int(ob.get("last_update_timestamp")),
-        last_update_datetime=_as_str(ob.get("last_update_datetime")),
+        last_fetched_timestamp=_as_int(ob.get("last_fetched_timestamp")),
+        last_fetched_datetime=_as_str(ob.get("last_fetched_datetime")),
+        last_changed_timestamp=_as_int(ob.get("last_changed_timestamp")),
+        last_changed_datetime=_as_str(ob.get("last_changed_datetime")),
         levels=_map_orderbook_levels(limits),
     )
 
@@ -176,8 +178,10 @@ def map_tsetmc_underlying_snapshot(symbol: Optional[str], raw: Any) -> Underlyin
     return UnderlyingSnapshotGeneric(
         symbol=symbol,
         ins_code=ins_code,
-        as_of_timestamp=_as_int(raw.get("last_update_timestamp")),
-        as_of_datetime=_as_str(raw.get("last_update_datetime")),
+        last_fetched_timestamp=_as_int(raw.get("last_fetched_timestamp")),
+        last_fetched_datetime=_as_str(raw.get("last_fetched_datetime")),
+        last_changed_timestamp=_as_int(raw.get("last_changed_timestamp")),
+        last_changed_datetime=_as_str(raw.get("last_changed_datetime")),
         state=inst_state,
         close_price=close_price,
         last_session_date=last_session_date,

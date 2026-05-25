@@ -80,8 +80,10 @@ Each entry:
   - SELL CALL/PUT legs: computed (see `docs/CONVENTIONS.md`)
 - `source` (object):
   - `insCode` (string | null)
-  - `last_update_timestamp` (number | null)
-  - `last_update_datetime` (string | null)
+  - `last_fetched_timestamp` (number | null)
+  - `last_fetched_datetime` (string | null)
+  - `last_changed_timestamp` (number | null)
+  - `last_changed_datetime` (string | null)
 
 Optional (future):
 - If we later need full depth, we can add `orderbook_raw: []` alongside this.
@@ -119,8 +121,10 @@ Optional (future):
       "execution_volume": 40,
       "source": {
         "insCode": "67985032880690191",
-        "last_update_timestamp": 1767083919,
-        "last_update_datetime": "2025/12/30T12:08:39"
+        "last_fetched_timestamp": 1767083919,
+        "last_fetched_datetime": "2025/12/30T12:08:39",
+        "last_changed_timestamp": 1767083919,
+        "last_changed_datetime": "2025/12/30T12:08:39"
       }
     }
   ],

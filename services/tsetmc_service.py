@@ -17,6 +17,13 @@ from core.queue_manager import RedisQueueManager
 from core.app_config_utils import get_allowed_stocks
 from core.app_config_utils import get_staleness_thresholds_seconds
 from services.staleness_metrics import build_staleness_metrics
+from core.debug_agent_log import agent_debug_log
+from utils.cache_timestamps import (
+    apply_fetch_and_change_stamps,
+    orderbook_changed,
+    overview_row_changed,
+    underlying_data_changed,
+)
 
 logger = get_logger()
 STOCK_NAME_KEY = "lval30_UA"
@@ -140,13 +147,34 @@ class TsetmcService:
     # -------------------------
     async def process_queue(self):
         # check queue length
-        if self.queue_manager.get_queue_length() == 0:
+        queue_len_before = self.queue_manager.get_queue_length()
+        if queue_len_before == 0:
             return
 
         async with self._process_lock:
             available_tokens = self.rate_limiter.get_available_tokens()
+            # region agent log
+            agent_debug_log(
+                location="tsetmc_service.py:process_queue:entry",
+                message="process_queue starting batch",
+                data={
+                    "queue_length": queue_len_before,
+                    "available_tokens": available_tokens,
+                    "batch_size_cap": self.rate_limiter.batch_size,
+                },
+                hypothesis_id="A,B",
+            )
+            # endregion
             if available_tokens <= 0:
                 logger.warning("Rate limit: no tokens available now (token-bucket). Returning.")
+                # region agent log
+                agent_debug_log(
+                    location="tsetmc_service.py:process_queue:rate_limited",
+                    message="process_queue blocked by rate limiter",
+                    data={"queue_length": queue_len_before},
+                    hypothesis_id="A",
+                )
+                # endregion
                 return
 
             num_to_process = min(self.rate_limiter.batch_size, available_tokens)
@@ -194,6 +222,10 @@ class TsetmcService:
                 coros.append(_noop())
 
         results = await asyncio.gather(*coros, return_exceptions=True)
+
+        orderbook_applied = 0
+        orderbook_errors = 0
+        ahrm_ob_sample = None
 
         # load current overview
         try:
@@ -248,11 +280,12 @@ class TsetmcService:
                         continue
 
                     if ov_item[STOCK_NAME_KEY] in allowed_stocks:
+                        old_row = current_overview.get(instrument_name)
                         if instrument_name in current_overview:
                             for key, value in ov_item.items():
                                 current_overview[instrument_name][key] = value
                         else:
-                            current_overview[instrument_name] = ov_item
+                            current_overview[instrument_name] = dict(ov_item)
 
                         if "put_orderbook" not in current_overview[instrument_name]:
                             current_overview[instrument_name]["put_orderbook"] = {}
@@ -264,11 +297,15 @@ class TsetmcService:
                         if "underlying_code" not in current_overview[instrument_name]:
                             current_overview[instrument_name]["underlying_code"] = current_overview[instrument_name].get("uaInsCode")
 
-
-                        current_overview[instrument_name].update({
-                            "last_update_timestamp": int(time()),
-                            "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                        })
+                        ob_ts = int(time())
+                        ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                        row_changed = overview_row_changed(old_row, current_overview[instrument_name])
+                        apply_fetch_and_change_stamps(
+                            current_overview[instrument_name],
+                            now_ts=ob_ts,
+                            now_dt=ob_dt,
+                            content_changed=row_changed,
+                        )
 
                         # Persist raw-symbol -> insCode mapping for consumers (so they can query by symbol or insCode)
                         # underlying_symbol = None
@@ -292,14 +329,16 @@ class TsetmcService:
 
                         # Only touch underlying_overview when uaInsCode exists (some overview rows/tests omit it).
                         if ua_inscode and ua_inscode in underlying_overview:
-                            underlying_overview[ua_inscode].update(
-                                {
-                                    "last_update_timestamp": int(time()),
-                                    "last_update_datetime": datetime.now().strftime("%Y/%m/%dT%H:%M:%S"),
-                                }
-                            )
+                            old_under = underlying_overview.get(ua_inscode)
                             if "data" not in underlying_overview[ua_inscode]:
                                 underlying_overview[ua_inscode]["data"] = {}
+                            under_changed = underlying_data_changed(old_under, underlying_overview[ua_inscode])
+                            apply_fetch_and_change_stamps(
+                                underlying_overview[ua_inscode],
+                                now_ts=ob_ts,
+                                now_dt=ob_dt,
+                                content_changed=under_changed,
+                            )
 
 
 
@@ -309,24 +348,52 @@ class TsetmcService:
             elif item.type == QueueTypeENUM.ORDERBOOK:
                 orderbook = result
                 if not orderbook:
+                    orderbook_errors += 1
                     continue
 
                 instrument_name = item.instrument
                 if instrument_name not in current_overview:
                     current_overview[instrument_name] = {}
 
+                ob_ts = int(time())
+                ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
                 if item.data.orderbook_type == OrderBookENUM.CALL:
+                    old_ob = current_overview[instrument_name].get("call_orderbook")
+                    book_changed = orderbook_changed(old_ob, orderbook)
                     current_overview[instrument_name]["call_orderbook"] = orderbook
-                    current_overview[instrument_name]["call_orderbook"].update({
-                    "last_update_timestamp": int(time()),
-                    "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                })
+                    apply_fetch_and_change_stamps(
+                        current_overview[instrument_name]["call_orderbook"],
+                        now_ts=ob_ts,
+                        now_dt=ob_dt,
+                        content_changed=book_changed,
+                    )
                 else:
+                    old_ob = current_overview[instrument_name].get("put_orderbook")
+                    book_changed = orderbook_changed(old_ob, orderbook)
                     current_overview[instrument_name]["put_orderbook"] = orderbook
-                    current_overview[instrument_name]["put_orderbook"].update({
-                    "last_update_timestamp": int(time()),
-                    "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                })
+                    apply_fetch_and_change_stamps(
+                        current_overview[instrument_name]["put_orderbook"],
+                        now_ts=ob_ts,
+                        now_dt=ob_dt,
+                        content_changed=book_changed,
+                    )
+                orderbook_applied += 1
+                row = current_overview.get(instrument_name) or {}
+                if ahrm_ob_sample is None and get_instrument_name(row) == "اهرم":
+                    side_key = (
+                        "call_orderbook"
+                        if item.data.orderbook_type == OrderBookENUM.CALL
+                        else "put_orderbook"
+                    )
+                    ob = row.get(side_key) or {}
+                    ahrm_ob_sample = {
+                        "instrument_key": instrument_name,
+                        "side": item.data.orderbook_type.name,
+                        "last_fetched_timestamp": ob.get("last_fetched_timestamp"),
+                        "last_fetched_datetime": ob.get("last_fetched_datetime"),
+                        "last_changed_timestamp": ob.get("last_changed_timestamp"),
+                        "last_changed_datetime": ob.get("last_changed_datetime"),
+                    }
                 changed = True
             
             elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
@@ -352,12 +419,18 @@ class TsetmcService:
                 if underlying["insCode"] not in underlying_overview:
                     underlying_overview[underlying["insCode"]] = {}
 
-                underlying_overview[underlying["insCode"]].update({
-                    "last_update_timestamp": int(time()),
-                    "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                })
-                if "data" not in underlying_overview[underlying["insCode"]]:
-                    underlying_overview[underlying["insCode"]]["data"] = underlying
+                ins_code = underlying["insCode"]
+                old_under = underlying_overview.get(ins_code)
+                underlying_overview[ins_code]["data"] = underlying
+                ob_ts = int(time())
+                ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                under_changed = underlying_data_changed(old_under, underlying_overview[ins_code])
+                apply_fetch_and_change_stamps(
+                    underlying_overview[ins_code],
+                    now_ts=ob_ts,
+                    now_dt=ob_dt,
+                    content_changed=under_changed,
+                )
                 changed = True
             
             elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
@@ -371,11 +444,17 @@ class TsetmcService:
                     underlying_overview[instrument_name] = {}
                 
                 
+                old_under = underlying_overview.get(instrument_name)
                 underlying_overview[instrument_name]["data"] = underlying
-                underlying_overview[instrument_name].update({
-                    "last_update_timestamp": int(time()),
-                    "last_update_datetime": datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                })
+                ob_ts = int(time())
+                ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                under_changed = underlying_data_changed(old_under, underlying_overview[instrument_name])
+                apply_fetch_and_change_stamps(
+                    underlying_overview[instrument_name],
+                    now_ts=ob_ts,
+                    now_dt=ob_dt,
+                    content_changed=under_changed,
+                )
 
                 changed = True
 
@@ -389,6 +468,21 @@ class TsetmcService:
 
             # acknowledge processed item
             self.queue_manager.remove_from_processing(raw_payload)
+
+        # region agent log
+        agent_debug_log(
+            location="tsetmc_service.py:process_queue:batch_done",
+            message="process_queue batch finished",
+            data={
+                "processed_items": len(valid_items),
+                "orderbook_applied": orderbook_applied,
+                "orderbook_errors": orderbook_errors,
+                "queue_length_after": self.queue_manager.get_queue_length(),
+                "ahrm_orderbook_sample": ahrm_ob_sample,
+            },
+            hypothesis_id="B,E,F",
+        )
+        # endregion
 
         # write overview if changed
         if changed:
@@ -515,6 +609,24 @@ class TsetmcService:
 
         last_update_time_diffs = []
         now = time()
+        queued_count = 0
+        skipped_redis_count = 0
+        ahrm_staleness = []
+
+        # region agent log
+        agent_debug_log(
+            location="tsetmc_service.py:check_for_orderbook_updates:entry",
+            message="check_for_orderbook_updates tick",
+            data={
+                "overview_instruments": len(current_overview),
+                "queue_length": self.queue_manager.get_queue_length(),
+                "available_tokens": self.rate_limiter.get_available_tokens(),
+                "fetch_interval_env": int(os.getenv("FETCH_INTERVAL_SECONDS", 60)),
+                "stocks_configs_keys": len(app_config.get("stocks_configs") or {}),
+            },
+            hypothesis_id="A,B,C,D",
+        )
+        # endregion
 
         for key, value in current_overview.items():
             fetch_interval_seconds = app_config.get("stocks_configs", {}) \
@@ -540,7 +652,7 @@ class TsetmcService:
                 return float(ts)
 
             # CALL
-            call_ts_raw = value.get("call_orderbook", {}).get("last_update_timestamp", 0)
+            call_ts_raw = value.get("call_orderbook", {}).get("last_fetched_timestamp", 0)
             call_ts = _normalize_ts(call_ts_raw)
             if call_ts is not None:
                 last_update_time_diffs.append(now - call_ts)
@@ -548,7 +660,7 @@ class TsetmcService:
                 logger.debug(f"Skipping invalid call timestamp for {key}: {call_ts_raw}")
 
             # PUT
-            put_ts_raw = value.get("put_orderbook", {}).get("last_update_timestamp", 0)
+            put_ts_raw = value.get("put_orderbook", {}).get("last_fetched_timestamp", 0)
             put_ts = _normalize_ts(put_ts_raw)
             if put_ts is not None:
                 last_update_time_diffs.append(now - put_ts)
@@ -556,11 +668,22 @@ class TsetmcService:
                 logger.debug(f"Skipping invalid put timestamp for {key}: {put_ts_raw}")
 
             if is_key_exist_in_redis:
+                skipped_redis_count += 1
+                if get_instrument_name(value) == "اهرم":
+                    call_age = (now - call_ts) if call_ts is not None else None
+                    put_age = (now - put_ts) if put_ts is not None else None
+                    ahrm_staleness.append({
+                        "key": key,
+                        "fetch_interval_seconds": fetch_interval_seconds,
+                        "call_age_seconds": call_age,
+                        "put_age_seconds": put_age,
+                    })
                 continue
 
             redis_client.setex(key, fetch_interval_seconds, time())
 
             logger.info(f"Queuing orderbook update for {key}")
+            queued_count += 2
 
             await self.add_to_queue(
                 instrument=key,
@@ -588,6 +711,25 @@ class TsetmcService:
             "average_seconds": average_seconds,
             "checked_stocks_count": valid_count
         }))
+        # region agent log
+        ahrm_ages = [
+            max(s.get("call_age_seconds") or 0, s.get("put_age_seconds") or 0)
+            for s in ahrm_staleness
+        ]
+        agent_debug_log(
+            location="tsetmc_service.py:check_for_orderbook_updates:exit",
+            message="check_for_orderbook_updates summary",
+            data={
+                "queued_orderbook_tasks": queued_count,
+                "skipped_redis_throttle": skipped_redis_count,
+                "avg_staleness_seconds": average_seconds,
+                "ahrm_max_staleness_seconds": max(ahrm_ages) if ahrm_ages else None,
+                "ahrm_throttled_sample": ahrm_staleness[:3],
+                "queue_length_after": self.queue_manager.get_queue_length(),
+            },
+            hypothesis_id="A,C,D,E",
+        )
+        # endregion
         # Also store full staleness metrics snapshot
         self._refresh_staleness_metrics()
     

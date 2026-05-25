@@ -54,16 +54,12 @@ Meaning:
 
 The payload includes staleness stats for:
 
-- `overview`
-  - Based on `overview[...].last_update_timestamp`
-- `orderbook_call`
-  - Based on `overview[...].call_orderbook.last_update_timestamp`
-- `orderbook_put`
-  - Based on `overview[...].put_orderbook.last_update_timestamp`
-- `underlying`
-  - Based on `underlying_overview[insCode].last_update_timestamp`
+- `overview`, `orderbook_call`, `orderbook_put`, `underlying`
+  - Based on `last_fetched_timestamp` (last successful TSETMC apply — polling / cache refresh age)
+- `overview_changed`, `orderbook_call_changed`, `orderbook_put_changed`, `underlying_changed`
+  - Based on `last_changed_timestamp` (last time market payload actually changed)
 - `global`
-  - `max_age_seconds` = max of domain max ages
+  - `max_age_seconds` = max of all domain max ages (fetched and changed)
 
 ## Payload schema (high-level)
 

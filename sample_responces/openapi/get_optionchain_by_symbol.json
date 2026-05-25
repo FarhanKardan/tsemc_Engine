@@ -35,8 +35,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -85,8 +90,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2,
       "puts_buy_price": 0,
@@ -128,8 +138,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -167,8 +182,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4,
       "puts_buy_price": 0,
@@ -210,8 +230,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -271,8 +296,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 8,
       "puts_buy_price": 0,
@@ -303,8 +333,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -331,8 +366,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 40,
       "puts_buy_price": 0,
@@ -407,8 +447,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -435,8 +480,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -478,8 +528,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -506,8 +561,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 7,
       "puts_buy_price": 0,
@@ -582,8 +642,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -632,8 +697,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 3,
       "puts_buy_price": 0,
@@ -708,8 +778,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -747,8 +822,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -790,8 +870,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -851,8 +936,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -927,8 +1017,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -988,8 +1083,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2,
       "puts_buy_price": 0,
@@ -1064,8 +1164,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1125,8 +1230,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -1201,8 +1311,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1262,8 +1377,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 430,
       "puts_buy_price": 420,
@@ -1327,8 +1447,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1388,8 +1513,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4516,
       "puts_buy_price": 3750,
@@ -1464,8 +1594,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1525,8 +1660,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 8110,
       "puts_buy_price": 8110,
@@ -1601,8 +1741,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1662,8 +1807,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 12541,
       "puts_buy_price": 12300,
@@ -1727,8 +1877,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1766,8 +1921,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 16600,
       "puts_buy_price": 0,
@@ -1786,8 +1946,13 @@
       "calls_insCode": "39292739359711437",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1847,8 +2012,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -1892,8 +2062,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -1942,8 +2117,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2,
       "puts_buy_price": 0,
@@ -1985,8 +2165,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2024,8 +2209,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4,
       "puts_buy_price": 0,
@@ -2067,8 +2257,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2128,8 +2323,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 8,
       "puts_buy_price": 0,
@@ -2160,8 +2360,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2188,8 +2393,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 40,
       "puts_buy_price": 0,
@@ -2264,8 +2474,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2292,8 +2507,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -2335,8 +2555,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2363,8 +2588,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 7,
       "puts_buy_price": 0,
@@ -2439,8 +2669,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2489,8 +2724,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 3,
       "puts_buy_price": 0,
@@ -2565,8 +2805,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2604,8 +2849,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -2647,8 +2897,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2708,8 +2963,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -2784,8 +3044,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2845,8 +3110,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2,
       "puts_buy_price": 0,
@@ -2921,8 +3191,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -2982,8 +3257,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1,
       "puts_buy_price": 0,
@@ -3058,8 +3338,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3119,8 +3404,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 430,
       "puts_buy_price": 420,
@@ -3184,8 +3474,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3245,8 +3540,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4516,
       "puts_buy_price": 3750,
@@ -3321,8 +3621,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3382,8 +3687,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 8110,
       "puts_buy_price": 8110,
@@ -3458,8 +3768,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3519,8 +3834,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 12541,
       "puts_buy_price": 12300,
@@ -3584,8 +3904,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3623,8 +3948,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 16600,
       "puts_buy_price": 0,
@@ -3643,8 +3973,13 @@
       "calls_insCode": "39292739359711437",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3704,8 +4039,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -3771,8 +4111,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3832,8 +4177,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 79,
       "puts_buy_price": 12,
@@ -3908,8 +4258,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -3947,8 +4302,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 100,
       "puts_buy_price": 5,
@@ -4012,8 +4372,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4073,8 +4438,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 100,
       "puts_buy_price": 28,
@@ -4149,8 +4519,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4177,8 +4552,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 109,
       "puts_buy_price": 40,
@@ -4253,8 +4633,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4281,8 +4666,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 125,
       "puts_buy_price": 51,
@@ -4357,8 +4747,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4418,8 +4813,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 385,
       "puts_buy_price": 220,
@@ -4494,8 +4894,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4555,8 +4960,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 848,
       "puts_buy_price": 502,
@@ -4631,8 +5041,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4692,8 +5107,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1150,
       "puts_buy_price": 985,
@@ -4768,8 +5188,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4829,8 +5254,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2290,
       "puts_buy_price": 1959,
@@ -4905,8 +5335,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -4966,8 +5401,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4500,
       "puts_buy_price": 3710,
@@ -5042,8 +5482,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5103,8 +5548,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 7650,
       "puts_buy_price": 7000,
@@ -5179,8 +5629,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5240,8 +5695,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 11210,
       "puts_buy_price": 10700,
@@ -5305,8 +5765,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5366,8 +5831,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 15500,
       "puts_buy_price": 1,
@@ -5420,8 +5890,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5481,8 +5956,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 19500,
       "puts_buy_price": 10000,
@@ -5559,8 +6039,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5620,8 +6105,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 150,
       "puts_buy_price": 100,
@@ -5674,8 +6164,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5735,8 +6230,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 26,
@@ -5767,8 +6267,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5828,8 +6333,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 1,
@@ -5882,8 +6392,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -5943,8 +6458,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 66,
@@ -6019,8 +6539,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6080,8 +6605,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1140,
       "puts_buy_price": 28,
@@ -6156,8 +6686,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6217,8 +6752,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1419,
       "puts_buy_price": 1371,
@@ -6293,8 +6833,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6354,8 +6899,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2200,
       "puts_buy_price": 1600,
@@ -6430,8 +6980,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6491,8 +7046,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 3117,
       "puts_buy_price": 3000,
@@ -6567,8 +7127,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6628,8 +7193,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4203,
       "puts_buy_price": 4170,
@@ -6704,8 +7274,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6765,8 +7340,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 6735,
       "puts_buy_price": 6190,
@@ -6841,8 +7421,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -6902,8 +7487,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 9890,
       "puts_buy_price": 9300,
@@ -6978,8 +7568,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7039,8 +7634,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 13329,
       "puts_buy_price": 12500,
@@ -7082,8 +7682,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7143,8 +7748,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 8009,
@@ -7219,8 +7829,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7280,8 +7895,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 23911,
       "puts_buy_price": 19000,
@@ -7336,8 +7956,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7397,8 +8022,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 950,
       "puts_buy_price": 11,
@@ -7473,8 +8103,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7534,8 +8169,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1000,
       "puts_buy_price": 200,
@@ -7610,8 +8250,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7671,8 +8316,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 3000,
       "puts_buy_price": 23,
@@ -7736,8 +8386,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7797,8 +8452,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 1497,
       "puts_buy_price": 12,
@@ -7873,8 +8533,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -7934,8 +8599,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 1501,
@@ -8010,8 +8680,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8071,8 +8746,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4000,
       "puts_buy_price": 67,
@@ -8147,8 +8827,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8208,8 +8893,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 10000,
       "puts_buy_price": 101,
@@ -8284,8 +8974,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8345,8 +9040,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 2537,
@@ -8421,8 +9121,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8482,8 +9187,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 13000,
       "puts_buy_price": 6000,
@@ -8558,8 +9268,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8619,8 +9334,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 15000,
       "puts_buy_price": 4105,
@@ -8684,8 +9404,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8745,8 +9470,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 72,
@@ -8788,8 +9518,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8849,8 +9584,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 101,
@@ -8916,8 +9656,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -8977,8 +9722,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4000,
       "puts_buy_price": 12,
@@ -9053,8 +9803,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9114,8 +9869,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 2995,
       "puts_buy_price": 2000,
@@ -9190,8 +9950,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9251,8 +10016,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 4000,
       "puts_buy_price": 20,
@@ -9327,8 +10097,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9388,8 +10163,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 6000,
       "puts_buy_price": 111,
@@ -9464,8 +10244,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9525,8 +10310,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 5000,
@@ -9590,8 +10380,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9651,8 +10446,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 444,
@@ -9716,8 +10516,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9777,8 +10582,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 2000,
@@ -9842,8 +10652,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -9903,8 +10718,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 444,
@@ -9957,8 +10777,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -10007,8 +10832,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 11,
@@ -10072,8 +10902,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -10133,8 +10968,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 44,
@@ -10187,8 +11027,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -10248,8 +11093,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 444,
@@ -10313,8 +11163,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [
@@ -10374,8 +11229,13 @@
             "insCode": null
           }
         ],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 444,
@@ -10396,13 +11256,23 @@
       "calls_insCode": "3729523725493580",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10421,13 +11291,23 @@
       "calls_insCode": "58652628290274333",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10446,13 +11326,23 @@
       "calls_insCode": "21103883377941566",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10471,13 +11361,23 @@
       "calls_insCode": "23461634353883955",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10496,13 +11396,23 @@
       "calls_insCode": "6414412694925150",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10521,13 +11431,23 @@
       "calls_insCode": "7413427108041852",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10546,13 +11466,23 @@
       "calls_insCode": "55155880717588149",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10571,13 +11501,23 @@
       "calls_insCode": "42238761619422991",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10596,13 +11536,23 @@
       "calls_insCode": "53013572462374039",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10621,13 +11571,23 @@
       "calls_insCode": "43424284278507782",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,
@@ -10646,13 +11606,23 @@
       "calls_insCode": "38252683623515619",
       "put_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "call_orderbook": {
         "bestLimits": [],
-        "last_update_timestamp": 1771437143,
-        "last_update_datetime": "2026/02/18T21:22:23"
+        "last_fetched_timestamp": 1771437143,
+
+        "last_fetched_datetime": "2026/02/18T21:22:23",
+
+        "last_changed_timestamp": 1771437143,
+
+        "last_changed_datetime": "2026/02/18T21:22:23"
       },
       "puts_sell_price": 0,
       "puts_buy_price": 0,

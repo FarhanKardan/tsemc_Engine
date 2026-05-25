@@ -11,8 +11,10 @@ def _bestlimits(bid: int, bid_vol: int, ask: int, ask_vol: int) -> dict:
         "bestLimits": [
             {"pMeDem": bid, "qTitMeDem": bid_vol, "pMeOf": ask, "qTitMeOf": ask_vol},
         ],
-        "last_update_timestamp": 1,
-        "last_update_datetime": "x",
+        "last_fetched_timestamp": 1,
+        "last_fetched_datetime": "x",
+        "last_changed_timestamp": 1,
+        "last_changed_datetime": "x",
     }
 
 

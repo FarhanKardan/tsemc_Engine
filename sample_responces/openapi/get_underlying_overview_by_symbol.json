@@ -1,6 +1,8 @@
 {
-  "last_update_timestamp": 1771157055,
-  "last_update_datetime": "2026/02/15T15:34:15",
+  "last_fetched_timestamp": 1771157055,
+  "last_fetched_datetime": "2026/02/15T15:34:15",
+  "last_changed_timestamp": 1771157055,
+  "last_changed_datetime": "2026/02/15T15:34:15",
   "data": {
     "instrumentState": {
       "idn": 0,

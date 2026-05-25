@@ -114,39 +114,77 @@ def build_staleness_metrics(
     if now_ts_seconds is None:
         now_ts_seconds = datetime.now(tz=timezone.utc).timestamp()
 
-    # overview timestamps (per option instrument row)
-    overview_ts = [v.get("last_update_timestamp") for v in overview.values() if isinstance(v, dict)]
+    # overview timestamps (per option instrument row) — last successful fetch
+    overview_fetched_ts = [
+        v.get("last_fetched_timestamp") for v in overview.values() if isinstance(v, dict)
+    ]
+    overview_changed_ts = [
+        v.get("last_changed_timestamp") for v in overview.values() if isinstance(v, dict)
+    ]
 
-    # call/put orderbook timestamps (top-level stamps stored in orderbook dict by our service)
-    call_ob_ts = [
-        (v.get("call_orderbook") or {}).get("last_update_timestamp")
+    call_ob_fetched_ts = [
+        (v.get("call_orderbook") or {}).get("last_fetched_timestamp")
         for v in overview.values()
         if isinstance(v, dict)
     ]
-    put_ob_ts = [
-        (v.get("put_orderbook") or {}).get("last_update_timestamp")
+    put_ob_fetched_ts = [
+        (v.get("put_orderbook") or {}).get("last_fetched_timestamp")
+        for v in overview.values()
+        if isinstance(v, dict)
+    ]
+    call_ob_changed_ts = [
+        (v.get("call_orderbook") or {}).get("last_changed_timestamp")
+        for v in overview.values()
+        if isinstance(v, dict)
+    ]
+    put_ob_changed_ts = [
+        (v.get("put_orderbook") or {}).get("last_changed_timestamp")
         for v in overview.values()
         if isinstance(v, dict)
     ]
 
-    underlying_ts = [
-        v.get("last_update_timestamp") for v in underlying_overview.values() if isinstance(v, dict)
+    underlying_fetched_ts = [
+        v.get("last_fetched_timestamp") for v in underlying_overview.values() if isinstance(v, dict)
+    ]
+    underlying_changed_ts = [
+        v.get("last_changed_timestamp") for v in underlying_overview.values() if isinstance(v, dict)
     ]
 
     s_overview = compute_age_stats_from_timestamps(
-        now_ts_seconds=now_ts_seconds, timestamps=overview_ts, thresholds_seconds=thresholds_seconds
+        now_ts_seconds=now_ts_seconds, timestamps=overview_fetched_ts, thresholds_seconds=thresholds_seconds
     )
     s_call = compute_age_stats_from_timestamps(
-        now_ts_seconds=now_ts_seconds, timestamps=call_ob_ts, thresholds_seconds=thresholds_seconds
+        now_ts_seconds=now_ts_seconds, timestamps=call_ob_fetched_ts, thresholds_seconds=thresholds_seconds
     )
     s_put = compute_age_stats_from_timestamps(
-        now_ts_seconds=now_ts_seconds, timestamps=put_ob_ts, thresholds_seconds=thresholds_seconds
+        now_ts_seconds=now_ts_seconds, timestamps=put_ob_fetched_ts, thresholds_seconds=thresholds_seconds
     )
     s_under = compute_age_stats_from_timestamps(
-        now_ts_seconds=now_ts_seconds, timestamps=underlying_ts, thresholds_seconds=thresholds_seconds
+        now_ts_seconds=now_ts_seconds, timestamps=underlying_fetched_ts, thresholds_seconds=thresholds_seconds
+    )
+    s_overview_changed = compute_age_stats_from_timestamps(
+        now_ts_seconds=now_ts_seconds, timestamps=overview_changed_ts, thresholds_seconds=thresholds_seconds
+    )
+    s_call_changed = compute_age_stats_from_timestamps(
+        now_ts_seconds=now_ts_seconds, timestamps=call_ob_changed_ts, thresholds_seconds=thresholds_seconds
+    )
+    s_put_changed = compute_age_stats_from_timestamps(
+        now_ts_seconds=now_ts_seconds, timestamps=put_ob_changed_ts, thresholds_seconds=thresholds_seconds
+    )
+    s_under_changed = compute_age_stats_from_timestamps(
+        now_ts_seconds=now_ts_seconds, timestamps=underlying_changed_ts, thresholds_seconds=thresholds_seconds
     )
 
-    global_max = max(s_overview.max_age_seconds, s_call.max_age_seconds, s_put.max_age_seconds, s_under.max_age_seconds)
+    global_max = max(
+        s_overview.max_age_seconds,
+        s_call.max_age_seconds,
+        s_put.max_age_seconds,
+        s_under.max_age_seconds,
+        s_overview_changed.max_age_seconds,
+        s_call_changed.max_age_seconds,
+        s_put_changed.max_age_seconds,
+        s_under_changed.max_age_seconds,
+    )
 
     return {
         "generated_ts": now_ts_seconds,
@@ -156,6 +194,10 @@ def build_staleness_metrics(
         "orderbook_call": s_call.to_dict(),
         "orderbook_put": s_put.to_dict(),
         "underlying": s_under.to_dict(),
+        "overview_changed": s_overview_changed.to_dict(),
+        "orderbook_call_changed": s_call_changed.to_dict(),
+        "orderbook_put_changed": s_put_changed.to_dict(),
+        "underlying_changed": s_under_changed.to_dict(),
         "global": {"max_age_seconds": global_max},
     }
 
