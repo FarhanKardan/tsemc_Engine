@@ -63,7 +63,7 @@ Configuration:
 - `app_config.tsetmc_http_metrics_last_y`: how many recent `process_queue` batches to retain and average (default `50`).
 - `.env` `TSETMC_HTTP_METRICS_LAST_Y`: fallback when the app_config key is missing (default `50`).
 
-Status `0` means a non-HTTP failure (timeout, connection error, etc.) before a response status was available.
+Status `0` means a non-HTTP failure (timeout, connection error, etc.) before a response status was available. Lowering `tsetmc_request_timeout_seconds` (or `TSETMC_REQUEST_TIMEOUT_SECONDS`) causes slow TSETMC responses to appear here as timeouts.
 
 ## Configuration (staleness)
 

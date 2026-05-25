@@ -27,6 +27,20 @@ def test_validate_accepts_max_concurrent_http():
     validate_app_config(cfg)
 
 
+def test_validate_accepts_tsetmc_request_timeout_seconds():
+    cfg = _minimal_config(tsetmc_request_timeout_seconds=60)
+    validate_app_config(cfg)
+
+
+def test_validate_rejects_tsetmc_request_timeout_seconds_out_of_range():
+    cfg = _minimal_config(tsetmc_request_timeout_seconds=0)
+    with pytest.raises(AppConfigValidationError):
+        validate_app_config(cfg)
+    cfg = _minimal_config(tsetmc_request_timeout_seconds=301)
+    with pytest.raises(AppConfigValidationError):
+        validate_app_config(cfg)
+
+
 def test_validate_rejects_max_concurrent_http_out_of_range():
     cfg = _minimal_config(max_concurrent_http=0)
     with pytest.raises(AppConfigValidationError):

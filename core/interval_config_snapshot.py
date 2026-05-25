@@ -15,6 +15,7 @@ from core.configurations import DEBUG, TEST_Mode
 from core.market_hours import build_market_hours_snapshot
 from core.rate_limiter import RateLimiter
 from core.http_concurrency import resolve_max_concurrent_http
+from core.tsetmc_http_timeout import resolve_tsetmc_request_timeout_seconds
 from core.runtime_config import (
     FETCH_DEFAULT_SECONDS,
     get_celery_beat_interval_seconds,
@@ -168,12 +169,18 @@ def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     max_items, window, max_batch_size, config_source = limiter._resolve_limits()
     egress_ips, egress_multiplier, max_items_effective = limiter._egress_rate_fields()
     max_concurrent_http, http_config_source = resolve_max_concurrent_http()
+    tsetmc_request_timeout_seconds, timeout_config_source = (
+        resolve_tsetmc_request_timeout_seconds()
+    )
     return {
         "app_config_keys": {
             "rate_limit_max_items": app_config.get("rate_limit_max_items"),
             "rate_limit_window": app_config.get("rate_limit_window"),
             "max_batch_size": app_config.get("max_batch_size"),
             "max_concurrent_http": app_config.get("max_concurrent_http"),
+            "tsetmc_request_timeout_seconds": app_config.get(
+                "tsetmc_request_timeout_seconds"
+            ),
             "egress_ips": app_config.get("egress_ips"),
         },
         "effective": {
@@ -182,11 +189,13 @@ def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
             "window_seconds": window,
             "max_batch_size": max_batch_size,
             "max_concurrent_http": max_concurrent_http,
+            "tsetmc_request_timeout_seconds": tsetmc_request_timeout_seconds,
             "egress_ips_count": len(egress_ips),
             "egress_multiplier": egress_multiplier,
         },
         "config_source": config_source,
         "http_concurrency_config_source": http_config_source,
+        "tsetmc_request_timeout_config_source": timeout_config_source,
     }
 
 

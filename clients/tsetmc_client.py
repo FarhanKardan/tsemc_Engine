@@ -8,6 +8,7 @@ from typing import Dict, Optional, Tuple
 from core.custom_logger import get_logger
 from core.egress_config import resolve_egress_ips
 from core.http_concurrency import resolve_max_concurrent_http
+from core.tsetmc_http_timeout import resolve_tsetmc_request_timeout_seconds
 from services.tsetmc_http_metrics import record_tsetmc_http_event
 
 logger = get_logger()
@@ -25,6 +26,7 @@ class TsetmcClient:
         self._semaphore_loop_id: Optional[int] = None
         self._session_loop_id: Optional[int] = None
         self._bound_loop_id: Optional[int] = None
+        self._timeout_seconds: Optional[float] = None
 
     @staticmethod
     def _running_loop_id() -> Optional[int]:
@@ -48,6 +50,25 @@ class TsetmcClient:
         self._semaphore_limit = None
         self._semaphore_loop_id = None
         self._bound_loop_id = current_loop_id
+        self._timeout_seconds = None
+
+    def _client_timeout(self) -> aiohttp.ClientTimeout:
+        seconds, _ = resolve_tsetmc_request_timeout_seconds()
+        return aiohttp.ClientTimeout(total=seconds)
+
+    async def _ensure_timeout_sessions(self) -> float:
+        """Close cached sessions when configured timeout changes."""
+        seconds, _ = resolve_tsetmc_request_timeout_seconds()
+        if self._timeout_seconds == seconds:
+            return seconds
+        if self._session is not None and not self._session.closed:
+            await self._session.close()
+        self._session = None
+        self._session_loop_id = None
+        await self._close_sessions_dict(self._egress_sessions)
+        self._egress_sessions.clear()
+        self._timeout_seconds = seconds
+        return seconds
 
     def _ensure_semaphore(self) -> asyncio.Semaphore:
         self._reset_async_state_if_loop_changed()
@@ -81,6 +102,7 @@ class TsetmcClient:
                 await sess.close()
 
     async def _get_default_session(self) -> aiohttp.ClientSession:
+        await self._ensure_timeout_sessions()
         loop_id = self._running_loop_id()
         if (
             self._session is None
@@ -89,17 +111,19 @@ class TsetmcClient:
         ):
             if self._session is not None and not self._session.closed:
                 await self._session.close()
-            timeout = aiohttp.ClientTimeout(total=60)
-            self._session = aiohttp.ClientSession(timeout=timeout)
+            self._session = aiohttp.ClientSession(timeout=self._client_timeout())
             self._session_loop_id = loop_id
         return self._session
 
     async def _get_egress_session(self, ip: str) -> aiohttp.ClientSession:
+        await self._ensure_timeout_sessions()
         sess = self._egress_sessions.get(ip)
         if sess is None or sess.closed:
-            timeout = aiohttp.ClientTimeout(total=60)
             connector = aiohttp.TCPConnector(local_addr=(ip, 0))
-            sess = aiohttp.ClientSession(timeout=timeout, connector=connector)
+            sess = aiohttp.ClientSession(
+                timeout=self._client_timeout(),
+                connector=connector,
+            )
             self._egress_sessions[ip] = sess
         return sess
 
@@ -147,6 +171,7 @@ class TsetmcClient:
         self._semaphore_loop_id = None
         self._session_loop_id = None
         self._bound_loop_id = None
+        self._timeout_seconds = None
 
     async def fetch_data(
         self,
