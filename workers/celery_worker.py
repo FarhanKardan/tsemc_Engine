@@ -1,6 +1,7 @@
 import os
 from datetime import datetime, timedelta
 import asyncio
+from core.interval_config_snapshot import CELERY_BEAT_TASKS
 from core.celery.app import celery_app
 from services.tsetmc_service import TsetmcService
 from services.arbitrage_scanner_service import ArbitrageScannerService
@@ -66,26 +67,14 @@ def scan_arbitrage_task():
         asyncio.run(scanner.scan())
 
 
-# Beat Schedule Definition
+# Beat Schedule Definition (env keys shared with core.interval_config_snapshot)
 celery_app.conf.beat_schedule = {
-    "update_overview": {
-        "task": "tasks.update_overview",
-        "schedule": timedelta(seconds=int(os.getenv("UPDATE_OVERVIEW_TASK_INTERVAL", 60))),
+    spec["beat_key"]: {
+        "task": spec["task"],
+        "schedule": timedelta(
+            seconds=int(os.getenv(spec["env_var"], str(spec["default_seconds"])))
+        ),
         "args": (),
-    },
-    "update_orderbook": {
-        "task": "tasks.update_orderbook",
-        "schedule": timedelta(seconds=int(os.getenv("UPDATE_ORDERBOOK_TASK_INTERVAL", 30))),
-        "args": (),
-    },
-    "process_queue": {
-        "task": "tasks.process_queue",
-        "schedule": timedelta(seconds=int(os.getenv("PROCESS_QUEUE_TASK_INTERVAL", 30))),
-        "args": (),
-    },
-    "scan_arbitrage": {
-        "task": "tasks.scan_arbitrage",
-        "schedule": timedelta(seconds=int(os.getenv("SCAN_ARBITRAGE_TASK_INTERVAL", 20))),
-        "args": (),
-    },
+    }
+    for spec in CELERY_BEAT_TASKS
 }

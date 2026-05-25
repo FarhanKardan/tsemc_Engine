@@ -79,7 +79,9 @@ The repo supports an underlying pipeline:
 - **`GET /scanner/get_available_strategies`**
   - Lists supported `StrategyType` values registered in the app
 - **`GET /metrics/get_staleness`**
-  - Returns cache freshness metrics from Redis key `metrics:staleness`
+  - Returns cache freshness metrics from Redis key `metrics:staleness`, plus `config_intervals_summary` (compact interval/config debug snapshot)
+- **`GET /metrics/get_info`**
+  - Full interval and scheduling config snapshot for production verification (see `docs/METRICS.md`)
 
 ## Redis Keys (Important)
 

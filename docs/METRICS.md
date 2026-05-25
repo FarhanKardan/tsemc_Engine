@@ -4,10 +4,16 @@ This repo maintains a **low-overhead** monitoring signal for “how far from rea
 
 Important: this is **staleness** (age of cached snapshots), not “price correctness”.
 
-## Endpoint
+## Endpoints
 
 - `GET /metrics/get_staleness`
   - Returns the latest metrics payload from Redis key `metrics:staleness`.
+  - Also includes `config_intervals_summary`: a compact snapshot of interval/scheduling config (Celery Beat seconds, fetch default, `CONFIG_NO`, staleness thresholds, effective rate limits). Useful for one-stop debugging alongside staleness.
+- `GET /metrics/get_info`
+  - Returns a full read-only config snapshot (Celery Beat task intervals, fetch throttling, staleness thresholds, rate-limit env/effective values, `CONFIG_NO`, runtime flags).
+  - Reflects the **API (aggregator) process** environment at request time. In Docker Compose, `celery_beat` uses the same `env_file`; ensure production deploys keep those env vars aligned across containers.
+
+Both metrics endpoints require the `api-token` header (same as other protected routes).
 
 ## Redis key
 

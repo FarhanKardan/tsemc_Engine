@@ -12,6 +12,10 @@ import main_metadata
 from core.configurations import init as init_config, DEBUG
 from core.custom_logger import get_logger
 from core.redis_client import init as redis_init, set_value, get_value, get_value_json
+from core.interval_config_snapshot import (
+    build_interval_config_snapshot,
+    build_interval_config_summary,
+)
 from core.decorators import require_allowed_symbol_name, validate_symbol_or_raise
 from services.reader_response_mappers import (
     map_tsetmc_option_chain_by_symbol,
@@ -291,9 +295,23 @@ async def get_average_orderbooks_interval(_: None = Depends(require_incoming_api
     return {"status":True,"message":"","data":get_value("average_orderbook_update_interval_seconds")}
 
 
+@app.get(
+    "/metrics/get_info",
+    tags=["metrics"],
+    summary="Get interval and scheduling config snapshot (debug)",
+    responses={},
+)
+async def get_info(_: None = Depends(require_incoming_api_token)):
+    cfg = _get_app_config()
+    return build_interval_config_snapshot(cfg if isinstance(cfg, dict) else {})
+
+
 @app.get("/metrics/get_staleness", tags=["metrics"], summary="Get cache staleness metrics (overview/orderbooks/underlying)", responses={})
 async def get_staleness_metrics(_: None = Depends(require_incoming_api_token)):
-    return get_value_json("metrics:staleness") or {}
+    staleness = get_value_json("metrics:staleness") or {}
+    cfg = _get_app_config()
+    summary = build_interval_config_summary(cfg if isinstance(cfg, dict) else {})
+    return {**staleness, "config_intervals_summary": summary}
         
 
 @app.post(
