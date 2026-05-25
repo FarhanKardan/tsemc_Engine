@@ -179,12 +179,23 @@ def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _parse_reader_type(app_config: Dict[str, Any]) -> Optional[str]:
+    if not isinstance(app_config, dict):
+        return None
+    v = app_config.get("reader_type")
+    if isinstance(v, str):
+        s = v.strip()
+        return s if s else None
+    return None
+
+
 def _build_profile_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     config_no = get_config_no_from_env()
     allowed = get_allowed_stocks_from_config(app_config, config_no=config_no)
     arb = get_arb_underlyings_from_config(app_config)
     effective_arb = get_effective_arb_underlyings_from_config(app_config, config_no=config_no)
     return {
+        "reader_type": _parse_reader_type(app_config),
         "config_no": config_no,
         "config_no_sources": ["app_config.config_no", "CONFIG_NO", "APP_CONFIG_NO"],
         "allowed_stocks_count": len(allowed),

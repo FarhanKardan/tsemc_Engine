@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 import main
 from core.interval_config_snapshot import (
+    _parse_reader_type,
     build_interval_config_snapshot,
     build_interval_config_summary,
 )
@@ -60,15 +61,43 @@ def test_build_interval_config_summary(monkeypatch, app_config_sample):
     assert "max_items" in summary["rate_limit_effective"]
 
 
+def test_parse_reader_type():
+    assert _parse_reader_type({"reader_type": "IranStock"}) == "IranStock"
+    assert _parse_reader_type({}) is None
+    assert _parse_reader_type({"reader_type": 99}) is None
+    assert _parse_reader_type({"reader_type": "  "}) is None
+
+
+def test_build_interval_config_snapshot_reader_type(app_config_sample):
+    snap = build_interval_config_snapshot({**app_config_sample, "reader_type": "IranStock"})
+    assert snap["profile"]["reader_type"] == "IranStock"
+
+
 def test_get_info_endpoint(client, monkeypatch, app_config_sample):
     monkeypatch.setenv("UPDATE_ORDERBOOK_TASK_INTERVAL", "4")
+
+    def fake_get_value_json(key: str):
+        if key == "app_config":
+            return {**app_config_sample, "reader_type": "IranStock"}
+        return None
+
+    monkeypatch.setattr(main, "get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.app_config_store.get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.redis_client.get_value_json", fake_get_value_json)
 
     r = client.get("/metrics/get_info", headers={"api-token": "test-token-123"})
     assert r.status_code == 200
     body = r.json()
     assert body["process"]["service"] == "aggregator_api"
+    assert body["profile"]["reader_type"] == "IranStock"
     orderbook = next(x for x in body["celery_beat"] if x["beat_key"] == "update_orderbook")
     assert orderbook["interval_seconds"] == 4
+
+
+def test_get_info_reader_type_null_when_missing(client, monkeypatch):
+    r = client.get("/metrics/get_info", headers={"api-token": "test-token-123"})
+    assert r.status_code == 200
+    assert r.json()["profile"]["reader_type"] is None
 
 
 def test_get_staleness_includes_config_summary(client, monkeypatch):

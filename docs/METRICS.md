@@ -11,7 +11,11 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
   - Also includes `config_intervals_summary`: a compact snapshot of interval/scheduling config (Celery Beat seconds, fetch default, `CONFIG_NO`, staleness thresholds, effective rate limits). Useful for one-stop debugging alongside staleness.
 - `GET /metrics/get_info`
   - Returns a full read-only config snapshot (Celery Beat task intervals, fetch throttling, staleness thresholds, rate-limit env/effective values, `CONFIG_NO`, runtime flags).
+  - `profile.reader_type`: reader node type from `app_config.reader_type` (non-empty trimmed string, or `null` if missing/invalid). Replaces the removed `GET /reader/metadata` endpoint.
   - Reflects the **API (aggregator) process** environment at request time. In Docker Compose, `celery_beat` uses the same `env_file`; ensure production deploys keep those env vars aligned across containers.
+
+- `GET /utils/health`
+  - Liveness probe (`{"status": true, "message": ""}`). Requires `api-token` (same as other utils routes). Replaces `GET /reader/health`.
 
 - `GET /metrics/get_tsetmc_http`
   - Returns HTTP status-code histograms for the **last N** outbound TSETMC CDN requests (global window).
