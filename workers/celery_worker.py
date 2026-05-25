@@ -22,6 +22,18 @@ def _load_app_config():
     return get_effective_app_config(redact_secrets=False)
 
 
+async def _run_tsetmc_async(coro):
+    """Run coroutine and close aiohttp sessions before the event loop shuts down."""
+    try:
+        return await coro
+    finally:
+        await tsetmc_service.client.close()
+
+
+def _run_tsetmc(coro):
+    return asyncio.run(_run_tsetmc_async(coro))
+
+
 @celery_app.task(name="tasks.update_overview")
 def update_overview_task():
     """
@@ -29,7 +41,7 @@ def update_overview_task():
     """
     app_config = _load_app_config()
     if should_run_celery_task("update_overview", app_config):
-        asyncio.run(tsetmc_service.add_to_queue("OVERVIEW", QueueTypeENUM.OVERVIEW))
+        _run_tsetmc(tsetmc_service.add_to_queue("OVERVIEW", QueueTypeENUM.OVERVIEW))
 
 
 @celery_app.task(name="tasks.update_orderbook")
@@ -39,17 +51,15 @@ def update_orderbook_task():
     """
     app_config = _load_app_config()
     if should_run_celery_task("update_orderbook", app_config):
-        asyncio.run(tsetmc_service.check_for_orderbook_updates())
-
-        result = asyncio.run(tsetmc_service.check_for_underlying_updates())
-        #logger.warning(f"[check_for_underlying_updates] check_for_orderbook_updates result: {result}")
+        _run_tsetmc(tsetmc_service.check_for_orderbook_updates())
+        _run_tsetmc(tsetmc_service.check_for_underlying_updates())
 
 
 @celery_app.task(name="tasks.process_queue")
 def process_queue_task():
     app_config = _load_app_config()
     if should_run_celery_task("process_queue", app_config):
-        asyncio.run(tsetmc_service.process_queue())
+        _run_tsetmc(tsetmc_service.process_queue())
 
 
 @celery_app.task(name="tasks.scan_arbitrage")
@@ -63,7 +73,7 @@ def scan_arbitrage_task():
     app_config = _load_app_config()
     if should_run_celery_task("scan_arbitrage", app_config):
         scanner = ArbitrageScannerService()
-        asyncio.run(scanner.scan())
+        _run_tsetmc(scanner.scan())
 
 
 celery_app.conf.beat_schedule = build_celery_beat_schedule()

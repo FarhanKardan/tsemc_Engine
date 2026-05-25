@@ -22,8 +22,24 @@ class TsetmcClient:
         self._egress_cycle: Optional[itertools.cycle] = None
         self._semaphore: Optional[asyncio.Semaphore] = None
         self._semaphore_limit: Optional[int] = None
+        self._bound_loop_id: Optional[int] = None
+
+    def _reset_async_state_if_loop_changed(self) -> None:
+        """Drop aiohttp/asyncio primitives bound to a prior (closed) event loop."""
+        try:
+            current_loop_id = id(asyncio.get_running_loop())
+        except RuntimeError:
+            return
+        if self._bound_loop_id == current_loop_id:
+            return
+        self._session = None
+        self._egress_sessions.clear()
+        self._semaphore = None
+        self._semaphore_limit = None
+        self._bound_loop_id = current_loop_id
 
     def _ensure_semaphore(self) -> asyncio.Semaphore:
+        self._reset_async_state_if_loop_changed()
         limit, _ = resolve_max_concurrent_http()
         if self._semaphore is None or self._semaphore_limit != limit:
             self._semaphore = asyncio.Semaphore(limit)
@@ -101,6 +117,9 @@ class TsetmcClient:
         self._egress_sessions.clear()
         self._egress_ips_cache = ()
         self._egress_cycle = None
+        self._semaphore = None
+        self._semaphore_limit = None
+        self._bound_loop_id = None
 
     async def fetch_data(
         self,
@@ -118,6 +137,7 @@ class TsetmcClient:
         await self._sync_egress_pool(ips)
 
         try:
+            self._reset_async_state_if_loop_changed()
             sem = self._ensure_semaphore()
             async with sem:
                 if ips:

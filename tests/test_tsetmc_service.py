@@ -43,8 +43,7 @@ async def test_add_to_queue_and_process_overview():
          patch("services.tsetmc_service.RedisQueueManager", return_value=mock_queue_manager), \
          patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
          patch("services.tsetmc_service.get_allowed_stocks", return_value=["اهرم"]), \
-         patch("services.tsetmc_service.get_value", return_value=None), \
-         patch("services.tsetmc_service.agent_debug_log"):
+         patch("services.tsetmc_service.get_value", return_value=None):
 
         service = TsetmcService()
         
@@ -112,8 +111,7 @@ async def test_process_queue_dedupes_overview_in_batch():
          patch("services.tsetmc_service.RedisQueueManager", return_value=mock_queue_manager), \
          patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
          patch("services.tsetmc_service.get_allowed_stocks", return_value=["اهرم"]), \
-         patch("services.tsetmc_service.get_value", return_value=None), \
-         patch("services.tsetmc_service.agent_debug_log"):
+         patch("services.tsetmc_service.get_value", return_value=None):
 
         service = TsetmcService()
         await service.process_queue()
@@ -150,7 +148,6 @@ async def test_process_queue_records_batch_metrics():
          patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
          patch("services.tsetmc_service.get_allowed_stocks", return_value=["اهرم"]), \
          patch("services.tsetmc_service.get_value", return_value=None), \
-         patch("services.tsetmc_service.agent_debug_log"), \
          patch("services.tsetmc_service.record_process_queue_batch") as record_batch:
 
         service = TsetmcService()
@@ -190,8 +187,7 @@ async def test_process_queue_consume_matches_successful_http():
          patch("services.tsetmc_service.get_redis_client", return_value=mock_redis), \
          patch("services.tsetmc_service.RedisQueueManager", return_value=mock_queue_manager), \
          patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
-         patch("services.tsetmc_service.get_value", return_value=None), \
-         patch("services.tsetmc_service.agent_debug_log"):
+         patch("services.tsetmc_service.get_value", return_value=None):
 
         service = TsetmcService()
         await service.process_queue()
@@ -224,8 +220,7 @@ async def test_process_queue_empty_orderbook_still_acks():
          patch("services.tsetmc_service.get_redis_client", return_value=mock_redis), \
          patch("services.tsetmc_service.RedisQueueManager", return_value=mock_queue_manager), \
          patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
-         patch("services.tsetmc_service.get_value", return_value=None), \
-         patch("services.tsetmc_service.agent_debug_log"):
+         patch("services.tsetmc_service.get_value", return_value=None):
 
         service = TsetmcService()
         await service.process_queue()

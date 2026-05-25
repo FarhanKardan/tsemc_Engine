@@ -19,7 +19,6 @@ from core.app_config_utils import get_staleness_thresholds_seconds
 from core.runtime_config import get_fetch_default_seconds, get_sort_by
 from services.staleness_metrics import build_staleness_metrics
 from services.tsetmc_http_metrics import record_process_queue_batch
-from core.debug_agent_log import agent_debug_log
 from core.queue_dedupe import item_dedupe_key
 from utils.cache_timestamps import (
     apply_fetch_and_change_stamps,
@@ -36,7 +35,8 @@ STOCK_NAME_KEY = "lval30_UA"
 class TsetmcService:
     def __init__(self, singleton: bool = False):
         self.client = create_client(singleton=singleton)
-        self._process_lock = asyncio.Lock()
+        self._process_lock: Optional[asyncio.Lock] = None
+        self._process_lock_loop_id: Optional[int] = None
         
         # Initialize Core Components
         self.rate_limiter = RateLimiter()
@@ -50,6 +50,14 @@ class TsetmcService:
 
         # Redis client (retaining for other ops, though queue_manager handles queueing)
         self._redis = get_redis_client()
+
+    def _ensure_process_lock(self) -> asyncio.Lock:
+        loop = asyncio.get_running_loop()
+        loop_id = id(loop)
+        if self._process_lock is None or self._process_lock_loop_id != loop_id:
+            self._process_lock = asyncio.Lock()
+            self._process_lock_loop_id = loop_id
+        return self._process_lock
 
     def _redis_set(self, key: str, value: str):
         """
@@ -179,30 +187,10 @@ class TsetmcService:
         if queue_len_before == 0:
             return
 
-        async with self._process_lock:
+        async with self._ensure_process_lock():
             available_tokens = self.rate_limiter.get_available_tokens()
-            # region agent log
-            agent_debug_log(
-                location="tsetmc_service.py:process_queue:entry",
-                message="process_queue starting batch",
-                data={
-                    "queue_length": queue_len_before,
-                    "available_tokens": available_tokens,
-                    "batch_size_cap": self.rate_limiter.batch_size,
-                },
-                hypothesis_id="A,B",
-            )
-            # endregion
             if available_tokens <= 0:
                 logger.warning("Rate limit: no tokens available now (token-bucket). Returning.")
-                # region agent log
-                agent_debug_log(
-                    location="tsetmc_service.py:process_queue:rate_limited",
-                    message="process_queue blocked by rate limiter",
-                    data={"queue_length": queue_len_before},
-                    hypothesis_id="A",
-                )
-                # endregion
                 return
 
             num_to_process = min(self.rate_limiter.batch_size, available_tokens)
@@ -477,24 +465,6 @@ class TsetmcService:
             finally:
                 self._finish_queue_item(raw_payload)
 
-        # region agent log
-        agent_debug_log(
-            location="tsetmc_service.py:process_queue:batch_done",
-            message="process_queue batch finished",
-            data={
-                "processed_items": len(valid_items),
-                "unique_fetches": len(fetch_keys),
-                "http_success_count": success_count,
-                "orderbook_applied": orderbook_applied,
-                "orderbook_errors": orderbook_errors,
-                "items_acked_dropped": items_acked_dropped,
-                "queue_length_after": self.queue_manager.get_queue_length(),
-                "ahrm_orderbook_sample": ahrm_ob_sample,
-            },
-            hypothesis_id="B,E,F",
-        )
-        # endregion
-
         # write overview if changed
         if changed:
             try:
@@ -634,21 +604,6 @@ class TsetmcService:
         skipped_redis_count = 0
         ahrm_staleness = []
 
-        # region agent log
-        agent_debug_log(
-            location="tsetmc_service.py:check_for_orderbook_updates:entry",
-            message="check_for_orderbook_updates tick",
-            data={
-                "overview_instruments": len(current_overview),
-                "queue_length": self.queue_manager.get_queue_length(),
-                "available_tokens": self.rate_limiter.get_available_tokens(),
-                "fetch_interval_default": get_fetch_default_seconds(app_config),
-                "stocks_configs_keys": len(app_config.get("stocks_configs") or {}),
-            },
-            hypothesis_id="A,B,C,D",
-        )
-        # endregion
-
         for key, value in current_overview.items():
             fetch_interval_seconds = app_config.get("stocks_configs", {}) \
                 .get(key, {}) \
@@ -732,25 +687,6 @@ class TsetmcService:
             "average_seconds": average_seconds,
             "checked_stocks_count": valid_count
         }))
-        # region agent log
-        ahrm_ages = [
-            max(s.get("call_age_seconds") or 0, s.get("put_age_seconds") or 0)
-            for s in ahrm_staleness
-        ]
-        agent_debug_log(
-            location="tsetmc_service.py:check_for_orderbook_updates:exit",
-            message="check_for_orderbook_updates summary",
-            data={
-                "queued_orderbook_tasks": queued_count,
-                "skipped_redis_throttle": skipped_redis_count,
-                "avg_staleness_seconds": average_seconds,
-                "ahrm_max_staleness_seconds": max(ahrm_ages) if ahrm_ages else None,
-                "ahrm_throttled_sample": ahrm_staleness[:3],
-                "queue_length_after": self.queue_manager.get_queue_length(),
-            },
-            hypothesis_id="A,C,D,E",
-        )
-        # endregion
         # Also store full staleness metrics snapshot
         self._refresh_staleness_metrics()
     
