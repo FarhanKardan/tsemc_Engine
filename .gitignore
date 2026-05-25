@@ -169,3 +169,10 @@ long_box_opportunities.csv
 logs/*
 !logs/.gitkeep
 
+# TLS (issue locally; transfer PEMs to VPS — see certs/README.md)
+certs/**/*.pem
+.env.certs
+certbot-config/
+secrets/dns-credentials.ini
+!secrets/.gitkeep
+

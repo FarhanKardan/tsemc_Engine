@@ -1,0 +1,15 @@
+# Local-only: issue/renew Let's Encrypt certs via DNS-01 (internet required here, not on VPS).
+# Usage: scripts/certs/issue.sh | scripts/certs/renew.sh
+# Configure .env.certs first (see .env.certs.example).
+
+services:
+  certbot:
+    build:
+      context: ./scripts/certs
+      dockerfile: Dockerfile
+      args:
+        CERTBOT_DNS_PLUGIN: ${CERTBOT_DNS_PLUGIN:-dns-cloudflare}
+    image: iran-tsetmc-certbot:local
+    volumes:
+      - ./certbot-config:/etc/letsencrypt
+      - ${DNS_CREDENTIALS_FILE:-./secrets/dns-credentials.ini}:/secrets/dns-credentials.ini:ro

@@ -128,22 +128,64 @@ Docker installs dependencies from `requirements-docker.txt` (editable `./solon_s
 
 ### Production Docker Compose (bare-metal)
 
-For a Linux VPS with four CPUs, use [`compose-prod.yaml`](compose-prod.yaml). It runs three Celery workers on dedicated queues (`arb`, `pipeline`, `queue`), pins services with `cpuset`, mounts host `logs/` into containers, and does not bind-mount source (no `--reload`).
+For a Linux VPS with four CPUs, use [`compose-prod.yaml`](compose-prod.yaml). It runs three Celery workers on dedicated queues (`arb`, `pipeline`, `queue`), pins services with `cpuset`, mounts host `logs/` into containers, and does not bind-mount source (no `--reload`). HTTPS is terminated by **nginx** on ports 80/443; FastAPI is only reachable inside the compose network.
 
 ```bash
-mkdir -p logs/arb_opportunities
+mkdir -p logs/arb_opportunities certs/node1.rclabs.ir
+# Place fullchain.pem + privkey.pem in certs/node1.rclabs.ir/ before first start (see TLS below)
 docker compose -f compose-prod.yaml up -d --build
 ```
 
 | Service | Celery queue / role | CPU |
 |---------|---------------------|-----|
-| `aggregator_node` | FastAPI | 0 (shared with arb) |
+| `aggregator_node` | FastAPI (internal :8000) | 0 (shared with arb) |
+| `nginx` | TLS reverse proxy → API | — |
 | `celery_worker_arb` | `scan_arbitrage` | 0 |
 | `celery_worker_pipeline` | `update_overview`, `update_orderbook` | 1 |
 | `celery_worker_queue` | `process_queue` | 2 |
 | `redis`, `celery_beat` | broker + scheduler | 3 |
 
 Per-worker JSONL logs: `logs/celery_arb.log.jsonl`, `logs/celery_pipeline.log.jsonl`, `logs/celery_queue.log.jsonl`. Set `DEBUG=false` in `.env` or via compose `environment` for production logging.
+
+Public URL: `https://node1.rclabs.ir` (configure DNS to point at the VPS).
+
+#### TLS on an air-gapped VPS (offline Let's Encrypt)
+
+The VPS does not need outbound internet. Issue and renew certificates on a machine with Docker and internet, then copy PEMs into `certs/`.
+
+1. **One-time setup (local machine)**  
+   - Copy [`.env.certs.example`](.env.certs.example) → `.env.certs` (do not commit).  
+   - Create `secrets/dns-credentials.ini` for your DNS provider (see comments in `.env.certs.example` and [certbot DNS plugin docs](https://eff-certbot.readthedocs.io/en/stable/using.html#dns-plugins)).
+
+2. **Issue certificate** (repo root):
+
+   ```bash
+   ./scripts/certs/issue.sh
+   ```
+
+   Windows: `.\scripts\certs\issue.ps1`
+
+   Outputs: `certs/node1.rclabs.ir/fullchain.pem` and `privkey.pem`. Certbot state is kept in `certbot-config/` (gitignored).
+
+3. **Deploy to VPS**
+
+   ```bash
+   rsync -av certs/ USER@VPS:/path/to/iran_tsetmc_reader/certs/
+   ```
+
+   Then start or restart production compose on the VPS.
+
+4. **Renew** (~every 60–90 days, local machine only)
+
+   ```bash
+   ./scripts/certs/renew.sh
+   rsync -av certs/ USER@VPS:/path/to/iran_tsetmc_reader/certs/
+   docker compose -f compose-prod.yaml restart nginx   # on VPS
+   ```
+
+See [`certs/README.md`](certs/README.md) for the operator checklist.
+
+**CORS after HTTPS:** set `ALLOWED_ORIGINS=https://node1.rclabs.ir` (and any other frontend origins) in the VPS `.env`, then restart the stack so FastAPI picks up the change.
 
 ### Local Development
 

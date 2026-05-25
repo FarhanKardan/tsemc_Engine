@@ -5,7 +5,8 @@
 # CPU 3: Redis + Celery beat.
 #
 # Prerequisites:
-#   mkdir -p logs/arb_opportunities
+#   mkdir -p logs/arb_opportunities certs/node1.rclabs.ir
+#   Place fullchain.pem + privkey.pem in certs/node1.rclabs.ir/ (issue locally; see certs/README.md)
 #   git submodule update --init --recursive
 #
 # Run:
@@ -25,8 +26,8 @@ services:
     container_name: tsetmc_aggregator_prod
     restart: always
     command: uvicorn main:app --host 0.0.0.0 --port 8000
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     env_file:
       - ./.env
     environment:
@@ -116,4 +117,17 @@ services:
     cpuset: "3"
     depends_on:
       - redis
+      - aggregator_node
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx_reader_prod
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - ./deploy/nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
       - aggregator_node
