@@ -5,29 +5,19 @@
   "rate_limit_max_items": 2000,
   "rate_limit_window": 60,
   "max_batch_size": 300,
-  "max_concurrent_http": 50,
-  "tsetmc_request_timeout_seconds": 60,
+  "max_concurrent_http": 300,
+  "tsetmc_request_timeout_seconds": 2,
   "egress_ips": [],
   "tsetmc_http_metrics_last_n": 2000,
   "tsetmc_http_metrics_last_m": 50,
   "tsetmc_http_metrics_last_y": 50,
   "arb_underlyings": [],
   "allowed_stocks_by_config_no": {
-    "1": [
-      "خودرو"
-    ],
-    "2": [
-      "وبملت"
-    ],
-    "3": [
-      "اهرم"
-    ],
-    "4": [
-      "خودرو"
-    ],
-    "5": [
-      "وبملت"
-    ],
+    "1": ["خودرو"],
+    "2": ["وبملت"],
+    "3": ["اهرم"],
+    "4": ["خودرو"],
+    "5": ["وبملت"],
     "6": [
       "اهرم",
       "خودرو",
@@ -99,12 +89,7 @@
     }
   },
   "metrics": {
-    "staleness_thresholds_seconds": [
-      10,
-      30,
-      60,
-      300
-    ]
+    "staleness_thresholds_seconds": [10, 30, 60, 300]
   },
   "stocks_configs": {},
   "stocks_configs_backup": {
@@ -112,7 +97,5 @@
       "fetch_interval_seconds": 10
     }
   },
-  "allowed_stocks": [
-    "خودرو"
-  ]
+  "allowed_stocks": ["خودرو"]
 }

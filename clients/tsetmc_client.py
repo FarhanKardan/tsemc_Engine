@@ -4,7 +4,7 @@ from yarl import URL
 import asyncio
 import itertools
 import json
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, Union
 from core.custom_logger import get_logger
 from core.egress_config import resolve_egress_ips
 from core.http_concurrency import resolve_max_concurrent_http
@@ -137,7 +137,7 @@ class TsetmcClient:
         session: aiohttp.ClientSession,
         url: str,
         params: dict | None,
-    ) -> Tuple[int, dict]:
+    ) -> Tuple[int, dict, str]:
         async with session.get(url, params=params) as response:
             status_code = response.status
             if response.status != 200:
@@ -156,7 +156,7 @@ class TsetmcClient:
                 text = raw.decode("utf-8")
             except Exception:
                 text = raw.decode("utf-8", errors="replace")
-            return status_code, json.loads(text)
+            return status_code, json.loads(text), text
 
     async def close(self) -> None:
         if self._session is not None and not self._session.closed:
@@ -178,12 +178,15 @@ class TsetmcClient:
         endpoint: str,
         params: dict = None,
         operation: str = "unknown",
-    ) -> dict:
+        *,
+        include_raw_body: bool = False,
+    ) -> Union[dict, Tuple[Optional[dict], Optional[str]]]:
         url = f"{self.BASE_URL}/{endpoint}"
         request_url = str(URL(url).with_query(params)) if params else url
         status_code = 0
         egress_ip: Optional[str] = None
         bind_fallback = False
+        raw_text: Optional[str] = None
 
         ips, _, _ = resolve_egress_ips()
         await self._sync_egress_pool(ips)
@@ -196,9 +199,11 @@ class TsetmcClient:
                     egress_ip = self._next_egress_ip()
                     try:
                         session = await self._get_egress_session(egress_ip)
-                        status_code, data = await self._request_with_session(
+                        status_code, data, raw_text = await self._request_with_session(
                             session, url, params
                         )
+                        if include_raw_body:
+                            return data, raw_text
                         return data
                     except (OSError, aiohttp.ClientError) as bind_err:
                         logger.warning(
@@ -210,14 +215,18 @@ class TsetmcClient:
                         egress_ip = None
 
                 session = await self._get_default_session()
-                status_code, data = await self._request_with_session(
+                status_code, data, raw_text = await self._request_with_session(
                     session, url, params
                 )
+                if include_raw_body:
+                    return data, raw_text
                 return data
         except HTTPException:
             raise
         except Exception as e:
             logger.error("Error in fetch_data: %s", e)
+            if include_raw_body:
+                return None, None
         finally:
             record_tsetmc_http_event(
                 operation,
@@ -261,8 +270,15 @@ class TsetmcClient:
             logger.error(f"Error in get_overview: {e}")
             return {"instrumentOptMarketWatch": []}
 
-    async def get_orderbook(self, stock_id: str) -> dict:
+    async def get_orderbook(self, stock_id: str, *, include_raw: bool = False):
         try:
+            if include_raw:
+                res, raw_text = await self.fetch_data(
+                    f"api/BestLimits/{stock_id}",
+                    operation="get_orderbook",
+                    include_raw_body=True,
+                )
+                return res, raw_text
             res = await self.fetch_data(
                 f"api/BestLimits/{stock_id}",
                 operation="get_orderbook",
@@ -272,7 +288,7 @@ class TsetmcClient:
             raise
         except Exception as e:
             logger.error(f"Error in get_orderbook: {e}")
-            return None
+            return (None, None) if include_raw else None
 
     async def search_underlying(self, instrument: str) -> dict:
         try:

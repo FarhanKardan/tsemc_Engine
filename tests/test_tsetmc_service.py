@@ -165,7 +165,7 @@ async def test_process_queue_records_batch_metrics():
 @pytest.mark.asyncio
 async def test_process_queue_consume_matches_successful_http():
     mock_client = AsyncMock()
-    mock_client.get_orderbook.return_value = {"bestLimits": []}
+    mock_client.get_orderbook.return_value = ({"bestLimits": []}, '{"bestLimits":[]}')
 
     mock_redis = MagicMock()
     mock_redis.get.return_value = None
@@ -192,13 +192,14 @@ async def test_process_queue_consume_matches_successful_http():
         service = TsetmcService()
         await service.process_queue()
 
+        mock_client.get_orderbook.assert_awaited_once_with("99", include_raw=True)
         mock_rate_limiter.consume.assert_called_once_with(1)
 
 
 @pytest.mark.asyncio
 async def test_process_queue_empty_orderbook_still_acks():
     mock_client = AsyncMock()
-    mock_client.get_orderbook.return_value = None
+    mock_client.get_orderbook.return_value = (None, None)
 
     mock_redis = MagicMock()
     mock_redis.get.return_value = None
@@ -227,3 +228,41 @@ async def test_process_queue_empty_orderbook_still_acks():
 
         mock_queue_manager.remove_from_processing.assert_called_once_with("raw_fail")
         mock_rate_limiter.consume.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_process_queue_empty_orderbook_logs_raw_response():
+    mock_client = AsyncMock()
+    raw_body = "{}"
+    mock_client.get_orderbook.return_value = (None, raw_body)
+
+    mock_redis = MagicMock()
+    mock_redis.get.return_value = None
+
+    item = QueueItemModel(
+        instrument="k1",
+        type=QueueTypeENUM.ORDERBOOK,
+        data=QueueItemDataModel(id="31681969084754469", orderbook_type=OrderBookENUM.CALL),
+    )
+    mock_queue_manager = MagicMock()
+    mock_queue_manager.get_queue_length.return_value = 1
+    mock_queue_manager.pop_batch = AsyncMock(return_value=[(item, "raw_empty")])
+
+    mock_rate_limiter = MagicMock()
+    mock_rate_limiter.get_available_tokens.return_value = 10
+    mock_rate_limiter.batch_size = 10
+
+    with patch("services.tsetmc_service.create_client", return_value=mock_client), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis), \
+         patch("services.tsetmc_service.RedisQueueManager", return_value=mock_queue_manager), \
+         patch("services.tsetmc_service.RateLimiter", return_value=mock_rate_limiter), \
+         patch("services.tsetmc_service.get_value", return_value=None), \
+         patch("services.tsetmc_service.logger") as mock_logger:
+
+        service = TsetmcService()
+        await service.process_queue()
+
+        mock_logger.warning.assert_called_once()
+        call_kwargs = mock_logger.warning.call_args.kwargs
+        assert call_kwargs["extra"]["raw_response"] == raw_body
+        assert call_kwargs["extra"]["ins_code"] == "31681969084754469"

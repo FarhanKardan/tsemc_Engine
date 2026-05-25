@@ -125,12 +125,12 @@ class TsetmcService:
         items = res.get("instrumentOptMarketWatch")
         return items or []
 
-    async def _get_orderbook(self, stock_id: str) -> dict:
+    async def _get_orderbook(self, stock_id: str) -> tuple:
         try:
-            return await self.client.get_orderbook(stock_id)
+            return await self.client.get_orderbook(stock_id, include_raw=True)
         except Exception as e:
             logger.exception(f"_get_orderbook: failed to fetch orderbook for {stock_id}: {e}")
-            return None
+            return None, None
     
     async def _search_underlying(self, instrument: str) -> dict:
         try:
@@ -172,7 +172,8 @@ class TsetmcService:
         if isinstance(result, Exception):
             return False
         if item_type == QueueTypeENUM.ORDERBOOK:
-            return bool(result)
+            parsed = result[0] if isinstance(result, tuple) else result
+            return bool(parsed)
         return result is not None
 
     def _finish_queue_item(self, raw_payload) -> None:
@@ -339,11 +340,16 @@ class TsetmcService:
 
                 # Process orderbook
                 elif item.type == QueueTypeENUM.ORDERBOOK:
-                    orderbook = result
+                    orderbook, raw_body = result if isinstance(result, tuple) else (result, None)
                     if not orderbook:
                         orderbook_errors += 1
                         items_acked_dropped += 1
-                        logger.warning(f"Empty orderbook for queue item {item}")
+                        ins_code = item.data.id if item.data else None
+                        logger.warning(
+                            "Empty orderbook for queue item %s",
+                            item,
+                            extra={"raw_response": raw_body, "ins_code": ins_code},
+                        )
                         continue
 
                     instrument_name = item.instrument
