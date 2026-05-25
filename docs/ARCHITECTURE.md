@@ -80,6 +80,8 @@ The repo supports an underlying pipeline:
   - Lists supported `StrategyType` values registered in the app
 - **`GET /metrics/get_staleness`**
   - Returns cache freshness metrics from Redis key `metrics:staleness`, plus `config_intervals_summary` (compact interval/config debug snapshot)
+- **`GET /metrics/get_tsetmc_http`**
+  - Returns HTTP status histograms for the last N TSETMC CDN requests (Redis list `metrics:tsetmc_http:events`); see `docs/METRICS.md`
 - **`GET /metrics/get_info`**
   - Full interval and scheduling config snapshot for production verification (see `docs/METRICS.md`)
 
@@ -93,6 +95,7 @@ The repo supports an underlying pipeline:
 - **`average_orderbook_update_interval_seconds`**: monitoring metric
 - **`average_underlying_update_interval_seconds`**: monitoring metric
 - **`metrics:staleness`**: cache freshness metrics (overview/orderbooks/underlying); see `docs/METRICS.md`
+- **`metrics:tsetmc_http:events`**: rolling list of recent TSETMC HTTP outcomes (status per operation); see `docs/METRICS.md`
 - **`sent_opp:*`**: dedupe keys for Telegram alerts (used by scanner)
 
 ## Scanning & Alerts (Current Long Box Flow)

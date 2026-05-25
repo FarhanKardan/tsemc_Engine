@@ -13,17 +13,34 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
   - Returns a full read-only config snapshot (Celery Beat task intervals, fetch throttling, staleness thresholds, rate-limit env/effective values, `CONFIG_NO`, runtime flags).
   - Reflects the **API (aggregator) process** environment at request time. In Docker Compose, `celery_beat` uses the same `env_file`; ensure production deploys keep those env vars aligned across containers.
 
-Both metrics endpoints require the `api-token` header (same as other protected routes).
+- `GET /metrics/get_tsetmc_http`
+  - Returns HTTP status-code histograms for the **last N** outbound TSETMC CDN requests (global window).
+  - `total_by_status`: counts across all operations in that window.
+  - `by_operation`: same counts split by client operation (`get_overview`, `get_orderbook`, `search_underlying`, `fetch_underlying`). Per-operation stats are derived from the global window, not separate per-op buffers.
+  - `N` is set by env `TSETMC_HTTP_METRICS_LAST_N` (default 100, clamped 10–10000).
 
-## Redis key
+All metrics endpoints require the `api-token` header (same as other protected routes).
 
+## Redis keys
+
+- `metrics:tsetmc_http:events`
+  - Redis LIST (newest first) of JSON events `{ "op", "status", "ts" }`, trimmed to `TSETMC_HTTP_METRICS_LAST_N`.
+  - Appended by `clients/tsetmc_client.py` on each `fetch_data` call (all Celery workers and the API process share this list).
 - `metrics:staleness`
   - JSON payload updated by `services/tsetmc_service.py` during:
     - `process_queue()`
     - `check_for_orderbook_updates()`
     - `check_for_underlying_updates()`
 
-## Configuration
+## TSETMC HTTP responses (last N)
+
+Environment (`.env`):
+
+- `TSETMC_HTTP_METRICS_LAST_N`: size of the rolling global window (default `100`).
+
+Status `0` means a non-HTTP failure (timeout, connection error, etc.) before a response status was available.
+
+## Configuration (staleness)
 
 Configured in `configs/app_config.json`:
 

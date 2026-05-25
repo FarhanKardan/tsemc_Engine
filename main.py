@@ -25,6 +25,7 @@ from services.reader_response_mappers import (
     serialize_generic,
 )
 from services.tsetmc_service import TsetmcService
+from services.tsetmc_http_metrics import get_tsetmc_http_metrics as fetch_tsetmc_http_metrics
 from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
 from solon_strategy.interface import StrategyConfig
 from solon_strategy.scanner import FilterRule, SortRule
@@ -312,6 +313,16 @@ async def get_staleness_metrics(_: None = Depends(require_incoming_api_token)):
     cfg = _get_app_config()
     summary = build_interval_config_summary(cfg if isinstance(cfg, dict) else {})
     return {**staleness, "config_intervals_summary": summary}
+
+
+@app.get(
+    "/metrics/get_tsetmc_http",
+    tags=["metrics"],
+    summary="Get TSETMC HTTP response status histograms (last N requests)",
+    responses={},
+)
+async def get_tsetmc_http_metrics_endpoint(_: None = Depends(require_incoming_api_token)):
+    return fetch_tsetmc_http_metrics()
         
 
 @app.post(
