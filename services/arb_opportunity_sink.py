@@ -13,7 +13,7 @@ from typing import Any, Optional
 import aiohttp
 
 from core.custom_logger import get_logger
-from telegram_handler.reader_webhook_client import post_json_with_retries
+from services.reader_webhook_client import post_json_with_retries
 
 logger = get_logger()
 

@@ -2,23 +2,23 @@
 
 This document is the **durable, high-level architecture reference** for this repo.
 
-For deeper schema notes and strategy integration details, also see `planning/CONTEXT.md`.
+For strategy conventions and opportunity fields, see `docs/CONVENTIONS.md` and `docs/OPPORTUNITY_SCHEMA.md`. Strategy specs live in `docs/strategies/`.
 
 ## Components
 
 - **FastAPI API**: `main.py`
-  - Exposes cached data (overview + option chain) and triggers queue processing
+  - Exposes cached data (overview + option chain), `/data/*` with `response_mode`, config API, scanner endpoints
 - **TSETMC Client**: `clients/tsetmc_client.py`
   - Fetches overview + orderbooks from `cdn.tsetmc.com`
 - **Cache + Queue Processing Service**: `services/tsetmc_service.py`
   - Maintains Redis-backed `overview` and `latest_optionchain`
   - Uses a shared Redis token bucket (`tsetmc:rate_limit`) plus `RedisQueueManager` (`tsetmc:queue`) to batch external calls across all Celery workers and the API
-- **Arbitrage Scanner Service (current)**: `services/arbitrage_scanner_service.py`
-  - Currently runs `LongBoxStrategy` and sends alerts + writes CSV
-- **Strategies**: `strategies/`
-  - Current implemented: `strategies/long_box.py`
-- **Telegram Alerting**: `telegram_handler/telegram_sender.py`
-  - Formats + sends messages (MarkdownV2 escaping)
+- **Arbitrage Scanner (Celery)**: `services/arbitrage_scanner_service.py`
+  - Scheduled Long Box scan via `solon_strategy.strategies.box.LongBoxStrategy`
+  - Dispatches via `services/arb_opportunity_sink.py` → `services/reader_webhook_client.py` or JSONL logs
+- **Strategy scanner (HTTP)**: `services/strategy_scanner_service.py`
+  - `POST /scanner/scan` runs one registered strategy per request (`solon_strategy.default_registry`)
+- **Strategy implementations**: `solon_strategy_framework` submodule (`solon_strategy.strategies.*`)
 
 ## Data Flow (Overview → Orderbook → Option Chain)
 
@@ -116,30 +116,69 @@ The repo supports an underlying pipeline:
 - **`metrics:tsetmc_http:events`**: rolling list of recent TSETMC HTTP outcomes (status per operation); see `docs/METRICS.md`
 - **`sent_opp:*`**: dedupe keys for arb dispatch (Redis, ~30 minutes)
 
-## Scanning & Alerts (Current Long Box Flow)
+## Redis data shapes
 
-The current arbitrage scan is implemented in `services/arbitrage_scanner_service.py` with dispatch in `services/arb_opportunity_sink.py`:
+### `latest_optionchain` (nested option chain)
+
+Served by `GET /overview/get_optionchain` (and `/data/*` with `response_mode`). Built by `services/tsetmc_service.py:update_optionchain` using `utils/instrument_utils.py:get_info_for_optionchain_item`.
+
+- Top-level: **underlying symbol** (e.g. `"اهرم"`)
+- Second-level: **expiry date** (e.g. `"20251217"`, from overview `endDate`)
+- Third-level: **strike price** as **string key** (e.g. `"13000"`)
+- Value per strike:
+  - `strike_price` (int)
+  - `puts_contract_name`, `calls_contract_name` (str)
+  - `put_orderbook`, `call_orderbook` (raw TSETMC BestLimits + timestamps)
+  - `puts_sell_price` / `puts_buy_price`, `calls_sell_price` / `calls_buy_price` (overview top-of-book)
+
+### Orderbook (TSETMC BestLimits)
+
+Raw response from `GET http://cdn.tsetmc.com/api/BestLimits/{insCode}`:
+
+- `bestLimits`: list of levels (top-of-book is index 0)
+  - Bid (buyer): `pMeDem` price, `qTitMeDem` volume
+  - Ask (seller): `pMeOf` price, `qTitMeOf` volume
+
+### `overview` (option market watch)
+
+From `GET http://cdn.tsetmc.com/api/Instrument/GetInstrumentOptionMarketWatch/{0|1|2}`, stored by `TsetmcService.process_queue`. Notable fields per row:
+
+- `lval30_UA` (underlying name), `endDate`, `remainedDay`, `strikePrice`
+- `lVal18AFC_P` / `lVal18AFC_C` (contract names)
+- `pMeDem_P`, `pMeOf_P`, `pMeDem_C`, `pMeOf_C` (option best bid/ask)
+- `insCode_P`, `insCode_C`
+
+## Strategy integration
+
+Two scan paths share `solon_strategy` but differ in orchestration:
+
+1. **HTTP scanner** (`StrategyScannerService`): loads `latest_optionchain`, overview, and underlying from Redis via `TsetmcService`; maps with `adapters/tsetmc/strategy_inputs.py`; runs registry strategies; returns `Opportunity` list.
+2. **Celery Long Box arb** (`ArbitrageScannerService`): fetches per-expiry chains via `OptionChainFetcher`, maps to `ExpirySlice`, runs `LongBoxStrategy`, dispatches best opportunity via webhook/JSONL.
+
+Prefer operating on **`latest_optionchain`** (and adapters) for new work rather than per-strategy normalizers.
+
+## Scanning & Alerts (Long Box Celery flow)
+
+Implemented in `services/arbitrage_scanner_service.py` with dispatch in `services/arb_opportunity_sink.py`:
 
 - Celery task `tasks.scan_arbitrage` runs on beat interval `SCAN_ARBITRAGE_TASK_INTERVAL` (omitted from beat when `<= 0`)
-- Fetches overview (directly via client) and groups by symbol/expiry
-- For each expiry:
-  - Fetches strike orderbooks via `services/option_chain_service.py:OptionChainFetcher`
-  - Normalizes the chain to match `strategies/long_box.py` input expectations
-  - If best opportunity is profitable:
-    - **POST** to `READER_WEBHOOK_URL` when URL and `READER_WEBHOOK_BEARER_SECRET` are set (reader-shaped JSON + `source_reader: tsetmc`)
-    - Otherwise (or when `ARB_MIRROR_TO_LOGS=true`) writes one JSON line per detection under `logs/arb_opportunities/*.jsonl`
-    - Redis dedupe prevents repeat dispatch for the same symbol/expiry/strikes
+- Fetches overview and groups by symbol/expiry
+- For each expiry: fetches strike orderbooks, runs `LongBoxStrategy` via framework adapters
+- If best opportunity is profitable:
+  - **POST** to `READER_WEBHOOK_URL` when URL and `READER_WEBHOOK_BEARER_SECRET` are set (`services/reader_webhook_client.py`; payload includes `source_reader: tsetmc`)
+  - Otherwise (or when `ARB_MIRROR_TO_LOGS=true`) writes one JSON line per detection under `logs/arb_opportunities/*.jsonl`
+  - Redis dedupe prevents repeat dispatch for the same symbol/expiry/strikes
 - FastAPI: `DELETE /arbitrage/logs`, `GET /arbitrage/logs/download` (zip of JSONL files)
 
-## Canonical Option Chain Shape (for Strategy Work)
+## Canonical Option Chain (for strategy work)
 
 The canonical option chain is the output of:
+
 - `services/tsetmc_service.py:update_optionchain`
 - `utils/instrument_utils.py:get_info_for_optionchain_item`
 
 And is served by:
-- `GET /overview/get_optionchain`
 
-This is the **recommended input** for implementing upcoming strategies.
+- `GET /overview/get_optionchain` (and related `/data/*` routes)
 
-
+This is the **recommended input** for framework strategies and the HTTP scanner.

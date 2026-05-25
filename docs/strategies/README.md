@@ -5,9 +5,8 @@ This folder contains **implementation-ready strategy specifications** that we co
 Global assumptions (pricing side, contract size, etc.) are defined in:
 - `docs/CONVENTIONS.md`
 
-Architecture/data inputs are defined in:
+Architecture and Redis data shapes are defined in:
 - `docs/ARCHITECTURE.md`
-- `planning/CONTEXT.md`
 
 ## Workflow
 

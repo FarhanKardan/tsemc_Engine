@@ -17,4 +17,4 @@
 ## UX goals
 
 - Prefer **deterministic conventions** over ad-hoc per-strategy math (see `docs/CONVENTIONS.md`).
-- Strategy enumeration and payloads should be stable for integrations (strategy registry in `strategy_framework/default_registry.py`).
+- Strategy enumeration and payloads should be stable for integrations (registry in `solon_strategy.default_registry`).

@@ -22,7 +22,7 @@ flowchart LR
 1. **Overview → orderbooks → option chain**: As in `docs/ARCHITECTURE.md` — enqueue overview refresh, process queue for orderbooks, `update_optionchain()` writes **`latest_optionchain`**.
 2. **Underlying pipeline**: Search `insCode`, fetch closing price info, Redis keys **`underlying_overview`** and **`underlying_symbol_to_inscode`**.
 3. **Scanner HTTP path**: `StrategyScannerService` (see `services/strategy_scanner_service.py`) resolves option chain data via TSETMC adapters, invokes **`solon_strategy`** registry, returns **`Opportunity`** models.
-4. **Legacy Long Box alerting**: `services/arbitrage_scanner_service.py` + `strategies/long_box.py` / CSV / Telegram dedupe remains a separate operational pattern from the generalized scanner.
+4. **Celery Long Box arb**: `services/arbitrage_scanner_service.py` → `arb_opportunity_sink` → `reader_webhook_client` (or JSONL); separate from the HTTP multi-strategy scanner.
 
 ## Strategy implementation pattern
 

@@ -11,7 +11,7 @@
 - **Long Box**: pay a net debit now to receive a fixed payoff at expiry (\(K_2-K_1\)).
 - **Short Box**: receive a net credit now in exchange for paying a fixed amount at expiry (\(K_2-K_1\)).
 
-This is the core “risk-free / financing” style arbitrage and is already implemented (long box) in `strategies/long_box.py`.
+This is the core “risk-free / financing” style arbitrage and is implemented in `solon_strategy.strategies.box` (`LongBoxStrategy` / `ShortBoxStrategy`).
 
 Global rules:
 - `docs/CONVENTIONS.md` (bid/ask only, European, cash-settled, contractSize=1000)
@@ -56,7 +56,7 @@ Let:
 **Guaranteed profit** (per contract):
 - `profit = (W * contractSize) - net_debit`
 
-✅ **Confirmed**: The Long Box legs and core formulas above match the current behavior you want (and match `strategies/long_box.py`).
+✅ **Confirmed**: The Long Box legs and core formulas above match the current behavior (`solon_strategy.strategies.box.LongBoxStrategy`).
 
 **Max profit / loss** (deterministic once executed):
 - `max_profit = max(profit, 0)`
@@ -145,7 +145,7 @@ Until margin exists, we can:
 
 ## Final questions for you (to finalize BOX completely)
 
-1) Confirm **Long Box** formulas above match exactly what you want (it matches current `strategies/long_box.py`).
+1) Confirm **Long Box** formulas above match exactly what you want (see `solon_strategy.strategies.box.LongBoxStrategy`).
 2) Confirm we should compute **YTM/annualized for Long Box** (since payoff is fixed) using `profit/net_debit`.
 3) For **Short Box**, confirm the legs and `profit = net_credit - W`.
 4) For **Short Box**, should we **skip** `ytm/annualized` until margin formula exists? (recommended)

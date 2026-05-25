@@ -7,7 +7,10 @@ from pathlib import Path
 
 import pytest
 
-_pkg_root = Path(__file__).resolve().parents[1] / "solon_strategy_framework"
+_repo_root = Path(__file__).resolve().parents[1]
+_pkg_root = _repo_root / "solon_strategy_framework"
+if str(_repo_root) not in sys.path:
+    sys.path.insert(0, str(_repo_root))
 if _pkg_root.is_dir() and str(_pkg_root) not in sys.path:
     sys.path.insert(0, str(_pkg_root))
 

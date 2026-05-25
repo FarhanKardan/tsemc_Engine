@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from telegram_handler.reader_webhook_client import post_json_with_retries
+from services.reader_webhook_client import post_json_with_retries
 
 
 class _FakeResponse:

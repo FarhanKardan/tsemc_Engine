@@ -6,10 +6,10 @@ Read all of `memory-bank/` in order: `projectbrief.md` → `productContext.md` �
 
 ## Where things live
 
-- **Implementation strategies**: sibling package `../solon_strategy_framework` (`solon_strategy.strategies/`); registration: `solon_strategy.default_registry`. TSETMC adapters: `adapters/tsetmc/strategy_inputs.py`.
+- **Implementation strategies**: git submodule `solon_strategy_framework` (`solon_strategy.strategies/`); registration: `solon_strategy.default_registry`. TSETMC adapters: `adapters/tsetmc/strategy_inputs.py`.
 - **Scanner HTTP**: `services/strategy_scanner_service.py`, endpoints in `main.py` (`/scanner/scan`, `/scanner/get_available_strategies`).
-- **Legacy Long Box alerting path**: `services/arbitrage_scanner_service.py`, `strategies/long_box.py`.
-- **Canonical architecture / Redis keys**: `docs/ARCHITECTURE.md`; chains: `planning/CONTEXT.md`.
+- **Celery Long Box arb**: `services/arbitrage_scanner_service.py` → `services/arb_opportunity_sink.py` → `services/reader_webhook_client.py`.
+- **Canonical architecture / Redis keys / data shapes**: `docs/ARCHITECTURE.md`.
 - **App configuration**: `configs/app_config.json` (allowed stocks by config_no, staleness thresholds, commissions).
 - **Data HTTP + OpenAPI examples**: `main.py` (`GET /data/*`, query `response_mode` default `generic`), `main_metadata.py`, `sample_responces/openapi/`, generic DTOs in `solon_strategy.generic_reader` (framework package), `services/reader_response_mappers.py` (scanner still uses raw `TsetmcService` only).
 
