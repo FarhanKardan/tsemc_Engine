@@ -13,14 +13,14 @@ This repository delivers a **TSETMC-backed engine** for the Tehran equity option
 
 ## Out of scope (unless explicitly extended)
 
-- Production deployment specifics (credentials, hosting); repo supplies patterns and configs (`configs/app_config.json`, env vars documented in README).
+- Production deployment specifics (credentials, hosting); repo supplies patterns and configs (`configs/app_config.json` for operational tunables, `.env` for infra/secrets — see README **Configuration**).
 
 ## Authoritative docs (outside this folder)
 
 | Document | Purpose |
 |----------|---------|
-| `README.md` | Setup, stack overview, commands |
-| `docs/ARCHITECTURE.md` | Endpoints, Redis keys, data shapes, data flow |
+| `README.md` | Setup, stack overview, **Configuration** (app_config vs `.env`, precedence table) |
+| `docs/ARCHITECTURE.md` | Endpoints, Redis keys, data shapes, **configuration layers & precedence** |
 | `docs/CONVENTIONS.md` | Pricing sides, contract size, European/cash assumptions |
 | `docs/OPPORTUNITY_SCHEMA.md` | Unified opportunity output |
 | `docs/strategies/` | Strategy specification markdown |

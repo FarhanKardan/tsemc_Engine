@@ -13,8 +13,8 @@ A high-performance arbitrage scanner and data aggregator for the Tehran Stock Ex
 
 ## Docs
 
-- `docs/ARCHITECTURE.md`: architecture, Redis keys, data shapes, data-flow overview
-- `docs/METRICS.md`: cache freshness/staleness metrics (and `/metrics/get_staleness`)
+- `docs/ARCHITECTURE.md`: architecture, Redis keys, data shapes, data-flow overview; **configuration layers & precedence** (see Configuration layers)
+- `docs/METRICS.md`: cache freshness/staleness metrics (`/metrics/get_staleness`, `/metrics/get_info` for live config snapshots)
 - `docs/CONVENTIONS.md`: confirmed conventions/constants (pricing side, contract size, YTM day-count, etc.)
 - `docs/OPPORTUNITY_SCHEMA.md`: unified opportunity output schema (fields/types/legs)
 - `docs/strategies/`: implementation-ready strategy specifications (15 confirmed specs)
@@ -43,14 +43,67 @@ A high-performance arbitrage scanner and data aggregator for the Tehran Stock Ex
 - Docker & Docker Compose
 - Python 3.12+ (for local development)
 
-### Environment Variables
+### Configuration
 
-Create a `.env` file or ensure the following environment variables are set (see `configs/app_config.json` for operational defaults):
+Operational tunables (intervals, stocks, rate limits, commissions) live in **`configs/app_config.json`** and optionally Redis after `PUT /config/app_config`. Infrastructure and secrets stay in **`.env`**. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#configuration-layers) for the full layer model.
 
-- `REDIS_URL`: URL for Redis connection (e.g., `redis://localhost:6379/0`)
-- `SCAN_ARBITRAGE_TASK_INTERVAL`: Celery beat interval for Long Box arb scan (seconds); **`0` disables** the task
-- `READER_WEBHOOK_URL` / `READER_WEBHOOK_BEARER_SECRET`: Optional full URL and Bearer token for core_backend ingress `POST /internal/readers/arbitrage/` (must match backend `READER_WEBHOOK_BEARER_SECRET`)
-- `ARB_MIRROR_TO_LOGS`: If `true`, write `logs/arb_opportunities/*.jsonl` even when the webhook URL is set; if URL/token are unset, JSONL logging is always used
+#### Infrastructure environment variables (`.env`)
+
+Create a `.env` file (see [.env](.env) for a minimal template):
+
+- `REDIS_URL`, `CELERY_RESULT_BACKEND`: Redis broker and Celery result backend
+- `DEBUG`, `TEST_Mode`, `LOGGER_NAME`: logging and test behavior
+- `CELERY_LOG_BASENAME`: per-worker log file basename (production compose sets this per service)
+- `INCOMING_API_KEY`, `ALLOWED_IPS`, `ALLOWED_ORIGINS`: security (injected at load; not persisted in `app_config.json`)
+- `READER_WEBHOOK_URL` / `READER_WEBHOOK_BEARER_SECRET`: optional full URL and Bearer token for core_backend ingress `POST /internal/readers/arbitrage/` (must match backend `READER_WEBHOOK_BEARER_SECRET`)
+- `ARB_MIRROR_TO_LOGS`: if `true`, write `logs/arb_opportunities/*.jsonl` even when the webhook URL is set; if URL/token are unset, JSONL logging is always used
+- `APP_CONFIG_PATH`: optional override path to the JSON config file (default: `configs/app_config.json`)
+
+#### Operational app_config
+
+| Source | Role |
+|--------|------|
+| [configs/app_config.json](configs/app_config.json) | Bootstrap file on disk |
+| Redis key `app_config` | Runtime effective config after `PUT /config/app_config` |
+| `GET` / `PUT /config/app_config` | Read or replace operational config (`api-token` header = `incoming_api_key`) |
+
+**Precedence** for most operational keys: Redis `app_config` (after PUT) → JSON file at bootstrap → legacy `.env` fallbacks (only when the corresponding `app_config` key is missing).
+
+| Setting | Primary | Fallback |
+|---------|---------|----------|
+| Celery beat intervals | `scheduling.celery_beat.<beat_key>` | `UPDATE_OVERVIEW_TASK_INTERVAL`, `UPDATE_ORDERBOOK_TASK_INTERVAL`, `PROCESS_QUEUE_TASK_INTERVAL`, `SCAN_ARBITRAGE_TASK_INTERVAL` |
+| Default fetch throttle | `scheduling.fetch_default_seconds` | `FETCH_INTERVAL_SECONDS` |
+| Per-symbol fetch | `stocks_configs` / `app_configs` → `fetch_interval_seconds` | — |
+| Profile / allowed stocks | `config_no` + `allowed_stocks_by_config_no` | `CONFIG_NO`, `ALLOWED_STOCKS` (bootstrap in loader) |
+| Arb symbols | `arb_underlyings` | `ARB_UNDERLYINGS` |
+| Sort | `sort_by` | `SORT_BY` |
+| Rate limits | Redis `app_config` keys at request time | `.env` defaults first, then Redis override (see `core/rate_limiter.py` — different precedence than scheduling) |
+| Commissions | `commission_defaults` / `commissions_by_symbol` | `DEFAULT_*_COMMISSION_PCT` env vars |
+| HTTP metrics window | `tsetmc_http_metrics_last_n` | `TSETMC_HTTP_METRICS_LAST_N` |
+| Staleness buckets | `metrics.staleness_thresholds_seconds` | — |
+
+Example scheduling block (full file: [configs/app_config.json](configs/app_config.json)):
+
+```json
+"scheduling": {
+  "fetch_default_seconds": 1,
+  "celery_beat": {
+    "update_overview": 1,
+    "update_orderbook": 1,
+    "process_queue": 1,
+    "scan_arbitrage": 20
+  }
+}
+```
+
+- `scheduling.celery_beat.scan_arbitrage` set to **`0` disables** the arb beat task (omitted from the schedule).
+- Beat schedule is built at **worker import** (`workers/celery_worker.py` → `build_celery_beat_schedule()`). After `PUT /config/app_config`, **restart Celery workers and beat** for interval changes to apply.
+- `allowed_ips`, `allowed_origins`, and `incoming_api_key` cannot be persisted via PUT; they come from `.env` at load. CORS/IP middleware may require an API restart after env changes.
+- **Verify** effective config: `GET /metrics/get_info` (full snapshot) or `config_intervals_summary` on `GET /metrics/get_staleness` — see [docs/METRICS.md](docs/METRICS.md).
+
+#### Legacy environment fallbacks
+
+Use `.env` only when the matching `app_config` field is absent (e.g. before first deploy or during migration). Canonical Celery beat env names are defined in `core/runtime_config.py` (`CELERY_BEAT_ENV_VARS`). Fields named `env_var` in debug snapshots (`core/interval_config_snapshot.py`) are labels for operators, not the runtime read path.
 
 **Arb log APIs** (require `api-token` header matching `incoming_api_key` in `app_config`):
 
@@ -121,3 +174,5 @@ Run unit tests with pytest:
 ```bash
 pytest tests/
 ```
+
+Config precedence (including env fallback when `scheduling` is absent) is covered in [tests/test_interval_config_snapshot.py](tests/test_interval_config_snapshot.py).

@@ -12,7 +12,7 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
 - `GET /metrics/get_info`
   - Returns a full read-only config snapshot (Celery Beat task intervals, fetch throttling, staleness thresholds, rate-limit env/effective values, `CONFIG_NO`, runtime flags).
   - `profile.reader_type`: reader node type from `app_config.reader_type` (non-empty trimmed string, or `null` if missing/invalid). Replaces the removed `GET /reader/metadata` endpoint.
-  - Reflects the **API (aggregator) process** environment at request time. In Docker Compose, `celery_beat` uses the same `env_file`; ensure production deploys keep those env vars aligned across containers.
+  - Reflects the **API (aggregator) process** at request time. Effective intervals come from Redis/file `app_config`; legacy `.env` fallbacks apply only when the corresponding `app_config` keys are missing.
 
 - `GET /utils/health`
   - Liveness probe (`{"status": true, "message": ""}`). Requires `api-token` (same as other utils routes). Replaces `GET /reader/health`.
@@ -23,7 +23,7 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
   - `event_count` / `total_by_status` / `by_operation`: derived from the **last N** window only.
   - `total_by_status`: counts across all operations in that window.
   - `by_operation`: same counts split by client operation (`get_overview`, `get_orderbook`, `search_underlying`, `fetch_underlying`). Per-operation stats are derived from the global window, not separate per-op buffers.
-  - `N` is set by env `TSETMC_HTTP_METRICS_LAST_N` (default 100, clamped 10–10000).
+  - `N` is set by `app_config.tsetmc_http_metrics_last_n` when present, else env `TSETMC_HTTP_METRICS_LAST_N` (default 100, clamped 10–10000).
 
 All metrics endpoints require the `api-token` header (same as other protected routes).
 
@@ -42,9 +42,10 @@ All metrics endpoints require the `api-token` header (same as other protected ro
 
 ## TSETMC HTTP responses (last N)
 
-Environment (`.env`):
+Configuration:
 
-- `TSETMC_HTTP_METRICS_LAST_N`: size of the rolling global window (default `100`).
+- `app_config.tsetmc_http_metrics_last_n`: primary source for the rolling window size.
+- `.env` `TSETMC_HTTP_METRICS_LAST_N`: fallback when the app_config key is missing (default `100`).
 
 Status `0` means a non-HTTP failure (timeout, connection error, etc.) before a response status was available.
 

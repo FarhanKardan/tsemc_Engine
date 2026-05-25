@@ -45,6 +45,25 @@ flowchart LR
 - `POST /scanner/scan` — body matches `models/api/scanner` / `StrategyScanRequest`; supports `FilterRule`, `SortRule`, optional `top_n`.
 - `GET /scanner/get_available_strategies` — keys from the live registry.
 
+## Configuration resolution
+
+```mermaid
+flowchart LR
+  RedisCfg["Redis app_config"]
+  FileCfg["configs/app_config.json"]
+  EnvFallback[".env legacy fallbacks"]
+  Effective["get_effective_app_config_dict"]
+  Resolve["runtime_config getters"]
+
+  RedisCfg --> Effective
+  FileCfg --> Effective
+  Effective --> Resolve
+  EnvFallback --> Resolve
+```
+
+- Interval snapshots for ops: `core/interval_config_snapshot.py` (`build_interval_config_snapshot`, `build_celery_beat_schedule`). Snapshot `env_var` fields are debug labels only.
+- Celery beat keys: `update_overview`, `update_orderbook`, `process_queue`, `scan_arbitrage`.
+
 ## Redis keys (see `docs/ARCHITECTURE.md`)
 
-Notable: `app_config`, `overview`, `latest_optionchain`, `underlying_overview`, `underlying_symbol_to_inscode`, `metrics:staleness`, `sent_opp:*`.
+Notable: `app_config`, `app_config:version`, `overview`, `latest_optionchain`, `underlying_overview`, `underlying_symbol_to_inscode`, `metrics:staleness`, `sent_opp:*`.

@@ -9,7 +9,7 @@
 | Async HTTP | aiohttp (`clients/tsetmc_client.py`, `services/reader_webhook_client.py`) |
 | Cache / broker | Redis (queues, caches, dedupe); Celery (`workers/celery_worker.py`) |
 | Validation / models | Pydantic v2 (`models/api/scanner.py`, `solon_strategy.generic_reader` in framework package) |
-| Tests | pytest, pytest-asyncio (`tests/test_reader_response_mappers.py` for data DTO mappers) |
+| Tests | pytest, pytest-asyncio (`tests/test_reader_response_mappers.py`, `tests/test_interval_config_snapshot.py`) |
 
 ## Dependencies
 
@@ -17,8 +17,24 @@ Pinned in `requirements.txt` (FastAPI 0.110.x, Celery 5.3.x, Redis 5.0.x, etc.).
 
 ## Configuration
 
-- **`configs/app_config.json`**: allowed IPs/origins, API key, reader type, **`allowed_stocks_by_config_no`**, commissions, **`metrics.staleness_thresholds_seconds`**, per-stock fetch intervals (`stocks_configs` / backups).
-- **`core/`**: config loaders and shared utilities.
+Two layers (documented in README **Configuration** and `docs/ARCHITECTURE.md` **Configuration layers**):
+
+| Layer | Examples | Runtime API |
+|-------|----------|-------------|
+| `.env` | `REDIS_URL`, `INCOMING_API_KEY`, `ALLOWED_IPS`, `READER_WEBHOOK_*`, `DEBUG` | No |
+| `configs/app_config.json` + Redis `app_config` | `scheduling`, stocks, commissions, rate limits, `sort_by`, metrics thresholds | `GET`/`PUT /config/app_config` |
+
+**Precedence** (most operational keys): Redis `app_config` (after PUT) → JSON file at bootstrap → legacy `.env` fallbacks only when the matching `app_config` key is missing (`core/runtime_config.py`, `core/app_config_loader.py`).
+
+**Scheduling** (primary path): `app_config.scheduling.celery_beat.<beat_key>` and `fetch_default_seconds`. Beat schedule built at worker import (`workers/celery_worker.py` → `build_celery_beat_schedule()`); **restart Celery workers + beat** after `PUT /config/app_config`. `scan_arbitrage` interval `0` disables the beat entry.
+
+**Rate limits** (different precedence): `.env` defaults, then Redis `app_config` override per request (`core/rate_limiter.py`).
+
+**Security keys** (`incoming_api_key`, `allowed_ips`, `allowed_origins`): always from `.env` at load; not persisted via PUT (`ENV_ONLY_TOP_LEVEL_KEYS` in `core/app_config_store.py`).
+
+**Verify live config**: `GET /metrics/get_info`, `config_intervals_summary` on `GET /metrics/get_staleness` (`docs/METRICS.md`).
+
+- **`core/`**: `app_config_loader`, `app_config_store`, `runtime_config`, `interval_config_snapshot`.
 
 ## OpenAPI / examples
 

@@ -161,7 +161,7 @@ Prefer operating on **`latest_optionchain`** (and adapters) for new work rather 
 
 Implemented in `services/arbitrage_scanner_service.py` with dispatch in `services/arb_opportunity_sink.py`:
 
-- Celery task `tasks.scan_arbitrage` runs on beat interval `SCAN_ARBITRAGE_TASK_INTERVAL` (omitted from beat when `<= 0`)
+- Celery task `tasks.scan_arbitrage` runs on beat interval `app_config.scheduling.celery_beat.scan_arbitrage` (legacy env `SCAN_ARBITRAGE_TASK_INTERVAL` if that key is missing; omitted from beat when interval `<= 0`)
 - Fetches overview and groups by symbol/expiry
 - For each expiry: fetches strike orderbooks, runs `LongBoxStrategy` via framework adapters
 - If best opportunity is profitable:
