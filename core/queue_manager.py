@@ -120,6 +120,13 @@ class RedisQueueManager:
             logger.exception("Failed to get queue length")
             return 0
 
+    def get_processing_length(self) -> int:
+        try:
+            return self._redis.llen(self.PROCESSING_KEY)
+        except Exception:
+            logger.exception("Failed to get processing queue length")
+            return 0
+
     async def pop_batch(self, batch_size: int) -> list[tuple[QueueItemModel, str]]:
         """
         Move items from QUEUE to PROCESSING list and return (item, raw_payload) tuples.

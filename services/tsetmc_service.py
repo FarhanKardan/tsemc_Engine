@@ -200,7 +200,7 @@ class TsetmcService:
             # Fetch batch from queue manager
             # Returns list of (QueueItemModel, raw_payload)
             queue_items = await self.queue_manager.pop_batch(num_to_process)
-            
+
             if not queue_items:
                 return
 
@@ -755,4 +755,5 @@ class TsetmcService:
     def get_rate_limit_status(self) -> dict:
         data = self.rate_limiter.get_status()
         data["queue_length"] = self.queue_manager.get_queue_length()
+        data["processing_length"] = self.queue_manager.get_processing_length()
         return data

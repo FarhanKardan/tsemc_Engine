@@ -50,6 +50,24 @@ def test_singleton_client_survives_multiple_asyncio_run_calls():
     assert client._bound_loop_id is None
 
 
+def test_semaphore_bound_to_running_loop_on_each_asyncio_run():
+    """Semaphore must match the active loop (Celery calls asyncio.run per task)."""
+    client = TsetmcClient()
+    sem_ids: list[int | None] = []
+
+    async def _capture_sem_loop():
+        loop_id = id(asyncio.get_running_loop())
+        await _fetch_once(client)
+        assert client._semaphore_loop_id == loop_id
+        sem_ids.append(client._semaphore_loop_id)
+
+    asyncio.run(_capture_sem_loop())
+    asyncio.run(_capture_sem_loop())
+
+    assert sem_ids[0] is not None
+    assert sem_ids[1] is not None
+
+
 def test_close_resets_loop_bound_state():
     client = TsetmcClient()
     client._session = MagicMock()

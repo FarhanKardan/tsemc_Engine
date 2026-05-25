@@ -22,7 +22,16 @@ class TsetmcClient:
         self._egress_cycle: Optional[itertools.cycle] = None
         self._semaphore: Optional[asyncio.Semaphore] = None
         self._semaphore_limit: Optional[int] = None
+        self._semaphore_loop_id: Optional[int] = None
+        self._session_loop_id: Optional[int] = None
         self._bound_loop_id: Optional[int] = None
+
+    @staticmethod
+    def _running_loop_id() -> Optional[int]:
+        try:
+            return id(asyncio.get_running_loop())
+        except RuntimeError:
+            return None
 
     def _reset_async_state_if_loop_changed(self) -> None:
         """Drop aiohttp/asyncio primitives bound to a prior (closed) event loop."""
@@ -33,17 +42,25 @@ class TsetmcClient:
         if self._bound_loop_id == current_loop_id:
             return
         self._session = None
+        self._session_loop_id = None
         self._egress_sessions.clear()
         self._semaphore = None
         self._semaphore_limit = None
+        self._semaphore_loop_id = None
         self._bound_loop_id = current_loop_id
 
     def _ensure_semaphore(self) -> asyncio.Semaphore:
         self._reset_async_state_if_loop_changed()
+        loop_id = self._running_loop_id()
         limit, _ = resolve_max_concurrent_http()
-        if self._semaphore is None or self._semaphore_limit != limit:
+        if (
+            self._semaphore is None
+            or self._semaphore_limit != limit
+            or self._semaphore_loop_id != loop_id
+        ):
             self._semaphore = asyncio.Semaphore(limit)
             self._semaphore_limit = limit
+            self._semaphore_loop_id = loop_id
         return self._semaphore
 
     async def _close_sessions_dict(self, sessions: Dict[str, aiohttp.ClientSession]) -> None:
@@ -64,9 +81,17 @@ class TsetmcClient:
                 await sess.close()
 
     async def _get_default_session(self) -> aiohttp.ClientSession:
-        if self._session is None or self._session.closed:
+        loop_id = self._running_loop_id()
+        if (
+            self._session is None
+            or self._session.closed
+            or self._session_loop_id != loop_id
+        ):
+            if self._session is not None and not self._session.closed:
+                await self._session.close()
             timeout = aiohttp.ClientTimeout(total=60)
             self._session = aiohttp.ClientSession(timeout=timeout)
+            self._session_loop_id = loop_id
         return self._session
 
     async def _get_egress_session(self, ip: str) -> aiohttp.ClientSession:
@@ -119,6 +144,8 @@ class TsetmcClient:
         self._egress_cycle = None
         self._semaphore = None
         self._semaphore_limit = None
+        self._semaphore_loop_id = None
+        self._session_loop_id = None
         self._bound_loop_id = None
 
     async def fetch_data(
