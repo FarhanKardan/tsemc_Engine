@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,37 @@ from typing import Any, Dict, List, Optional
 
 def _split_csv(s: str) -> List[str]:
     return [x.strip() for x in (s or "").split(",") if x.strip()]
+
+
+def _parse_allowed_list_env(env_name: str, *, default: Optional[List[str]] = None) -> List[str]:
+    raw = os.getenv(env_name)
+    if raw is None or not str(raw).strip():
+        if default is not None:
+            return list(default)
+        raise ValueError(f"Missing required environment variable: {env_name}")
+    s = str(raw).strip()
+    if s == "*":
+        return ["*"]
+    parts = _split_csv(s)
+    return parts if parts else (list(default) if default is not None else [])
+
+
+def apply_env_security_overrides(base: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Inject security-sensitive settings from environment (not persisted in app_config.json).
+
+    - INCOMING_API_KEY (required)
+    - ALLOWED_IPS (default: *)
+    - ALLOWED_ORIGINS (default: *)
+    """
+    out = copy.deepcopy(base)
+    api_key = (os.getenv("INCOMING_API_KEY") or "").strip()
+    if not api_key:
+        raise ValueError("Missing required environment variable: INCOMING_API_KEY")
+    out["incoming_api_key"] = api_key
+    out["allowed_ips"] = _parse_allowed_list_env("ALLOWED_IPS", default=["*"])
+    out["allowed_origins"] = _parse_allowed_list_env("ALLOWED_ORIGINS", default=["*"])
+    return out
 
 
 def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
@@ -19,6 +51,7 @@ def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     - ALLOWED_STOCKS: comma-separated symbols, overrides allowed_stocks directly
     - ARB_UNDERLYINGS: comma-separated symbols, overrides arb_underlyings
     - CONFIG_NO: select a predefined profile from config key `allowed_stocks_by_config_no`
+    - INCOMING_API_KEY, ALLOWED_IPS, ALLOWED_ORIGINS: security (always from env)
     """
 
     config_path = path or os.getenv("APP_CONFIG_PATH") or "configs/app_config.json"
@@ -51,6 +84,4 @@ def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     if arb_csv:
         base["arb_underlyings"] = _split_csv(arb_csv)
 
-    return base
-
-
+    return apply_env_security_overrides(base)

@@ -21,7 +21,6 @@ def client(monkeypatch):
     return _fake_config_app(
         monkeypatch,
         {
-            "incoming_api_key": "test-token-123",
             "reader_type": "IranStock",
         },
     )

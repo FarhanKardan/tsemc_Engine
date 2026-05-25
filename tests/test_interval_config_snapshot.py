@@ -77,7 +77,6 @@ def test_get_staleness_includes_config_summary(client, monkeypatch):
             return {"overview": {"count_total": 0}}
         if key == "app_config":
             return {
-                "incoming_api_key": "test-token-123",
                 "metrics": {"staleness_thresholds_seconds": [10, 30]},
             }
         return None
@@ -99,7 +98,6 @@ def client(monkeypatch):
     def fake_get_value_json(key: str):
         if key == "app_config":
             return {
-                "incoming_api_key": "test-token-123",
                 "metrics": {"staleness_thresholds_seconds": [10, 30]},
             }
         return None

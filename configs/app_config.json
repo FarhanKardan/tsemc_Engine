@@ -1,7 +1,4 @@
 {
-  "allowed_ips": ["*"],
-  "allowed_origins": ["*"],
-  "incoming_api_key": "1234567890",
   "reader_type": "IranStock",
   "config_no": "1",
   "sort_by": "qTotTran5J_P",

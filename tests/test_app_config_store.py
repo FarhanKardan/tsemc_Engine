@@ -15,9 +15,6 @@ from core.app_config_store import (
 
 def _minimal_config(**overrides):
     base = {
-        "allowed_ips": ["*"],
-        "allowed_origins": ["*"],
-        "incoming_api_key": "secret-key",
         "reader_type": "IranStock",
     }
     base.update(overrides)
@@ -30,15 +27,14 @@ def test_validate_rejects_unknown_keys():
         validate_app_config(cfg)
 
 
-def test_validate_requires_incoming_api_key():
-    cfg = _minimal_config()
-    del cfg["incoming_api_key"]
-    with pytest.raises(AppConfigValidationError, match="incoming_api_key"):
+def test_validate_rejects_env_only_keys():
+    cfg = _minimal_config(incoming_api_key="secret-key")
+    with pytest.raises(AppConfigValidationError, match="environment only"):
         validate_app_config(cfg)
 
 
 def test_redact_incoming_api_key():
-    cfg = _minimal_config()
+    cfg = {"incoming_api_key": "secret-key", "reader_type": "IranStock"}
     out = redact_app_config_for_response(cfg)
     assert out["incoming_api_key"] == "***"
 
@@ -63,22 +59,26 @@ def test_set_app_config_writes_redis_and_file(monkeypatch, tmp_path):
 
     assert source == "redis"
     assert effective["sort_by"] == "foo"
+    assert "incoming_api_key" not in effective
     assert path.exists()
     on_disk = json.loads(path.read_text(encoding="utf-8"))
     assert on_disk["config_no"] == "2"
+    assert "incoming_api_key" not in on_disk
     assert fake_get_json("app_config")["sort_by"] == "foo"
 
 
 def test_get_effective_app_config_prefers_redis(monkeypatch):
     monkeypatch.setattr(
         "core.app_config_store.get_value_json",
-        lambda key: {"incoming_api_key": "k", "allowed_ips": ["*"], "allowed_origins": ["*"]}
+        lambda key: {"reader_type": "IranStock", "sort_by": "x"}
         if key == "app_config"
         else None,
     )
     monkeypatch.setattr("core.app_config_store.load_app_config", lambda: {"from": "file"})
+    monkeypatch.setenv("INCOMING_API_KEY", "env-key")
     cfg = get_effective_app_config()
-    assert cfg["incoming_api_key"] == "k"
+    assert cfg["incoming_api_key"] == "env-key"
+    assert cfg["sort_by"] == "x"
 
 
 def test_commission_defaults_from_app_config(monkeypatch):

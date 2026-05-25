@@ -59,21 +59,24 @@ def test_load_app_config_allows_arb_underlyings_env_override(monkeypatch, tmp_pa
     p.write_text('{"arb_underlyings":["X"]}', encoding="utf-8")
 
     monkeypatch.setenv("APP_CONFIG_PATH", str(p))
-    monkeypatch.setenv("ARB_UNDERLYINGS", "اهرم,فولاد")
-
-    cfg = load_app_config()
-    assert cfg["arb_underlyings"] == ["اهرم", "فولاد"]
-
-
-def test_load_app_config_allows_arb_underlyings_env_override(monkeypatch, tmp_path):
-    p = tmp_path / "app_config.json"
-    p.write_text('{"arb_underlyings":["X"]}', encoding="utf-8")
-
-    monkeypatch.setenv("APP_CONFIG_PATH", str(p))
     monkeypatch.delenv("ALLOWED_STOCKS", raising=False)
     monkeypatch.setenv("ARB_UNDERLYINGS", "اهرم,شستا")
 
     cfg = load_app_config()
     assert cfg["arb_underlyings"] == ["اهرم", "شستا"]
+
+
+def test_load_app_config_applies_security_env(monkeypatch, tmp_path):
+    p = tmp_path / "app_config.json"
+    p.write_text('{"reader_type":"IranStock"}', encoding="utf-8")
+    monkeypatch.setenv("APP_CONFIG_PATH", str(p))
+    monkeypatch.setenv("INCOMING_API_KEY", "my-secret")
+    monkeypatch.setenv("ALLOWED_IPS", "127.0.0.1,10.0.0.1")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://example.com")
+
+    cfg = load_app_config()
+    assert cfg["incoming_api_key"] == "my-secret"
+    assert cfg["allowed_ips"] == ["127.0.0.1", "10.0.0.1"]
+    assert cfg["allowed_origins"] == ["https://example.com"]
 
 

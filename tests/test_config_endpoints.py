@@ -21,9 +21,6 @@ def client(monkeypatch):
     return _fake_config_app(
         monkeypatch,
         {
-            "incoming_api_key": "test-token-123",
-            "allowed_ips": ["*"],
-            "allowed_origins": ["*"],
             "reader_type": "IranStock",
         },
     )
@@ -54,9 +51,6 @@ def test_put_app_config_validates(client, monkeypatch):
     monkeypatch.setattr(main, "set_app_config", fake_set_app_config)
 
     full = {
-        "allowed_ips": ["*"],
-        "allowed_origins": ["*"],
-        "incoming_api_key": "new-key",
         "reader_type": "IranStock",
         "config_no": "3",
     }

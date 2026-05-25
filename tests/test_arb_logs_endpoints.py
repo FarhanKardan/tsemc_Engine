@@ -20,7 +20,6 @@ def client(monkeypatch, tmp_path):
     def fake_get_value_json(key: str):
         if key == "app_config":
             return {
-                "incoming_api_key": "test-token-123",
                 "metrics": {"staleness_thresholds_seconds": [10, 30]},
             }
         return None

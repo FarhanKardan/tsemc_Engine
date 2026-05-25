@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from core.app_config_loader import load_app_config
+from core.app_config_loader import apply_env_security_overrides, load_app_config
 from core.custom_logger import get_logger
 from core.redis_client import get_value_json, set_value
 
@@ -16,10 +16,13 @@ logger = get_logger()
 REDIS_APP_CONFIG_KEY = "app_config"
 REDIS_VERSION_KEY = "app_config:version"
 
-ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
+ENV_ONLY_TOP_LEVEL_KEYS: Set[str] = {
     "allowed_ips",
     "allowed_origins",
     "incoming_api_key",
+}
+
+ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
     "reader_type",
     "arb_underlyings",
     "allowed_stocks",
@@ -42,7 +45,7 @@ ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
 
 REDACTED_KEY = "***"
 
-REQUIRED_TOP_LEVEL_KEYS = ("incoming_api_key", "allowed_ips", "allowed_origins")
+REQUIRED_TOP_LEVEL_KEYS: Tuple[str, ...] = ()
 
 
 class AppConfigValidationError(ValueError):
@@ -57,6 +60,8 @@ def get_effective_app_config(*, redact_secrets: bool = False) -> Dict[str, Any]:
     cfg = get_value_json(REDIS_APP_CONFIG_KEY)
     if not isinstance(cfg, dict):
         cfg = load_app_config()
+    else:
+        cfg = apply_env_security_overrides(cfg)
     if redact_secrets:
         return redact_app_config_for_response(cfg)
     return copy.deepcopy(cfg)
@@ -73,6 +78,12 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
     if not isinstance(payload, dict):
         raise AppConfigValidationError("app_config must be a JSON object")
 
+    env_only = set(payload.keys()) & ENV_ONLY_TOP_LEVEL_KEYS
+    if env_only:
+        raise AppConfigValidationError(
+            f"keys are configured via environment only: {sorted(env_only)}"
+        )
+
     unknown = set(payload.keys()) - ALLOWED_TOP_LEVEL_KEYS
     if unknown:
         raise AppConfigValidationError(f"unknown top-level keys: {sorted(unknown)}")
@@ -80,17 +91,6 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
     for key in REQUIRED_TOP_LEVEL_KEYS:
         if key not in payload:
             raise AppConfigValidationError(f"missing required key: {key}")
-
-    api_key = payload.get("incoming_api_key")
-    if not isinstance(api_key, str) or not api_key.strip():
-        raise AppConfigValidationError("incoming_api_key must be a non-empty string")
-
-    for list_key in ("allowed_ips", "allowed_origins"):
-        val = payload.get(list_key)
-        if not isinstance(val, list) or not val:
-            raise AppConfigValidationError(f"{list_key} must be a non-empty list")
-        if not all(isinstance(x, str) for x in val):
-            raise AppConfigValidationError(f"{list_key} must contain strings only")
 
     if "arb_underlyings" in payload and not isinstance(payload["arb_underlyings"], list):
         raise AppConfigValidationError("arb_underlyings must be a list")

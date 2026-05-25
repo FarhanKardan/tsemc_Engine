@@ -28,6 +28,7 @@ def test_build_payload_global_window_and_by_operation():
 
 
 def test_get_http_metrics_window_size_clamps(monkeypatch):
+    monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
     monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_N", "3")
     assert metrics.get_http_metrics_window_size() == 10
 
@@ -40,6 +41,7 @@ def test_get_http_metrics_window_size_clamps(monkeypatch):
 
 def test_record_and_get_round_trip(monkeypatch):
     client = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
     monkeypatch.setattr("services.tsetmc_http_metrics.get_redis_client", lambda: client)
     monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_N", "5")
 
@@ -63,6 +65,7 @@ def test_record_and_get_round_trip(monkeypatch):
 
 def test_ltrim_keeps_only_last_n(monkeypatch):
     client = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
     monkeypatch.setattr("services.tsetmc_http_metrics.get_redis_client", lambda: client)
     monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_N", "10")
 

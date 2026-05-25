@@ -11,6 +11,8 @@ def _fake_config_app(monkeypatch, payload: dict) -> TestClient:
         return None
 
     monkeypatch.setattr(main, "get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.app_config_store.get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.redis_client.get_value_json", fake_get_value_json)
     return TestClient(main.app)
 
 
@@ -19,7 +21,6 @@ def client(monkeypatch):
     return _fake_config_app(
         monkeypatch,
         {
-            "incoming_api_key": "test-token-123",
             "reader_type": "IranStock",
         },
     )
@@ -38,11 +39,8 @@ def test_reader_metadata_returns_type(client):
 
 
 def test_reader_metadata_null_when_missing(monkeypatch):
-    client = _fake_config_app(
-        monkeypatch,
-        {"incoming_api_key": "t"},
-    )
-    r = client.get("/reader/metadata", headers={"api-token": "t"})
+    client = _fake_config_app(monkeypatch, {})
+    r = client.get("/reader/metadata", headers={"api-token": "test-token-123"})
     assert r.status_code == 200
     assert r.json() == {"reader_type": None}
 
@@ -50,9 +48,9 @@ def test_reader_metadata_null_when_missing(monkeypatch):
 def test_reader_metadata_null_when_invalid_type(monkeypatch):
     client = _fake_config_app(
         monkeypatch,
-        {"incoming_api_key": "t", "reader_type": 99},
+        {"reader_type": 99},
     )
-    r = client.get("/reader/metadata", headers={"api-token": "t"})
+    r = client.get("/reader/metadata", headers={"api-token": "test-token-123"})
     assert r.status_code == 200
     assert r.json() == {"reader_type": None}
 
