@@ -2,20 +2,24 @@ import aiohttp
 from fastapi import HTTPException
 from yarl import URL
 import asyncio
+import itertools
 import json
-from typing import Optional
+from typing import Dict, Optional, Tuple
 from core.custom_logger import get_logger
+from core.egress_config import resolve_egress_ips
 from core.http_concurrency import resolve_max_concurrent_http
 from services.tsetmc_http_metrics import record_tsetmc_http_event
 
 logger = get_logger()
-
 
 class TsetmcClient:
     BASE_URL = "http://cdn.tsetmc.com"
 
     def __init__(self):
         self._session: Optional[aiohttp.ClientSession] = None
+        self._egress_sessions: Dict[str, aiohttp.ClientSession] = {}
+        self._egress_ips_cache: Tuple[str, ...] = ()
+        self._egress_cycle: Optional[itertools.cycle] = None
         self._semaphore: Optional[asyncio.Semaphore] = None
         self._semaphore_limit: Optional[int] = None
 
@@ -26,16 +30,77 @@ class TsetmcClient:
             self._semaphore_limit = limit
         return self._semaphore
 
-    async def _get_session(self) -> aiohttp.ClientSession:
+    async def _close_sessions_dict(self, sessions: Dict[str, aiohttp.ClientSession]) -> None:
+        for sess in sessions.values():
+            if sess is not None and not sess.closed:
+                await sess.close()
+
+    async def _sync_egress_pool(self, ips: list[str]) -> None:
+        key = tuple(ips)
+        if key == self._egress_ips_cache:
+            return
+        self._egress_ips_cache = key
+        self._egress_cycle = itertools.cycle(ips) if ips else None
+        stale = set(self._egress_sessions.keys()) - set(ips)
+        for ip in stale:
+            sess = self._egress_sessions.pop(ip, None)
+            if sess is not None and not sess.closed:
+                await sess.close()
+
+    async def _get_default_session(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
             timeout = aiohttp.ClientTimeout(total=60)
             self._session = aiohttp.ClientSession(timeout=timeout)
         return self._session
 
+    async def _get_egress_session(self, ip: str) -> aiohttp.ClientSession:
+        sess = self._egress_sessions.get(ip)
+        if sess is None or sess.closed:
+            timeout = aiohttp.ClientTimeout(total=60)
+            connector = aiohttp.TCPConnector(local_addr=(ip, 0))
+            sess = aiohttp.ClientSession(timeout=timeout, connector=connector)
+            self._egress_sessions[ip] = sess
+        return sess
+
+    def _next_egress_ip(self) -> Optional[str]:
+        if self._egress_cycle is None:
+            return None
+        return next(self._egress_cycle)
+
+    async def _request_with_session(
+        self,
+        session: aiohttp.ClientSession,
+        url: str,
+        params: dict | None,
+    ) -> Tuple[int, dict]:
+        async with session.get(url, params=params) as response:
+            status_code = response.status
+            if response.status != 200:
+                logger.error(
+                    "Failed to fetch data from %s, status code: %s",
+                    url,
+                    response.status,
+                )
+                logger.info("Response text: %s", await response.text())
+                raise HTTPException(
+                    status_code=response.status,
+                    detail="Error fetching data from Tsetmc",
+                )
+            raw = await response.read()
+            try:
+                text = raw.decode("utf-8")
+            except Exception:
+                text = raw.decode("utf-8", errors="replace")
+            return status_code, json.loads(text)
+
     async def close(self) -> None:
         if self._session is not None and not self._session.closed:
             await self._session.close()
         self._session = None
+        await self._close_sessions_dict(self._egress_sessions)
+        self._egress_sessions.clear()
+        self._egress_ips_cache = ()
+        self._egress_cycle = None
 
     async def fetch_data(
         self,
@@ -46,30 +111,49 @@ class TsetmcClient:
         url = f"{self.BASE_URL}/{endpoint}"
         request_url = str(URL(url).with_query(params)) if params else url
         status_code = 0
+        egress_ip: Optional[str] = None
+        bind_fallback = False
+
+        ips, _, _ = resolve_egress_ips()
+        await self._sync_egress_pool(ips)
+
         try:
-            session = await self._get_session()
             sem = self._ensure_semaphore()
             async with sem:
-                async with session.get(url, params=params) as response:
-                    status_code = response.status
-                    if response.status != 200:
-                        logger.error(f"Failed to fetch data from {url}, status code: {response.status}")
-                        logger.info(f"Response text: {await response.text()}")
-                        raise HTTPException(status_code=response.status, detail="Error fetching data from Tsetmc")
-                    raw = await response.read()
+                if ips:
+                    egress_ip = self._next_egress_ip()
                     try:
-                        text = raw.decode("utf-8")
-                    except Exception:
-                        text = raw.decode("utf-8", errors="replace")
+                        session = await self._get_egress_session(egress_ip)
+                        status_code, data = await self._request_with_session(
+                            session, url, params
+                        )
+                        return data
+                    except (OSError, aiohttp.ClientError) as bind_err:
+                        logger.warning(
+                            "egress bind/request failed for %s: %s; falling back to default session",
+                            egress_ip,
+                            bind_err,
+                        )
+                        bind_fallback = True
+                        egress_ip = None
 
-                    data = json.loads(text)
-                    return data
+                session = await self._get_default_session()
+                status_code, data = await self._request_with_session(
+                    session, url, params
+                )
+                return data
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error in fetch_data: {e}")
+            logger.error("Error in fetch_data: %s", e)
         finally:
-            record_tsetmc_http_event(operation, status_code, request_url)
+            record_tsetmc_http_event(
+                operation,
+                status_code,
+                request_url,
+                egress_ip=egress_ip,
+                bind_fallback=bind_fallback,
+            )
 
     async def get_overview(self) -> dict:
         try:

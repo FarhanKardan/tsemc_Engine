@@ -3,6 +3,7 @@ import time
 from typing import Any, Dict, Optional, Tuple
 
 from core.custom_logger import get_logger
+from core.egress_config import resolve_egress_ips
 from core.rate_limit_lua import RATE_LIMIT_KEY, TOKEN_BUCKET_LUA
 from core.redis_client import get_redis_client, get_value_json
 
@@ -54,20 +55,27 @@ class RateLimiter:
         self._refill_rate = self._calc_refill_rate()
         return max_items, window, max_batch_size, config_source
 
+    def _egress_rate_fields(self) -> Tuple[list[str], int, int]:
+        ips, _, multiplier = resolve_egress_ips()
+        configured = self.max_items
+        effective = configured * multiplier if multiplier > 1 else configured
+        return ips, multiplier, effective
+
     def _run_bucket(self, consume: int) -> Optional[Tuple[float, float]]:
         redis = get_redis_client()
         if redis is None:
             logger.warning("RateLimiter: Redis unavailable; failing closed (0 tokens)")
             return None
 
-        max_items, window, _, _ = self._resolve_limits()
+        _, window, _, _ = self._resolve_limits()
+        _, _, effective_max_items = self._egress_rate_fields()
         try:
             result = redis.eval(
                 TOKEN_BUCKET_LUA,
                 1,
                 RATE_LIMIT_KEY,
                 str(time.time()),
-                str(max_items),
+                str(effective_max_items),
                 str(window),
                 str(consume),
             )
@@ -98,20 +106,30 @@ class RateLimiter:
     def get_status(self) -> Dict[str, Any]:
         """Full debug snapshot of the shared token bucket (read-only consume=0)."""
         max_items, window, max_batch_size, config_source = self._resolve_limits()
+        egress_ips, egress_multiplier, max_items_effective = self._egress_rate_fields()
+        refill_rate = max_items_effective / window if window > 0 else 0.0
         state = self._run_bucket(0)
+        egress_base = {
+            "egress_ips": egress_ips,
+            "egress_ips_count": len(egress_ips),
+            "egress_multiplier": egress_multiplier,
+            "max_items_configured": max_items,
+            "max_items_effective": max_items_effective,
+        }
 
         if state is None:
             return {
                 "available_tokens": 0,
                 "tokens_raw": 0.0,
-                "max_items": max_items,
+                "max_items": max_items_effective,
                 "window_seconds": window,
                 "max_batch_size": max_batch_size,
-                "refill_rate_per_second": self._refill_rate,
+                "refill_rate_per_second": refill_rate,
                 "next_batch_size": 0,
                 "last_refill_unix": 0.0,
                 "config_source": config_source,
                 "redis_available": False,
+                **egress_base,
             }
 
         tokens_raw, last_refill = state
@@ -119,12 +137,13 @@ class RateLimiter:
         return {
             "available_tokens": available,
             "tokens_raw": tokens_raw,
-            "max_items": max_items,
+            "max_items": max_items_effective,
             "window_seconds": window,
             "max_batch_size": max_batch_size,
-            "refill_rate_per_second": self._refill_rate,
+            "refill_rate_per_second": refill_rate,
             "next_batch_size": min(max_batch_size, available),
             "last_refill_unix": last_refill,
             "config_source": config_source,
             "redis_available": True,
+            **egress_base,
         }

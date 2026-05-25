@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import ipaddress
 import json
 import os
 import time
@@ -47,6 +48,7 @@ ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
     "scheduling",
     "tsetmc_http_metrics_last_n",
     "tsetmc_http_metrics_last_m",
+    "egress_ips",
 }
 
 REDACTED_KEY = "***"
@@ -176,7 +178,26 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
     if commission_defaults is not None and not isinstance(commission_defaults, dict):
         raise AppConfigValidationError("commission_defaults must be an object")
 
+    if "egress_ips" in payload:
+        _validate_egress_ips(payload["egress_ips"])
+
     return copy.deepcopy(payload)
+
+
+def _validate_egress_ips(val: Any) -> None:
+    if not isinstance(val, list):
+        raise AppConfigValidationError("egress_ips must be a list")
+    if len(val) > 16:
+        raise AppConfigValidationError("egress_ips must contain at most 16 entries")
+    for item in val:
+        if not isinstance(item, str):
+            raise AppConfigValidationError("egress_ips entries must be strings")
+        try:
+            addr = ipaddress.ip_address(item.strip())
+        except ValueError as e:
+            raise AppConfigValidationError(f"egress_ips invalid IPv4: {item!r}") from e
+        if addr.version != 4:
+            raise AppConfigValidationError(f"egress_ips must be IPv4: {item!r}")
 
 
 def _validate_positive_int(val: Any, field: str, min_val: int, max_val: int) -> None:

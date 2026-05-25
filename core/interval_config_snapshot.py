@@ -165,6 +165,7 @@ def _build_fetch_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
 def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     limiter = RateLimiter()
     max_items, window, max_batch_size, config_source = limiter._resolve_limits()
+    egress_ips, egress_multiplier, max_items_effective = limiter._egress_rate_fields()
     max_concurrent_http, http_config_source = resolve_max_concurrent_http()
     return {
         "app_config_keys": {
@@ -172,12 +173,16 @@ def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
             "rate_limit_window": app_config.get("rate_limit_window"),
             "max_batch_size": app_config.get("max_batch_size"),
             "max_concurrent_http": app_config.get("max_concurrent_http"),
+            "egress_ips": app_config.get("egress_ips"),
         },
         "effective": {
-            "max_items": max_items,
+            "max_items": max_items_effective,
+            "max_items_configured": max_items,
             "window_seconds": window,
             "max_batch_size": max_batch_size,
             "max_concurrent_http": max_concurrent_http,
+            "egress_ips_count": len(egress_ips),
+            "egress_multiplier": egress_multiplier,
         },
         "config_source": config_source,
         "http_concurrency_config_source": http_config_source,

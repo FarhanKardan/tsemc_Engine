@@ -24,7 +24,8 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
   - `total_by_status`: counts across all operations in that window.
   - `by_operation`: same counts split by client operation (`get_overview`, `get_orderbook`, `search_underlying`, `fetch_underlying`). Per-operation stats are derived from the global window, not separate per-op buffers.
   - `N` is set by `app_config.tsetmc_http_metrics_last_n` when present, else env `TSETMC_HTTP_METRICS_LAST_N` (default 100, clamped 10–10000).
-  - `last_m` / `last_requests`: newest **M** request records from the same Redis window (independent of N). Each item is `{ url, status, op, ts }` (newest first). `url` is the full request URL including query string when present; legacy events without `url` return `null`.
+  - `last_m` / `last_requests`: newest **M** request records from the same Redis window (independent of N). Each item is `{ url, status, op, ts, egress_ip, bind_fallback }` (newest first). `url` is the full request URL including query string when present; legacy events without `url` return `null`. `egress_ip` is set when egress rotation is enabled; `bind_fallback` is true when bind failed and the default session was used.
+  - `by_egress_ip`: status histograms grouped by source label (`<ipv4>`, `default`, or `fallback`). See [`docs/EGRESS_IPS.md`](EGRESS_IPS.md).
   - `M` is set by `app_config.tsetmc_http_metrics_last_m` when present, else env `TSETMC_HTTP_METRICS_LAST_M` (default 50, clamped 0–1000). `M=0` yields an empty `last_requests` list.
 
 All metrics endpoints require the `api-token` header (same as other protected routes).
@@ -32,7 +33,7 @@ All metrics endpoints require the `api-token` header (same as other protected ro
 ## Redis keys
 
 - `metrics:tsetmc_http:events`
-  - Redis LIST (newest first) of JSON events `{ "op", "status", "ts", "url" }`, trimmed to the configured last-N window.
+  - Redis LIST (newest first) of JSON events `{ "op", "status", "ts", "url", "egress_ip"?, "bind_fallback"? }`, trimmed to the configured last-N window.
   - Appended by `clients/tsetmc_client.py` on each `fetch_data` call (all Celery workers and the API process share this list).
 - `metrics:tsetmc_http:total_requests`
   - Redis integer (INCR on each `fetch_data`). Monotonic cluster-wide total; resets when Redis data is cleared or Redis is recreated.

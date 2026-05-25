@@ -26,6 +26,8 @@ def test_build_payload_global_window_and_by_operation():
         "status": 200,
         "op": "get_orderbook",
         "ts": 1.0,
+        "egress_ip": None,
+        "bind_fallback": False,
     }
     assert payload["last_requests"][1]["url"] == "http://cdn.tsetmc.com/b"
     assert payload["event_count"] == 4
@@ -42,8 +44,45 @@ def test_legacy_event_without_url():
     events = [{"op": "get_overview", "status": 200, "ts": 1.5}]
     payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=10, last_m=1)
     assert payload["last_requests"] == [
-        {"url": None, "status": 200, "op": "get_overview", "ts": 1.5},
+        {
+            "url": None,
+            "status": 200,
+            "op": "get_overview",
+            "ts": 1.5,
+            "egress_ip": None,
+            "bind_fallback": False,
+        },
     ]
+
+
+def test_by_egress_ip_in_payload():
+    events = [
+        {"op": "get_orderbook", "status": 200, "egress_ip": "203.0.113.1", "ts": 1.0},
+        {"op": "get_orderbook", "status": 200, "egress_ip": "203.0.113.2", "ts": 2.0},
+        {"op": "get_overview", "status": 503, "ts": 3.0},
+        {"op": "get_orderbook", "status": 200, "bind_fallback": True, "ts": 4.0},
+    ]
+    payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=100)
+    assert payload["by_egress_ip"] == {
+        "203.0.113.1": {"200": 1},
+        "203.0.113.2": {"200": 1},
+        "default": {"503": 1},
+        "fallback": {"200": 1},
+    }
+
+
+def test_record_event_stores_egress_ip(monkeypatch):
+    client = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr("services.tsetmc_http_metrics.get_redis_client", lambda: client)
+    monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
+    metrics.record_tsetmc_http_event(
+        "get_orderbook",
+        200,
+        "http://cdn.tsetmc.com/x",
+        egress_ip="203.0.113.5",
+    )
+    raw = json.loads(client.lrange(metrics.REDIS_EVENTS_KEY, 0, 1)[0])
+    assert raw["egress_ip"] == "203.0.113.5"
 
 
 def test_build_last_requests_empty_when_m_zero():

@@ -67,12 +67,39 @@ def _event_to_last_request(ev: Dict[str, Any]) -> Dict[str, Any]:
             ts_val = None
 
     url = ev.get("url")
+    egress_ip = ev.get("egress_ip")
     return {
         "url": url if isinstance(url, str) else None,
         "status": status_int,
         "op": ev.get("op") or "unknown",
         "ts": ts_val,
+        "egress_ip": egress_ip if isinstance(egress_ip, str) else None,
+        "bind_fallback": bool(ev.get("bind_fallback")),
     }
+
+
+def _egress_label(ev: Dict[str, Any]) -> str:
+    if ev.get("bind_fallback"):
+        return "fallback"
+    ip = ev.get("egress_ip")
+    if isinstance(ip, str) and ip:
+        return ip
+    return "default"
+
+
+def _build_by_egress_ip(events: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
+    out: Dict[str, Counter[str]] = {}
+    for ev in events:
+        label = _egress_label(ev)
+        status = ev.get("status", 0)
+        try:
+            status_key = str(int(status))
+        except (TypeError, ValueError):
+            status_key = "0"
+        if label not in out:
+            out[label] = Counter()
+        out[label][status_key] += 1
+    return {label: dict(counts) for label, counts in out.items()}
 
 
 def build_last_requests(events: List[Dict[str, Any]], last_m: int) -> List[Dict[str, Any]]:
@@ -113,11 +140,19 @@ def build_tsetmc_http_metrics_payload(
         "total_requests": total_requests,
         "total_by_status": dict(total),
         "by_operation": {op: dict(counts) for op, counts in by_op.items()},
+        "by_egress_ip": _build_by_egress_ip(events),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 
 
-def record_tsetmc_http_event(operation: str, status_code: int, url: str = "") -> None:
+def record_tsetmc_http_event(
+    operation: str,
+    status_code: int,
+    url: str = "",
+    *,
+    egress_ip: Optional[str] = None,
+    bind_fallback: bool = False,
+) -> None:
     client = get_redis_client()
     if client is None:
         return
@@ -130,6 +165,10 @@ def record_tsetmc_http_event(operation: str, status_code: int, url: str = "") ->
     }
     if url:
         event["url"] = url
+    if egress_ip:
+        event["egress_ip"] = egress_ip
+    if bind_fallback:
+        event["bind_fallback"] = True
     payload = json.dumps(event, ensure_ascii=False)
     try:
         pipe = client.pipeline()

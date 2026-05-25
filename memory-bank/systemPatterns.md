@@ -17,6 +17,8 @@ flowchart LR
   API --> SSCAN --> SF --> R
 ```
 
+Optional **egress IP rotation** ([`core/egress_config.py`](../core/egress_config.py), [`clients/tsetmc_client.py`](../clients/tsetmc_client.py)): when `egress_ips` is non-empty, `TsetmcClient` round-robins `local_addr` per IPv4 and the shared Redis rate limit uses `max_items × len(egress_ips)`. Disabled by default (`egress_ips: []`). Deploy notes: [`docs/EGRESS_IPS.md`](../docs/EGRESS_IPS.md).
+
 ## Data pipelines
 
 1. **Overview → orderbooks → option chain**: As in `docs/ARCHITECTURE.md` — enqueue overview refresh, process queue for orderbooks, `update_optionchain()` writes **`latest_optionchain`**.

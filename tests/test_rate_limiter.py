@@ -85,6 +85,22 @@ def test_fail_closed_without_redis(monkeypatch):
     assert status["available_tokens"] == 0
 
 
+def test_effective_max_items_scales_with_egress_ips(limiter, monkeypatch, fake_redis):
+    monkeypatch.setenv("RATE_LIMIT_MAX_ITEMS", "100")
+    monkeypatch.setenv("RATE_LIMIT_WINDOW", "60")
+    monkeypatch.setattr("core.rate_limiter.get_value_json", lambda _k: None)
+    monkeypatch.setattr(
+        "core.rate_limiter.resolve_egress_ips",
+        lambda: (["203.0.113.1", "203.0.113.2", "203.0.113.3"], "env", 3),
+    )
+    limiter = RateLimiter()
+    status = limiter.get_status()
+    assert status["max_items_configured"] == 100
+    assert status["max_items_effective"] == 300
+    assert status["egress_multiplier"] == 3
+    assert status["available_tokens"] == 300
+
+
 def test_parallel_consume_does_not_overspend(limiter, monkeypatch):
     """Two consumers each taking 30 from a bucket of 40 should leave 0, not 10."""
     monkeypatch.setenv("RATE_LIMIT_MAX_ITEMS", "40")
