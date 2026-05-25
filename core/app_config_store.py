@@ -7,7 +7,11 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from core.app_config_loader import apply_env_security_overrides, load_app_config
+from core.app_config_loader import (
+    apply_config_profile_derivations,
+    apply_env_security_overrides,
+    load_app_config,
+)
 from core.custom_logger import get_logger
 from core.redis_client import get_value_json, set_value
 
@@ -62,7 +66,7 @@ def get_effective_app_config(*, redact_secrets: bool = False) -> Dict[str, Any]:
     if not isinstance(cfg, dict):
         cfg = load_app_config()
     else:
-        cfg = apply_env_security_overrides(cfg)
+        cfg = apply_env_security_overrides(apply_config_profile_derivations(cfg))
     if redact_secrets:
         return redact_app_config_for_response(cfg)
     return copy.deepcopy(cfg)
@@ -159,16 +163,17 @@ def set_app_config(payload: Dict[str, Any], *, config_path: Optional[Path] = Non
     Returns (effective_config, config_source) where config_source is 'redis'.
     """
     validated = validate_app_config(payload)
+    resolved = apply_config_profile_derivations(validated)
     path = config_path or get_app_config_path()
 
-    serialized = json.dumps(validated, ensure_ascii=False)
+    serialized = json.dumps(resolved, ensure_ascii=False)
     if set_value(REDIS_APP_CONFIG_KEY, serialized) is None:
         raise RuntimeError("Failed to write app_config to Redis")
 
     set_value(REDIS_VERSION_KEY, str(time.time()))
-    _atomic_write_json(path, validated)
+    _atomic_write_json(path, resolved)
     logger.info("app_config updated (redis + %s)", path)
-    return validated, "redis"
+    return resolved, "redis"
 
 
 def get_config_source() -> str:

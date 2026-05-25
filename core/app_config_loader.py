@@ -42,6 +42,43 @@ def apply_env_security_overrides(base: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def apply_config_profile_derivations(base: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Resolve derived list fields from config_no profiles and env (not security keys).
+
+    Used for Redis-backed config as well as file load so GET/PUT stay consistent.
+    """
+    out = copy.deepcopy(base)
+
+    allowed_csv = os.getenv("ALLOWED_STOCKS")
+    if allowed_csv:
+        out["allowed_stocks"] = _split_csv(allowed_csv)
+    else:
+        config_no = out.get("config_no")
+        if config_no is not None and str(config_no).strip():
+            config_no = str(config_no).strip()
+        else:
+            config_no = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
+            if config_no:
+                config_no = str(config_no).strip()
+            else:
+                config_no = None
+        if config_no:
+            profiles = out.get("allowed_stocks_by_config_no")
+            if isinstance(profiles, dict) and str(config_no) in profiles:
+                prof_val = profiles.get(str(config_no))
+                if isinstance(prof_val, list):
+                    out["allowed_stocks"] = prof_val
+                elif isinstance(prof_val, str):
+                    out["allowed_stocks"] = _split_csv(prof_val)
+
+    arb_csv = os.getenv("ARB_UNDERLYINGS")
+    if arb_csv:
+        out["arb_underlyings"] = _split_csv(arb_csv)
+
+    return out
+
+
 def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     """
     Load the base app config JSON and apply environment overrides.
@@ -60,28 +97,5 @@ def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     if p.exists():
         base = json.loads(p.read_text(encoding="utf-8"))
 
-    # 1) Direct override for fetch list.
-    allowed_csv = os.getenv("ALLOWED_STOCKS")
-    if allowed_csv:
-        base["allowed_stocks"] = _split_csv(allowed_csv)
-    else:
-        # 2) Profile selection: app_config.config_no, then env CONFIG_NO (legacy).
-        config_no = base.get("config_no")
-        if config_no is not None and str(config_no).strip():
-            config_no = str(config_no).strip()
-        else:
-            config_no = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
-        if config_no:
-            profiles = base.get("allowed_stocks_by_config_no")
-            if isinstance(profiles, dict) and str(config_no) in profiles:
-                prof_val = profiles.get(str(config_no))
-                if isinstance(prof_val, list):
-                    base["allowed_stocks"] = prof_val
-                elif isinstance(prof_val, str):
-                    base["allowed_stocks"] = _split_csv(prof_val)
-
-    arb_csv = os.getenv("ARB_UNDERLYINGS")
-    if arb_csv:
-        base["arb_underlyings"] = _split_csv(arb_csv)
-
+    base = apply_config_profile_derivations(base)
     return apply_env_security_overrides(base)

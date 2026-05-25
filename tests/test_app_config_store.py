@@ -67,6 +67,33 @@ def test_set_app_config_writes_redis_and_file(monkeypatch, tmp_path):
     assert fake_get_json("app_config")["sort_by"] == "foo"
 
 
+def test_set_app_config_resolves_allowed_stocks_from_config_no(monkeypatch, tmp_path):
+    cfg = _minimal_config(
+        config_no="6",
+        allowed_stocks_by_config_no={"6": ["اهرم", "خودرو"]},
+    )
+    redis_store = {}
+
+    def fake_set(key, value):
+        redis_store[key] = value
+        return True
+
+    def fake_get_json(key):
+        raw = redis_store.get(key)
+        return json.loads(raw) if raw else None
+
+    monkeypatch.setattr("core.app_config_store.set_value", fake_set)
+    monkeypatch.setattr("core.app_config_store.get_value_json", fake_get_json)
+
+    path = tmp_path / "app_config.json"
+    effective, source = set_app_config(cfg, config_path=path)
+
+    assert source == "redis"
+    assert effective["allowed_stocks"] == ["اهرم", "خودرو"]
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    assert on_disk["allowed_stocks"] == ["اهرم", "خودرو"]
+
+
 def test_get_effective_app_config_prefers_redis(monkeypatch):
     monkeypatch.setattr(
         "core.app_config_store.get_value_json",
