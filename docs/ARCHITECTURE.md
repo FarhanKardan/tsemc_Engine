@@ -81,7 +81,7 @@ The repo supports an underlying pipeline:
 - **`GET /metrics/get_staleness`**
   - Returns cache freshness metrics from Redis key `metrics:staleness`, plus `config_intervals_summary` (compact interval/config debug snapshot)
 - **`GET /metrics/get_tsetmc_http`**
-  - Returns HTTP status histograms for the last N TSETMC CDN requests (Redis list `metrics:tsetmc_http:events`); see `docs/METRICS.md`
+  - Returns HTTP status histograms for the last N TSETMC CDN requests plus cluster-wide `total_requests` (Redis keys `metrics:tsetmc_http:events`, `metrics:tsetmc_http:total_requests`); see `docs/METRICS.md`
 - **`GET /metrics/get_info`**
   - Full interval and scheduling config snapshot for production verification (see `docs/METRICS.md`)
 

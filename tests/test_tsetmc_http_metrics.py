@@ -14,10 +14,11 @@ def test_build_payload_global_window_and_by_operation():
         {"op": "get_overview", "status": 200},
         {"op": "fetch_underlying", "status": 0},
     ]
-    payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=100)
+    payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=100, total_requests=42)
 
     assert payload["window_size"] == 100
     assert payload["event_count"] == 4
+    assert payload["total_requests"] == 42
     assert payload["total_by_status"] == {"200": 2, "404": 1, "0": 1}
     assert payload["by_operation"]["get_orderbook"] == {"200": 1, "404": 1}
     assert payload["by_operation"]["get_overview"] == {"200": 1}
@@ -49,6 +50,7 @@ def test_record_and_get_round_trip(monkeypatch):
     payload = metrics.get_tsetmc_http_metrics()
 
     assert payload["event_count"] == 3
+    assert payload["total_requests"] == 3
     assert payload["total_by_status"] == {"200": 2, "404": 1}
     assert payload["by_operation"]["get_orderbook"] == {"200": 1, "404": 1}
 
@@ -70,4 +72,5 @@ def test_ltrim_keeps_only_last_n(monkeypatch):
     assert client.llen(metrics.REDIS_EVENTS_KEY) == 10
     payload = metrics.get_tsetmc_http_metrics()
     assert payload["event_count"] == 10
+    assert payload["total_requests"] == 15
     assert payload["total_by_status"] == {"200": 10}

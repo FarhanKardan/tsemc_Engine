@@ -15,6 +15,8 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
 
 - `GET /metrics/get_tsetmc_http`
   - Returns HTTP status-code histograms for the **last N** outbound TSETMC CDN requests (global window).
+  - `total_requests`: lifetime count of every outbound TSETMC HTTP call since startup (all Celery workers + API), stored in Redis (not limited to the last N window).
+  - `event_count` / `total_by_status` / `by_operation`: derived from the **last N** window only.
   - `total_by_status`: counts across all operations in that window.
   - `by_operation`: same counts split by client operation (`get_overview`, `get_orderbook`, `search_underlying`, `fetch_underlying`). Per-operation stats are derived from the global window, not separate per-op buffers.
   - `N` is set by env `TSETMC_HTTP_METRICS_LAST_N` (default 100, clamped 10–10000).
@@ -26,6 +28,8 @@ All metrics endpoints require the `api-token` header (same as other protected ro
 - `metrics:tsetmc_http:events`
   - Redis LIST (newest first) of JSON events `{ "op", "status", "ts" }`, trimmed to `TSETMC_HTTP_METRICS_LAST_N`.
   - Appended by `clients/tsetmc_client.py` on each `fetch_data` call (all Celery workers and the API process share this list).
+- `metrics:tsetmc_http:total_requests`
+  - Redis integer (INCR on each `fetch_data`). Monotonic cluster-wide total; resets when Redis data is cleared or Redis is recreated.
 - `metrics:staleness`
   - JSON payload updated by `services/tsetmc_service.py` during:
     - `process_queue()`

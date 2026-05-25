@@ -12,6 +12,7 @@ from core.redis_client import get_redis_client
 logger = get_logger()
 
 REDIS_EVENTS_KEY = "metrics:tsetmc_http:events"
+REDIS_TOTAL_REQUESTS_KEY = "metrics:tsetmc_http:total_requests"
 
 KNOWN_OPERATIONS = (
     "get_overview",
@@ -34,9 +35,21 @@ def get_http_metrics_window_size() -> int:
     return max(_MIN_WINDOW, min(_MAX_WINDOW, n))
 
 
+def _parse_total_requests(raw: Optional[Any]) -> int:
+    if raw is None:
+        return 0
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        return 0
+
+
 def build_tsetmc_http_metrics_payload(
     events: List[Dict[str, Any]],
     window_size: int,
+    total_requests: int = 0,
 ) -> Dict[str, Any]:
     total: Counter[str] = Counter()
     by_op: Dict[str, Counter[str]] = {op: Counter() for op in KNOWN_OPERATIONS}
@@ -57,6 +70,7 @@ def build_tsetmc_http_metrics_payload(
     return {
         "window_size": window_size,
         "event_count": len(events),
+        "total_requests": total_requests,
         "total_by_status": dict(total),
         "by_operation": {op: dict(counts) for op, counts in by_op.items()},
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -81,6 +95,7 @@ def record_tsetmc_http_event(operation: str, status_code: int) -> None:
         pipe = client.pipeline()
         pipe.lpush(REDIS_EVENTS_KEY, payload)
         pipe.ltrim(REDIS_EVENTS_KEY, 0, window_size - 1)
+        pipe.incr(REDIS_TOTAL_REQUESTS_KEY)
         pipe.execute()
     except Exception as e:
         logger.warning("record_tsetmc_http_event failed: %s", e)
@@ -93,6 +108,7 @@ def get_tsetmc_http_metrics() -> Dict[str, Any]:
         return build_tsetmc_http_metrics_payload([], window_size)
 
     events: List[Dict[str, Any]] = []
+    total_requests = 0
     try:
         raw_items = client.lrange(REDIS_EVENTS_KEY, 0, window_size - 1) or []
         for raw in raw_items:
@@ -102,7 +118,8 @@ def get_tsetmc_http_metrics() -> Dict[str, Any]:
                 events.append(json.loads(raw))
             except json.JSONDecodeError:
                 continue
+        total_requests = _parse_total_requests(client.get(REDIS_TOTAL_REQUESTS_KEY))
     except Exception as e:
         logger.warning("get_tsetmc_http_metrics failed: %s", e)
 
-    return build_tsetmc_http_metrics_payload(events, window_size)
+    return build_tsetmc_http_metrics_payload(events, window_size, total_requests)
