@@ -1,0 +1,3 @@
+[submodule "solon_strategy_framework"]
+	path = solon_strategy_framework
+	url = https://github.com/elia07/solon_stratgey_framework.git

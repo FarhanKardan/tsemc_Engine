@@ -57,15 +57,23 @@ Create a `.env` file or ensure the following environment variables are set (see 
 
 ### Using Docker Compose
 
+The strategy framework is included as a git submodule (`solon_strategy_framework`). After cloning this repo, initialize it:
+
+```bash
+git submodule update --init --recursive
+```
+
 To run the entire stack (Redis, Worker, Web App):
 
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
+
+Docker installs dependencies from `requirements-docker.txt` (editable `./solon_strategy_framework`). Local development from the `solon/` monorepo can keep using `requirements.txt` with `-e ../solon_strategy_framework`.
 
 ### Local Development
 
-1.  **Install Dependencies:**
+1.  **Install Dependencies** (from the parent `solon/` directory with the sibling framework, or after `git submodule update --init` use `requirements-docker.txt`):
     ```bash
     pip install -r requirements.txt
     ```

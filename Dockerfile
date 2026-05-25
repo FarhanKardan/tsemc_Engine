@@ -6,7 +6,8 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
-COPY requirements.txt .
+COPY requirements-docker.txt requirements.txt
+COPY solon_strategy_framework ./solon_strategy_framework
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
