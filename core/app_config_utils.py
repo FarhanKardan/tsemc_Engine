@@ -4,6 +4,7 @@ import os
 from typing import Any, Dict, List, Optional, TypedDict
 
 from core.redis_client import get_value_json
+from core.runtime_config import get_commission_defaults, get_config_no as resolve_config_no
 
 
 class CommissionRatesPct(TypedDict, total=False):
@@ -48,23 +49,28 @@ def get_commission_rates_pct_for_symbol(app_config: Dict[str, Any], *, symbol: s
     sym_cfg = cfg_map.get(sym) if isinstance(cfg_map, dict) and sym in cfg_map else None
     sym_cfg = sym_cfg if isinstance(sym_cfg, dict) else {}
 
-    def _get(key: str, env_key: str) -> Optional[float]:
+    defaults = get_commission_defaults(app_config) if isinstance(app_config, dict) else {}
+
+    def _get(key: str) -> Optional[float]:
         v = _to_float_or_none(sym_cfg.get(key))
         if v is not None:
             return v
-        return _to_float_or_none(os.getenv(env_key))
+        return defaults.get(key)
 
     return CommissionRatesPct(
-        underlying_buy=_get("underlying_buy", "DEFAULT_UNDERLYING_BUY_COMMISSION_PCT"),
-        underlying_sell=_get("underlying_sell", "DEFAULT_UNDERLYING_SELL_COMMISSION_PCT"),
-        option_buy=_get("option_buy", "DEFAULT_OPTION_BUY_COMMISSION_PCT"),
-        option_sell=_get("option_sell", "DEFAULT_OPTION_SELL_COMMISSION_PCT"),
+        underlying_buy=_get("underlying_buy"),
+        underlying_sell=_get("underlying_sell"),
+        option_buy=_get("option_buy"),
+        option_sell=_get("option_sell"),
     )
 
 
 def get_config_no_from_env() -> Optional[str]:
-    v = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
-    return str(v).strip() if v and str(v).strip() else None
+    """Active profile id: app_config.config_no (Redis/file), then CONFIG_NO env."""
+    app_config = get_value_json("app_config")
+    if isinstance(app_config, dict):
+        return resolve_config_no(app_config)
+    return resolve_config_no({})
 
 
 def get_allowed_stocks_from_config(
@@ -130,7 +136,7 @@ def get_effective_arb_underlyings_from_config(
     arb = get_arb_underlyings_from_config(app_config)
     if not arb:
         return []
-    cn = config_no if config_no is not None else get_config_no_from_env()
+    cn = config_no if config_no is not None else resolve_config_no(app_config)
     allowed = set(get_allowed_stocks_from_config(app_config, config_no=cn))
     return [s for s in arb if s in allowed]
 
@@ -151,7 +157,7 @@ def get_arb_underlyings_outside_allowed_from_config(
     arb = get_arb_underlyings_from_config(app_config)
     if not arb:
         return []
-    cn = config_no if config_no is not None else get_config_no_from_env()
+    cn = config_no if config_no is not None else resolve_config_no(app_config)
     allowed = set(get_allowed_stocks_from_config(app_config, config_no=cn))
     return [s for s in arb if s not in allowed]
 
@@ -173,7 +179,7 @@ def get_allowed_stocks(*, config_no: Optional[str] = None) -> List[str]:
     if not isinstance(app_config, dict):
         return []
 
-    cn = config_no if config_no is not None else get_config_no_from_env()
+    cn = config_no if config_no is not None else resolve_config_no(app_config)
     return get_allowed_stocks_from_config(app_config, config_no=cn)
 
 

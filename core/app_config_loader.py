@@ -32,8 +32,12 @@ def load_app_config(path: Optional[str] = None) -> Dict[str, Any]:
     if allowed_csv:
         base["allowed_stocks"] = _split_csv(allowed_csv)
     else:
-        # 2) Profile selection (CONFIG_NO) if present in config.
-        config_no = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
+        # 2) Profile selection: app_config.config_no, then env CONFIG_NO (legacy).
+        config_no = base.get("config_no")
+        if config_no is not None and str(config_no).strip():
+            config_no = str(config_no).strip()
+        else:
+            config_no = os.getenv("CONFIG_NO") or os.getenv("APP_CONFIG_NO")
         if config_no:
             profiles = base.get("allowed_stocks_by_config_no")
             if isinstance(profiles, dict) and str(config_no) in profiles:

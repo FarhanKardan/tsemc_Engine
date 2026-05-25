@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import copy
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+from core.app_config_loader import load_app_config
+from core.custom_logger import get_logger
+from core.redis_client import get_value_json, set_value
+
+logger = get_logger()
+
+REDIS_APP_CONFIG_KEY = "app_config"
+REDIS_VERSION_KEY = "app_config:version"
+
+ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
+    "allowed_ips",
+    "allowed_origins",
+    "incoming_api_key",
+    "reader_type",
+    "arb_underlyings",
+    "allowed_stocks",
+    "allowed_stocks_by_config_no",
+    "commissions_by_symbol",
+    "commissions_by_symbol_backup",
+    "metrics",
+    "stocks_configs",
+    "stocks_configs_backup",
+    "app_configs",
+    "config_no",
+    "sort_by",
+    "rate_limit_max_items",
+    "rate_limit_window",
+    "max_batch_size",
+    "commission_defaults",
+    "scheduling",
+    "tsetmc_http_metrics_last_n",
+}
+
+REDACTED_KEY = "***"
+
+REQUIRED_TOP_LEVEL_KEYS = ("incoming_api_key", "allowed_ips", "allowed_origins")
+
+
+class AppConfigValidationError(ValueError):
+    pass
+
+
+def get_app_config_path() -> Path:
+    return Path(os.getenv("APP_CONFIG_PATH") or "configs/app_config.json")
+
+
+def get_effective_app_config(*, redact_secrets: bool = False) -> Dict[str, Any]:
+    cfg = get_value_json(REDIS_APP_CONFIG_KEY)
+    if not isinstance(cfg, dict):
+        cfg = load_app_config()
+    if redact_secrets:
+        return redact_app_config_for_response(cfg)
+    return copy.deepcopy(cfg)
+
+
+def redact_app_config_for_response(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    out = copy.deepcopy(cfg)
+    if "incoming_api_key" in out:
+        out["incoming_api_key"] = REDACTED_KEY
+    return out
+
+
+def validate_app_config(payload: Any) -> Dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise AppConfigValidationError("app_config must be a JSON object")
+
+    unknown = set(payload.keys()) - ALLOWED_TOP_LEVEL_KEYS
+    if unknown:
+        raise AppConfigValidationError(f"unknown top-level keys: {sorted(unknown)}")
+
+    for key in REQUIRED_TOP_LEVEL_KEYS:
+        if key not in payload:
+            raise AppConfigValidationError(f"missing required key: {key}")
+
+    api_key = payload.get("incoming_api_key")
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise AppConfigValidationError("incoming_api_key must be a non-empty string")
+
+    for list_key in ("allowed_ips", "allowed_origins"):
+        val = payload.get(list_key)
+        if not isinstance(val, list) or not val:
+            raise AppConfigValidationError(f"{list_key} must be a non-empty list")
+        if not all(isinstance(x, str) for x in val):
+            raise AppConfigValidationError(f"{list_key} must contain strings only")
+
+    if "arb_underlyings" in payload and not isinstance(payload["arb_underlyings"], list):
+        raise AppConfigValidationError("arb_underlyings must be a list")
+
+    for int_key, min_val, max_val in (
+        ("rate_limit_max_items", 1, 1_000_000),
+        ("rate_limit_window", 1, 86_400),
+        ("max_batch_size", 1, 10_000),
+        ("tsetmc_http_metrics_last_n", 1, 100_000),
+    ):
+        if int_key in payload:
+            _validate_positive_int(payload[int_key], int_key, min_val, max_val)
+
+    scheduling = payload.get("scheduling")
+    if scheduling is not None:
+        if not isinstance(scheduling, dict):
+            raise AppConfigValidationError("scheduling must be an object")
+        if "fetch_default_seconds" in scheduling:
+            _validate_positive_int(
+                scheduling["fetch_default_seconds"],
+                "scheduling.fetch_default_seconds",
+                0,
+                86_400,
+            )
+        celery = scheduling.get("celery_beat")
+        if celery is not None:
+            if not isinstance(celery, dict):
+                raise AppConfigValidationError("scheduling.celery_beat must be an object")
+            for beat_key, interval in celery.items():
+                _validate_positive_int(
+                    interval,
+                    f"scheduling.celery_beat.{beat_key}",
+                    0,
+                    86_400,
+                )
+
+    commission_defaults = payload.get("commission_defaults")
+    if commission_defaults is not None and not isinstance(commission_defaults, dict):
+        raise AppConfigValidationError("commission_defaults must be an object")
+
+    return copy.deepcopy(payload)
+
+
+def _validate_positive_int(val: Any, field: str, min_val: int, max_val: int) -> None:
+    try:
+        n = int(val)
+    except (TypeError, ValueError) as e:
+        raise AppConfigValidationError(f"{field} must be an integer") from e
+    if n < min_val or n > max_val:
+        raise AppConfigValidationError(f"{field} must be between {min_val} and {max_val}")
+
+
+def _atomic_write_json(path: Path, data: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def set_app_config(payload: Dict[str, Any], *, config_path: Optional[Path] = None) -> Tuple[Dict[str, Any], str]:
+    """
+    Validate, persist to Redis and JSON file.
+    Returns (effective_config, config_source) where config_source is 'redis'.
+    """
+    validated = validate_app_config(payload)
+    path = config_path or get_app_config_path()
+
+    serialized = json.dumps(validated, ensure_ascii=False)
+    if set_value(REDIS_APP_CONFIG_KEY, serialized) is None:
+        raise RuntimeError("Failed to write app_config to Redis")
+
+    set_value(REDIS_VERSION_KEY, str(time.time()))
+    _atomic_write_json(path, validated)
+    logger.info("app_config updated (redis + %s)", path)
+    return validated, "redis"
+
+
+def get_config_source() -> str:
+    if get_value_json(REDIS_APP_CONFIG_KEY) is not None:
+        return "redis"
+    return "file"

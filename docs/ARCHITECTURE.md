@@ -84,10 +84,28 @@ The repo supports an underlying pipeline:
   - Returns HTTP status histograms for the last N TSETMC CDN requests plus cluster-wide `total_requests` (Redis keys `metrics:tsetmc_http:events`, `metrics:tsetmc_http:total_requests`); see `docs/METRICS.md`
 - **`GET /metrics/get_info`**
   - Full interval and scheduling config snapshot for production verification (see `docs/METRICS.md`)
+- **`GET /config/app_config`**
+  - Effective operational config from Redis (or file bootstrap). `incoming_api_key` is redacted.
+- **`PUT /config/app_config`**
+  - Full replace of operational config: validates allowlisted keys, writes Redis `app_config` and `configs/app_config.json`.
+
+## Configuration layers
+
+| Layer | Examples | Runtime API |
+|-------|----------|-------------|
+| `.env` | `REDIS_URL`, `CELERY_RESULT_BACKEND`, `READER_WEBHOOK_*`, `DEBUG` | No |
+| `configs/app_config.json` + Redis `app_config` | stocks, arb, commissions, rate limits, `scheduling`, `sort_by` | Yes (`GET`/`PUT /config/app_config`) |
+
+**Precedence** for operational keys: Redis `app_config` (after PUT) → JSON file at bootstrap → legacy `.env` fallbacks (`CONFIG_NO`, `FETCH_INTERVAL_SECONDS`, etc.).
+
+**Celery beat**: intervals are read from `app_config.scheduling.celery_beat` (or env fallback) when the worker process starts. After `PUT /config/app_config`, **restart Celery workers** for beat schedule changes to apply.
+
+**CORS / IP middleware**: `allowed_ips` and `allowed_origins` are loaded from file at API startup; changes via PUT require an API restart to affect middleware.
 
 ## Redis Keys (Important)
 
-- **`app_config`**: configuration (allowed stocks, per-stock settings, etc.)
+- **`app_config`**: operational configuration (allowed stocks, scheduling, rate limits, etc.)
+- **`app_config:version`**: timestamp written on each successful PUT
 - **`overview`**: merged overview + embedded orderbooks + timestamps
 - **`latest_optionchain`**: canonical nested option chain used by the app/API
 - **`underlying_overview`**: underlying snapshots keyed by `insCode` (contains `closingPriceInfo` payload)

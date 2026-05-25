@@ -1,0 +1,98 @@
+import json
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+from core.app_config_store import (
+    AppConfigValidationError,
+    get_effective_app_config,
+    redact_app_config_for_response,
+    set_app_config,
+    validate_app_config,
+)
+
+
+def _minimal_config(**overrides):
+    base = {
+        "allowed_ips": ["*"],
+        "allowed_origins": ["*"],
+        "incoming_api_key": "secret-key",
+        "reader_type": "IranStock",
+    }
+    base.update(overrides)
+    return base
+
+
+def test_validate_rejects_unknown_keys():
+    cfg = _minimal_config(unknown_field=1)
+    with pytest.raises(AppConfigValidationError, match="unknown"):
+        validate_app_config(cfg)
+
+
+def test_validate_requires_incoming_api_key():
+    cfg = _minimal_config()
+    del cfg["incoming_api_key"]
+    with pytest.raises(AppConfigValidationError, match="incoming_api_key"):
+        validate_app_config(cfg)
+
+
+def test_redact_incoming_api_key():
+    cfg = _minimal_config()
+    out = redact_app_config_for_response(cfg)
+    assert out["incoming_api_key"] == "***"
+
+
+def test_set_app_config_writes_redis_and_file(monkeypatch, tmp_path):
+    cfg = _minimal_config(sort_by="foo", config_no="2")
+    redis_store = {}
+
+    def fake_set(key, value):
+        redis_store[key] = value
+        return True
+
+    def fake_get_json(key):
+        raw = redis_store.get(key)
+        return json.loads(raw) if raw else None
+
+    monkeypatch.setattr("core.app_config_store.set_value", fake_set)
+    monkeypatch.setattr("core.app_config_store.get_value_json", fake_get_json)
+
+    path = tmp_path / "app_config.json"
+    effective, source = set_app_config(cfg, config_path=path)
+
+    assert source == "redis"
+    assert effective["sort_by"] == "foo"
+    assert path.exists()
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    assert on_disk["config_no"] == "2"
+    assert fake_get_json("app_config")["sort_by"] == "foo"
+
+
+def test_get_effective_app_config_prefers_redis(monkeypatch):
+    monkeypatch.setattr(
+        "core.app_config_store.get_value_json",
+        lambda key: {"incoming_api_key": "k", "allowed_ips": ["*"], "allowed_origins": ["*"]}
+        if key == "app_config"
+        else None,
+    )
+    monkeypatch.setattr("core.app_config_store.load_app_config", lambda: {"from": "file"})
+    cfg = get_effective_app_config()
+    assert cfg["incoming_api_key"] == "k"
+
+
+def test_commission_defaults_from_app_config(monkeypatch):
+    monkeypatch.delenv("DEFAULT_UNDERLYING_BUY_COMMISSION_PCT", raising=False)
+    from core.app_config_utils import get_commission_rates_pct_for_symbol
+
+    cfg = _minimal_config(
+        commission_defaults={
+            "underlying_buy": 0.5,
+            "underlying_sell": 0.6,
+            "option_buy": 0.7,
+            "option_sell": 0.8,
+        }
+    )
+    rates = get_commission_rates_pct_for_symbol(cfg, symbol="اهرم")
+    assert rates["underlying_buy"] == 0.5
+    assert rates["option_sell"] == 0.8

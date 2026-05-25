@@ -95,15 +95,23 @@ async def test_dispatch_opportunity_post_only(monkeypatch, sample_payload):
 
 
 def test_is_scan_arbitrage_enabled(monkeypatch):
+    cfg_disabled = {"scheduling": {"celery_beat": {"scan_arbitrage": 0}}}
+    assert is_scan_arbitrage_enabled(cfg_disabled) is False
+    cfg_enabled = {"scheduling": {"celery_beat": {"scan_arbitrage": 20}}}
+    assert is_scan_arbitrage_enabled(cfg_enabled) is True
     monkeypatch.setenv("SCAN_ARBITRAGE_TASK_INTERVAL", "0")
-    assert is_scan_arbitrage_enabled() is False
-    monkeypatch.setenv("SCAN_ARBITRAGE_TASK_INTERVAL", "20")
-    assert is_scan_arbitrage_enabled() is True
+    assert is_scan_arbitrage_enabled({}) is False
 
 
 def test_build_celery_beat_schedule_omits_scan_when_zero(monkeypatch):
-    monkeypatch.setenv("SCAN_ARBITRAGE_TASK_INTERVAL", "0")
-    monkeypatch.setenv("UPDATE_OVERVIEW_TASK_INTERVAL", "60")
-    schedule = build_celery_beat_schedule()
+    cfg = {
+        "scheduling": {
+            "celery_beat": {
+                "scan_arbitrage": 0,
+                "update_overview": 60,
+            }
+        }
+    }
+    schedule = build_celery_beat_schedule(cfg)
     assert "scan_arbitrage" not in schedule
     assert "update_overview" in schedule

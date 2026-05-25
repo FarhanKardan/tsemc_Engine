@@ -1,4 +1,17 @@
 from core.app_config_loader import load_app_config
+from core.app_config_store import (
+    AppConfigValidationError,
+    get_effective_app_config,
+    get_config_source,
+    set_app_config,
+)
+from core.app_config_store import (
+    AppConfigValidationError,
+    get_config_source,
+    get_effective_app_config,
+    redact_app_config_for_response,
+    set_app_config,
+)
 from fastapi import FastAPI, Query, Request, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -71,10 +84,7 @@ with open('configs/app_config.json', 'r',encoding="utf-8") as file:
 
 
 def _get_app_config() -> Dict[str, Any]:
-    cfg = get_value_json("app_config")
-    if isinstance(cfg, dict):
-        return cfg
-    return load_app_config()
+    return get_effective_app_config(redact_secrets=False)
 
 
 def _incoming_api_key() -> str:
@@ -118,6 +128,45 @@ async def get_reader_metadata(_: None = Depends(require_incoming_api_token)):
 @app.get("/reader/health", tags=["reader"], summary="Liveness probe", responses={})
 async def reader_health(_: None = Depends(require_incoming_api_token)):
     return {"status": True, "message": ""}
+
+
+@app.get(
+    "/config/app_config",
+    tags=["config"],
+    summary="Get effective app_config (incoming_api_key redacted)",
+    responses={},
+)
+async def get_app_config_endpoint(_: None = Depends(require_incoming_api_token)):
+    return {
+        "status": True,
+        "message": "",
+        "data": get_effective_app_config(redact_secrets=True),
+        "config_source": get_config_source(),
+    }
+
+
+@app.put(
+    "/config/app_config",
+    tags=["config"],
+    summary="Replace app_config (Redis + configs/app_config.json)",
+    responses={},
+)
+async def put_app_config_endpoint(
+    body: Dict[str, Any],
+    _: None = Depends(require_incoming_api_token),
+):
+    try:
+        effective, source = set_app_config(body)
+    except AppConfigValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    return {
+        "status": True,
+        "message": "app_config updated; restart Celery workers for beat interval changes",
+        "data": {**effective, "incoming_api_key": "***"},
+        "config_source": source,
+    }
 
 
 @app.on_event("startup")

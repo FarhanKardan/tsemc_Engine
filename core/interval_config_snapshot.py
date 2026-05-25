@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, TypedDict
 
@@ -11,8 +10,17 @@ from core.app_config_utils import (
     get_effective_arb_underlyings_from_config,
     get_staleness_thresholds_seconds,
 )
+from core.app_config_store import get_config_source
 from core.configurations import DEBUG, TEST_Mode
 from core.rate_limiter import RateLimiter
+from core.runtime_config import (
+    FETCH_DEFAULT_SECONDS,
+    get_celery_beat_interval_seconds,
+    get_fetch_default_seconds,
+    get_scan_arbitrage_interval_seconds,
+    get_sort_by,
+    is_scan_arbitrage_enabled,
+)
 
 
 class CeleryBeatTaskDef(TypedDict):
@@ -50,32 +58,6 @@ CELERY_BEAT_TASKS: List[CeleryBeatTaskDef] = [
 ]
 
 FETCH_DEFAULT_ENV_VAR = "FETCH_INTERVAL_SECONDS"
-FETCH_DEFAULT_SECONDS = 60
-
-SCAN_ARBITRAGE_ENV_VAR = "SCAN_ARBITRAGE_TASK_INTERVAL"
-SCAN_ARBITRAGE_DEFAULT_SECONDS = 20
-
-
-def get_scan_arbitrage_interval_seconds() -> int:
-    return _env_int(SCAN_ARBITRAGE_ENV_VAR, SCAN_ARBITRAGE_DEFAULT_SECONDS)
-
-
-def is_scan_arbitrage_enabled() -> bool:
-    return get_scan_arbitrage_interval_seconds() > 0
-
-
-def _env_raw(name: str) -> Optional[str]:
-    v = os.getenv(name)
-    if v is None:
-        return None
-    return str(v)
-
-
-def _env_int(name: str, default: int) -> int:
-    raw = os.getenv(name)
-    if raw is None or not str(raw).strip():
-        return default
-    return int(raw)
 
 
 def _celery_beat_entry_enabled(beat_key: str, interval_seconds: int) -> bool:
@@ -84,38 +66,46 @@ def _celery_beat_entry_enabled(beat_key: str, interval_seconds: int) -> bool:
     return True
 
 
-def _build_celery_beat_section() -> List[Dict[str, Any]]:
+def _build_celery_beat_section(app_config: Dict[str, Any]) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
+    scheduling = app_config.get("scheduling") if isinstance(app_config, dict) else None
+    celery_cfg = scheduling.get("celery_beat") if isinstance(scheduling, dict) else None
+
     for spec in CELERY_BEAT_TASKS:
-        env_var = spec["env_var"]
+        beat_key = spec["beat_key"]
         default_seconds = spec["default_seconds"]
-        env_raw = _env_raw(env_var)
-        interval_seconds = _env_int(env_var, default_seconds)
+        interval_seconds = get_celery_beat_interval_seconds(beat_key, app_config)
+        config_value = None
+        if isinstance(celery_cfg, dict) and beat_key in celery_cfg:
+            config_value = celery_cfg.get(beat_key)
         out.append(
             {
-                "beat_key": spec["beat_key"],
+                "beat_key": beat_key,
                 "task": spec["task"],
-                "env_var": env_var,
-                "env_raw": env_raw,
+                "env_var": spec["env_var"],
+                "config_value": config_value,
                 "interval_seconds": interval_seconds,
                 "default_seconds": default_seconds,
-                "enabled": _celery_beat_entry_enabled(spec["beat_key"], interval_seconds),
-                "beat_registered": _celery_beat_entry_enabled(spec["beat_key"], interval_seconds),
+                "enabled": _celery_beat_entry_enabled(beat_key, interval_seconds),
+                "beat_registered": _celery_beat_entry_enabled(beat_key, interval_seconds),
+                "note": "Celery beat schedule is fixed at worker start; restart workers after interval changes.",
             }
         )
     return out
 
 
-def build_celery_beat_schedule() -> Dict[str, Dict[str, Any]]:
+def build_celery_beat_schedule(app_config: Optional[Dict[str, Any]] = None) -> Dict[str, Dict[str, Any]]:
     """Beat entries for tasks with interval_seconds > 0 (scan_arbitrage omitted when <= 0)."""
+    from core.runtime_config import get_effective_app_config_dict
+
+    cfg = app_config if isinstance(app_config, dict) else get_effective_app_config_dict()
     schedule: Dict[str, Dict[str, Any]] = {}
     for spec in CELERY_BEAT_TASKS:
-        env_var = spec["env_var"]
-        default_seconds = spec["default_seconds"]
-        interval_seconds = _env_int(env_var, default_seconds)
-        if not _celery_beat_entry_enabled(spec["beat_key"], interval_seconds):
+        beat_key = spec["beat_key"]
+        interval_seconds = get_celery_beat_interval_seconds(beat_key, cfg)
+        if not _celery_beat_entry_enabled(beat_key, interval_seconds):
             continue
-        schedule[spec["beat_key"]] = {
+        schedule[beat_key] = {
             "task": spec["task"],
             "schedule": timedelta(seconds=interval_seconds),
             "args": (),
@@ -147,10 +137,16 @@ def _build_fetch_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     if isinstance(backup, dict):
         backup_count = len(backup)
 
+    default_seconds = get_fetch_default_seconds(app_config)
+    scheduling = app_config.get("scheduling")
+    config_fetch = None
+    if isinstance(scheduling, dict):
+        config_fetch = scheduling.get("fetch_default_seconds")
+
     return {
         "default_env_var": FETCH_DEFAULT_ENV_VAR,
-        "default_env_raw": _env_raw(FETCH_DEFAULT_ENV_VAR),
-        "default_interval_seconds": _env_int(FETCH_DEFAULT_ENV_VAR, FETCH_DEFAULT_SECONDS),
+        "default_config_value": config_fetch,
+        "default_interval_seconds": default_seconds,
         "default_default_seconds": FETCH_DEFAULT_SECONDS,
         "per_symbol": _extract_per_symbol_fetch_intervals(stocks_configs),
         "per_symbol_source": "app_config.stocks_configs",
@@ -165,13 +161,15 @@ def _build_fetch_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _build_rate_limit_section() -> Dict[str, Any]:
-    env_keys = ("RATE_LIMIT_MAX_ITEMS", "RATE_LIMIT_WINDOW", "MAX_BATCH_SIZE")
-    env_snapshot = {k: _env_raw(k) for k in env_keys}
+def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     limiter = RateLimiter()
     max_items, window, max_batch_size, config_source = limiter._resolve_limits()
     return {
-        "env": env_snapshot,
+        "app_config_keys": {
+            "rate_limit_max_items": app_config.get("rate_limit_max_items"),
+            "rate_limit_window": app_config.get("rate_limit_window"),
+            "max_batch_size": app_config.get("max_batch_size"),
+        },
         "effective": {
             "max_items": max_items,
             "window_seconds": window,
@@ -188,7 +186,7 @@ def _build_profile_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     effective_arb = get_effective_arb_underlyings_from_config(app_config, config_no=config_no)
     return {
         "config_no": config_no,
-        "config_no_env_vars": ["CONFIG_NO", "APP_CONFIG_NO"],
+        "config_no_sources": ["app_config.config_no", "CONFIG_NO", "APP_CONFIG_NO"],
         "allowed_stocks_count": len(allowed),
         "arb_underlyings_count": len(arb),
         "arb_underlyings_effective_count": len(effective_arb),
@@ -204,29 +202,34 @@ def build_interval_config_snapshot(app_config: Dict[str, Any]) -> Dict[str, Any]
     return {
         "generated_at": now.isoformat(),
         "process": {"service": "aggregator_api"},
-        "celery_beat": _build_celery_beat_section(),
+        "config_source": get_config_source(),
+        "celery_beat": _build_celery_beat_section(app_config),
         "fetch": _build_fetch_section(app_config),
         "metrics": {
             "staleness_thresholds_seconds": get_staleness_thresholds_seconds(app_config),
             "staleness_thresholds_source": "app_config.metrics",
         },
-        "rate_limit": _build_rate_limit_section(),
+        "rate_limit": _build_rate_limit_section(app_config),
         "profile": _build_profile_section(app_config),
         "runtime_flags": {
-            "SORT_BY": os.getenv("SORT_BY", "qTotTran5J_P"),
+            "SORT_BY": get_sort_by(app_config),
+            "scan_arbitrage_interval_seconds": get_scan_arbitrage_interval_seconds(app_config),
+            "scan_arbitrage_enabled": is_scan_arbitrage_enabled(app_config),
             "DEBUG": DEBUG,
             "TEST_Mode": TEST_Mode,
         },
+        "celery_restart_required_after_scheduling_put": True,
     }
 
 
 def build_interval_config_summary(app_config: Dict[str, Any]) -> Dict[str, Any]:
     """Compact summary for embedding in GET /metrics/get_staleness."""
-    celery = _build_celery_beat_section()
+    celery = _build_celery_beat_section(app_config)
     fetch = _build_fetch_section(app_config)
-    rate_limit = _build_rate_limit_section()
+    rate_limit = _build_rate_limit_section(app_config)
     profile = _build_profile_section(app_config)
     return {
+        "config_source": get_config_source(),
         "celery_beat_interval_seconds": {
             entry["beat_key"]: entry["interval_seconds"] for entry in celery
         },

@@ -16,6 +16,7 @@ from core.rate_limiter import RateLimiter
 from core.queue_manager import RedisQueueManager
 from core.app_config_utils import get_allowed_stocks
 from core.app_config_utils import get_staleness_thresholds_seconds
+from core.runtime_config import get_fetch_default_seconds, get_sort_by
 from services.staleness_metrics import build_staleness_metrics
 from core.debug_agent_log import agent_debug_log
 from utils.cache_timestamps import (
@@ -28,14 +29,6 @@ from utils.cache_timestamps import (
 
 logger = get_logger()
 STOCK_NAME_KEY = "lval30_UA"
-SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
-
-
-
-
-
-STOCK_NAME_KEY = "lval30_UA"
-SORT_BY = os.getenv("SORT_BY", "qTotTran5J_P")
 
 
 class TsetmcService:
@@ -490,8 +483,10 @@ class TsetmcService:
         # write overview if changed
         if changed:
             try:
-                self._redis_set("overview", json.dumps(sort_by_field(current_overview, SORT_BY, True)))
-                self._redis_set("underlying_overview", json.dumps(sort_by_field(underlying_overview, SORT_BY, True)))
+                app_cfg = get_value_json("app_config") or {}
+                sort_by = get_sort_by(app_cfg if isinstance(app_cfg, dict) else {})
+                self._redis_set("overview", json.dumps(sort_by_field(current_overview, sort_by, True)))
+                self._redis_set("underlying_overview", json.dumps(sort_by_field(underlying_overview, sort_by, True)))
                 self._redis_set(
                     "underlying_symbol_to_inscode",
                     json.dumps(underlying_symbol_to_inscode, ensure_ascii=False),
@@ -624,7 +619,7 @@ class TsetmcService:
                 "overview_instruments": len(current_overview),
                 "queue_length": self.queue_manager.get_queue_length(),
                 "available_tokens": self.rate_limiter.get_available_tokens(),
-                "fetch_interval_env": int(os.getenv("FETCH_INTERVAL_SECONDS", 60)),
+                "fetch_interval_default": get_fetch_default_seconds(app_config),
                 "stocks_configs_keys": len(app_config.get("stocks_configs") or {}),
             },
             hypothesis_id="A,B,C,D",
@@ -634,7 +629,7 @@ class TsetmcService:
         for key, value in current_overview.items():
             fetch_interval_seconds = app_config.get("stocks_configs", {}) \
                 .get(key, {}) \
-                .get("fetch_interval_seconds", int(os.getenv("FETCH_INTERVAL_SECONDS", 60)))
+                .get("fetch_interval_seconds", get_fetch_default_seconds(app_config))
 
             logger.info(f"Checking orderbook update for {key} with interval {fetch_interval_seconds} seconds")
 
@@ -759,7 +754,7 @@ class TsetmcService:
 
             fetch_interval_seconds = app_config.get("app_configs", {}) \
                 .get(underlying_key, {}) \
-                .get("fetch_interval_seconds", int(os.getenv("FETCH_INTERVAL_SECONDS", 60)))
+                .get("fetch_interval_seconds", get_fetch_default_seconds(app_config))
 
             logger.info(f"Checking underlying update for {underlying_key} with interval {fetch_interval_seconds} seconds")
             

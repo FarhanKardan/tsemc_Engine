@@ -37,10 +37,8 @@ def test_build_interval_config_snapshot_celery_env(monkeypatch, app_config_sampl
     snap = build_interval_config_snapshot(app_config_sample)
 
     overview = next(x for x in snap["celery_beat"] if x["beat_key"] == "update_overview")
-    assert overview["env_raw"] == "7"
     assert overview["interval_seconds"] == 7
 
-    assert snap["fetch"]["default_env_raw"] == "3"
     assert snap["fetch"]["default_interval_seconds"] == 3
     assert snap["fetch"]["per_symbol"] == {"اهرم1028": 10}
     assert snap["fetch"]["stocks_configs_backup_keys_count"] == 1
@@ -85,6 +83,8 @@ def test_get_staleness_includes_config_summary(client, monkeypatch):
         return None
 
     monkeypatch.setattr(main, "get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.app_config_store.get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.redis_client.get_value_json", fake_get_value_json)
     monkeypatch.setenv("CONFIG_NO", "1")
 
     r = client.get("/metrics/get_staleness", headers={"api-token": "test-token-123"})
@@ -105,4 +105,6 @@ def client(monkeypatch):
         return None
 
     monkeypatch.setattr(main, "get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.app_config_store.get_value_json", fake_get_value_json)
+    monkeypatch.setattr("core.redis_client.get_value_json", fake_get_value_json)
     return TestClient(main.app)

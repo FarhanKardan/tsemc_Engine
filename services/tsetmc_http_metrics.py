@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from core.custom_logger import get_logger
 from core.redis_client import get_redis_client
+from core.runtime_config import get_tsetmc_http_metrics_last_n
 
 logger = get_logger()
 
@@ -27,11 +28,7 @@ _DEFAULT_WINDOW = 100
 
 
 def get_http_metrics_window_size() -> int:
-    raw = os.getenv("TSETMC_HTTP_METRICS_LAST_N", str(_DEFAULT_WINDOW))
-    try:
-        n = int(raw)
-    except (TypeError, ValueError):
-        n = _DEFAULT_WINDOW
+    n = get_tsetmc_http_metrics_last_n()
     return max(_MIN_WINDOW, min(_MAX_WINDOW, n))
 
 
