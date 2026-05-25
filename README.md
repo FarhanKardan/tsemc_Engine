@@ -73,6 +73,25 @@ docker compose up -d --build
 
 Docker installs dependencies from `requirements-docker.txt` (editable `./solon_strategy_framework`). Local development from the `solon/` monorepo can keep using `requirements.txt` with `-e ../solon_strategy_framework`.
 
+### Production Docker Compose (bare-metal)
+
+For a Linux VPS with four CPUs, use [`compose-prod.yaml`](compose-prod.yaml). It runs three Celery workers on dedicated queues (`arb`, `pipeline`, `queue`), pins services with `cpuset`, mounts host `logs/` into containers, and does not bind-mount source (no `--reload`).
+
+```bash
+mkdir -p logs/arb_opportunities
+docker compose -f compose-prod.yaml up -d --build
+```
+
+| Service | Celery queue / role | CPU |
+|---------|---------------------|-----|
+| `aggregator_node` | FastAPI | 0 (shared with arb) |
+| `celery_worker_arb` | `scan_arbitrage` | 0 |
+| `celery_worker_pipeline` | `update_overview`, `update_orderbook` | 1 |
+| `celery_worker_queue` | `process_queue` | 2 |
+| `redis`, `celery_beat` | broker + scheduler | 3 |
+
+Per-worker JSONL logs: `logs/celery_arb.log.jsonl`, `logs/celery_pipeline.log.jsonl`, `logs/celery_queue.log.jsonl`. Set `DEBUG=false` in `.env` or via compose `environment` for production logging.
+
 ### Local Development
 
 1.  **Install Dependencies** (from the parent `solon/` directory with the sibling framework, or after `git submodule update --init` use `requirements-docker.txt`):

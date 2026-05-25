@@ -86,7 +86,19 @@ def setup_logging(auto_setup: bool = False):
     with open(config_file) as f:
         config = json.load(f)
 
+    if not debug_env:
+        _apply_celery_log_basename(config)
+
     logging.config.dictConfig(config)
+
+
+def _apply_celery_log_basename(config: dict) -> None:
+    """Set per-worker Celery log file from CELERY_LOG_BASENAME (prod compose)."""
+    basename = os.getenv("CELERY_LOG_BASENAME", "celery_worker")
+    handlers = config.get("handlers") or {}
+    file_json = handlers.get("file_json")
+    if isinstance(file_json, dict):
+        file_json["filename"] = f"logs/{basename}.log.jsonl"
 
     # If you use a QueueHandler + QueueListener in your config:
     # listener = getattr(logging.getLogger(), "listener", None)

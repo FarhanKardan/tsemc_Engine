@@ -32,7 +32,7 @@ services:
       dockerfile: Dockerfile
     container_name: celery_worker_reader
     restart: always
-    command: celery -A workers.celery_worker.celery_app worker --loglevel=INFO --concurrency=4
+    command: celery -A workers.celery_worker.celery_app worker --loglevel=INFO --concurrency=4 -Q arb,pipeline,queue
     volumes:
       - .:/app
     env_file:

@@ -1,5 +1,6 @@
 import os
 from celery import Celery
+from kombu import Queue
 from celery.signals import after_setup_logger, after_setup_task_logger
 from core.custom_logger import setup_logging, get_logger, MyJSONFormatter
 from core.redis_client import init as redis_init
@@ -48,6 +49,18 @@ celery_app.conf.result_expires = 60
 celery_app.conf.timezone = 'Asia/Tehran'
 celery_app.conf.enable_utc = False
 celery_app.conf.worker_hijack_root_logger = False
+
+celery_app.conf.task_queues = (
+    Queue("arb"),
+    Queue("pipeline"),
+    Queue("queue"),
+)
+celery_app.conf.task_routes = {
+    "tasks.scan_arbitrage": {"queue": "arb"},
+    "tasks.update_overview": {"queue": "pipeline"},
+    "tasks.update_orderbook": {"queue": "pipeline"},
+    "tasks.process_queue": {"queue": "queue"},
+}
 
 # Connect signals
 after_setup_logger.connect(configure_celery_logging)

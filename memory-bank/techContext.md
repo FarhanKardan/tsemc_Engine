@@ -26,5 +26,6 @@ Pinned in `requirements.txt` (FastAPI 0.110.x, Celery 5.3.x, Redis 5.0.x, etc.).
 
 ## Running locally
 
-- Docker Compose stack: `compose.yaml` (Redis, worker, app as documented in README).
+- Docker Compose stack: `compose.yaml` (Redis, single Celery worker with `--concurrency=4`, app with bind mount and `--reload`).
+- Production bare-metal: `compose-prod.yaml` — three workers (`-Q arb|pipeline|queue`), `cpuset` across four CPUs, `./logs:/app/logs`, no source bind mount. Task routes in `core/celery/app.py`; per-worker logs via `CELERY_LOG_BASENAME`.
 - Local: `pip install -r requirements.txt`, Redis up, Celery worker, optionally `uvicorn main:app --reload`.
