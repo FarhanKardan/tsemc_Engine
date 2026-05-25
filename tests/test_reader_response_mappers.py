@@ -53,6 +53,10 @@ def test_map_option_chain_minimal():
                 "calls_volume": 4,
                 "puts_insCode": "pi",
                 "calls_insCode": "ci",
+                "last_fetched_timestamp": 100,
+                "last_fetched_datetime": "fetch-t",
+                "last_changed_timestamp": 90,
+                "last_changed_datetime": "change-t",
                 "put_orderbook": {"bestLimits": [], "last_fetched_timestamp": 9, "last_fetched_datetime": "t", "last_changed_timestamp": 9, "last_changed_datetime": "t"},
                 "call_orderbook": {"bestLimits": [], "last_fetched_timestamp": 9, "last_fetched_datetime": "t", "last_changed_timestamp": 9, "last_changed_datetime": "t"},
                 "puts_sell_price": 2,
@@ -69,6 +73,10 @@ def test_map_option_chain_minimal():
     assert len(g.expiries[0].strikes) == 1
     s = g.expiries[0].strikes[0]
     assert s.strike == 12000.0
+    assert s.last_fetched_timestamp == 100
+    assert s.last_fetched_datetime == "fetch-t"
+    assert s.last_changed_timestamp == 90
+    assert s.last_changed_datetime == "change-t"
     assert s.puts_bid == 0
     assert s.calls_ask == 11
 

@@ -2,6 +2,10 @@
   "20260218": {
     "12000": {
       "strike_price": 12000,
+      "last_fetched_timestamp": 1771437143,
+      "last_fetched_datetime": "2026/02/18T21:22:23",
+      "last_changed_timestamp": 1771437143,
+      "last_changed_datetime": "2026/02/18T21:22:23",
       "puts_contract_name": "طهرم1114",
       "calls_contract_name": "ضهرم1114",
       "puts_open_interests": 10592,

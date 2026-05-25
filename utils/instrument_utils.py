@@ -47,7 +47,11 @@ def get_info_for_optionchain_item(item: dict) -> dict:
         "puts_sell_price": item.get("pMeOf_P", 0),
         "puts_buy_price": item.get("pMeDem_P", 0),
         "calls_sell_price": item.get("pMeOf_C", 0),
-        "calls_buy_price": item.get("pMeDem_C", 0)
+        "calls_buy_price": item.get("pMeDem_C", 0),
+        "last_fetched_timestamp": item.get("last_fetched_timestamp", 0),
+        "last_fetched_datetime": item.get("last_fetched_datetime", ""),
+        "last_changed_timestamp": item.get("last_changed_timestamp", 0),
+        "last_changed_datetime": item.get("last_changed_datetime", ""),
     }
 
 

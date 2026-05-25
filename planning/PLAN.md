@@ -30,6 +30,10 @@ Canonical option chain (from `/overview/get_optionchain`, Redis `latest_optionch
     "20251217": {
       "13000": {
         "strike_price": 13000,
+        "last_fetched_timestamp": 0,
+        "last_fetched_datetime": "",
+        "last_changed_timestamp": 0,
+        "last_changed_datetime": "",
         "puts_contract_name": "طهرم9012",
         "calls_contract_name": "ضهرم9012",
         "put_orderbook": {"bestLimits": [], "last_fetched_timestamp": 0, "last_fetched_datetime": "", "last_changed_timestamp": 0, "last_changed_datetime": ""},

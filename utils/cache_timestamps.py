@@ -63,6 +63,72 @@ def underlying_data_changed(old: Optional[Dict[str, Any]], new: Optional[Dict[st
     return not _payload_equal(old_data, new_data)
 
 
+def _valid_timestamp(ts: Any) -> Optional[int]:
+    try:
+        value = int(ts)
+    except (TypeError, ValueError):
+        return None
+    if value <= 0:
+        return None
+    return value
+
+
+def ensure_changed_defaults(target: Dict[str, Any]) -> None:
+    """Ensure last_changed_* exist (0 / empty) when content has not changed yet."""
+    if "last_changed_timestamp" not in target:
+        target["last_changed_timestamp"] = 0
+    if "last_changed_datetime" not in target:
+        target["last_changed_datetime"] = ""
+
+
+def _stamp_candidates(row: Dict[str, Any]) -> list[Dict[str, Any]]:
+    candidates: list[Dict[str, Any]] = [row]
+    put_ob = row.get("put_orderbook")
+    if isinstance(put_ob, dict):
+        candidates.append(put_ob)
+    call_ob = row.get("call_orderbook")
+    if isinstance(call_ob, dict):
+        candidates.append(call_ob)
+    return candidates
+
+
+def recompute_strike_aggregate_stamps(row: Dict[str, Any]) -> None:
+    """
+    Roll up last_fetched_* / last_changed_* on an overview strike row from itself and nested books.
+    """
+    best_fetched_ts: Optional[int] = None
+    best_fetched_dt = ""
+    best_changed_ts: Optional[int] = None
+    best_changed_dt = ""
+
+    for candidate in _stamp_candidates(row):
+        fetched_ts = _valid_timestamp(candidate.get("last_fetched_timestamp"))
+        if fetched_ts is not None and (best_fetched_ts is None or fetched_ts > best_fetched_ts):
+            best_fetched_ts = fetched_ts
+            dt = candidate.get("last_fetched_datetime")
+            best_fetched_dt = dt if isinstance(dt, str) else ""
+
+        changed_ts = _valid_timestamp(candidate.get("last_changed_timestamp"))
+        if changed_ts is not None and (best_changed_ts is None or changed_ts > best_changed_ts):
+            best_changed_ts = changed_ts
+            dt = candidate.get("last_changed_datetime")
+            best_changed_dt = dt if isinstance(dt, str) else ""
+
+    if best_fetched_ts is not None:
+        row["last_fetched_timestamp"] = best_fetched_ts
+        row["last_fetched_datetime"] = best_fetched_dt
+    else:
+        row.setdefault("last_fetched_timestamp", 0)
+        row.setdefault("last_fetched_datetime", "")
+
+    if best_changed_ts is not None:
+        row["last_changed_timestamp"] = best_changed_ts
+        row["last_changed_datetime"] = best_changed_dt
+    else:
+        row["last_changed_timestamp"] = 0
+        row["last_changed_datetime"] = ""
+
+
 def apply_fetch_and_change_stamps(
     target: Dict[str, Any],
     *,
@@ -78,3 +144,5 @@ def apply_fetch_and_change_stamps(
     if content_changed:
         target["last_changed_timestamp"] = now_ts
         target["last_changed_datetime"] = now_dt
+    else:
+        ensure_changed_defaults(target)

@@ -22,6 +22,7 @@ from utils.cache_timestamps import (
     apply_fetch_and_change_stamps,
     orderbook_changed,
     overview_row_changed,
+    recompute_strike_aggregate_stamps,
     underlying_data_changed,
 )
 
@@ -306,6 +307,7 @@ class TsetmcService:
                             now_dt=ob_dt,
                             content_changed=row_changed,
                         )
+                        recompute_strike_aggregate_stamps(current_overview[instrument_name])
 
                         # Persist raw-symbol -> insCode mapping for consumers (so they can query by symbol or insCode)
                         # underlying_symbol = None
@@ -377,6 +379,7 @@ class TsetmcService:
                         now_dt=ob_dt,
                         content_changed=book_changed,
                     )
+                recompute_strike_aggregate_stamps(current_overview[instrument_name])
                 orderbook_applied += 1
                 row = current_overview.get(instrument_name) or {}
                 if ahrm_ob_sample is None and get_instrument_name(row) == "اهرم":

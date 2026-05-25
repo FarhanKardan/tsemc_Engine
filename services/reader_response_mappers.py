@@ -93,6 +93,10 @@ def _map_strike_row(row: Any) -> Optional[OptionStrikeGeneric]:
         return None
     return OptionStrikeGeneric(
         strike=sp,
+        last_fetched_timestamp=_as_int(row.get("last_fetched_timestamp")),
+        last_fetched_datetime=_as_str(row.get("last_fetched_datetime")),
+        last_changed_timestamp=_as_int(row.get("last_changed_timestamp")),
+        last_changed_datetime=_as_str(row.get("last_changed_datetime")),
         puts_contract_name=_as_str(row.get("puts_contract_name")),
         calls_contract_name=_as_str(row.get("calls_contract_name")),
         puts_open_interests=_as_int(row.get("puts_open_interests")),
