@@ -5,6 +5,7 @@
   "rate_limit_max_items": 2000,
   "rate_limit_window": 60,
   "max_batch_size": 300,
+  "max_concurrent_http": 50,
   "tsetmc_http_metrics_last_n": 2000,
   "tsetmc_http_metrics_last_m": 50,
   "arb_underlyings": [],

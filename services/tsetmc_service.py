@@ -19,6 +19,7 @@ from core.app_config_utils import get_staleness_thresholds_seconds
 from core.runtime_config import get_fetch_default_seconds, get_sort_by
 from services.staleness_metrics import build_staleness_metrics
 from core.debug_agent_log import agent_debug_log
+from core.queue_dedupe import item_dedupe_key
 from utils.cache_timestamps import (
     apply_fetch_and_change_stamps,
     orderbook_changed,
@@ -136,6 +137,38 @@ class TsetmcService:
             logger.exception(f"_fetch_underlying: failed to fetch underlying for {insCode}: {e}")
             return None
 
+    async def _fetch_for_queue_item(self, item: QueueItemModel):
+        if item.type == QueueTypeENUM.OVERVIEW:
+            return await self._update_overview()
+        if item.type == QueueTypeENUM.ORDERBOOK:
+            return await self._get_orderbook(item.data.id)
+        if item.type == QueueTypeENUM.SEARCH_UNDERLYING:
+            symbol = None
+            if isinstance(item.data, dict):
+                symbol = item.data.get("instrument")
+            else:
+                symbol = getattr(item.data, "instrument", None)
+            return await self._search_underlying(symbol or item.instrument)
+        if item.type == QueueTypeENUM.FETCH_UNDERLYING:
+            inscode = None
+            if isinstance(item.data, dict):
+                inscode = item.data.get("insCode")
+            else:
+                inscode = getattr(item.data, "insCode", None)
+            return await self._fetch_underlying(inscode or item.instrument)
+        return None
+
+    @staticmethod
+    def _fetch_http_success(item_type: QueueTypeENUM, result) -> bool:
+        if isinstance(result, Exception):
+            return False
+        if item_type == QueueTypeENUM.ORDERBOOK:
+            return bool(result)
+        return result is not None
+
+    def _finish_queue_item(self, raw_payload) -> None:
+        self.queue_manager.remove_from_processing(raw_payload)
+
     # -------------------------
     # Consumer
     # -------------------------
@@ -182,43 +215,31 @@ class TsetmcService:
             if not queue_items:
                 return
 
-            self.rate_limiter.consume(len(queue_items))
-
-        # build coroutines
-        coros = []
-        valid_items = []
-        raw_payloads = []
-
+        # In-batch dedupe: one HTTP fetch per dedupe key
+        groups: dict[str, list] = {}
         for item, raw_payload in queue_items:
-            valid_items.append(item)
-            raw_payloads.append(raw_payload)
+            key = item_dedupe_key(item)
+            groups.setdefault(key, []).append((item, raw_payload))
 
-            if item.type == QueueTypeENUM.OVERVIEW:
-                coros.append(self._update_overview())
-            elif item.type == QueueTypeENUM.ORDERBOOK:
-                coros.append(self._get_orderbook(item.data.id))
-            elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
-                symbol = None
-                if isinstance(item.data, dict):
-                    symbol = item.data.get("instrument")
-                else:
-                    symbol = getattr(item.data, "instrument", None)
-                coros.append(self._search_underlying(symbol or item.instrument))
-            elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
-                inscode = None
-                if isinstance(item.data, dict):
-                    inscode = item.data.get("insCode")
-                else:
-                    inscode = getattr(item.data, "insCode", None)
-                coros.append(self._fetch_underlying(inscode or item.instrument))
-            else:
-                async def _noop(): return None
-                coros.append(_noop())
+        fetch_keys = list(groups.keys())
+        coros = [self._fetch_for_queue_item(groups[key][0][0]) for key in fetch_keys]
+        fetch_results = await asyncio.gather(*coros, return_exceptions=True)
+        result_by_key = dict(zip(fetch_keys, fetch_results))
 
-        results = await asyncio.gather(*coros, return_exceptions=True)
+        success_count = sum(
+            1
+            for key in fetch_keys
+            if self._fetch_http_success(groups[key][0][0].type, result_by_key[key])
+        )
+        if success_count > 0:
+            self.rate_limiter.consume(success_count)
+
+        valid_items = [item for item, _ in queue_items]
+        raw_payloads = [raw for _, raw in queue_items]
 
         orderbook_applied = 0
         orderbook_errors = 0
+        items_acked_dropped = 0
         ahrm_ob_sample = None
 
         # load current overview
@@ -259,200 +280,186 @@ class TsetmcService:
 
         changed = False
 
-        for raw_payload, item, result in zip(raw_payloads, valid_items, results):
-            if isinstance(result, Exception):
-                logger.exception(f"Error processing queue item {item}: {result}")
-                continue
+        for raw_payload, item in zip(raw_payloads, valid_items):
+            result = result_by_key[item_dedupe_key(item)]
+            try:
+                if isinstance(result, Exception):
+                    logger.exception(f"Error processing queue item {item}: {result}")
+                    items_acked_dropped += 1
+                    continue
 
-            # Process overview
-            if item.type == QueueTypeENUM.OVERVIEW:
-                overview_items = result or []
-                for ov_item in overview_items:
-                    try:
-                        instrument_name = get_contract_name(ov_item)
-                    except Exception:
-                        continue
+                # Process overview
+                if item.type == QueueTypeENUM.OVERVIEW:
+                    overview_items = result or []
+                    for ov_item in overview_items:
+                        try:
+                            instrument_name = get_contract_name(ov_item)
+                        except Exception:
+                            continue
 
-                    if ov_item[STOCK_NAME_KEY] in allowed_stocks:
-                        old_row = current_overview.get(instrument_name)
-                        if instrument_name in current_overview:
-                            for key, value in ov_item.items():
-                                current_overview[instrument_name][key] = value
-                        else:
-                            current_overview[instrument_name] = dict(ov_item)
+                        if ov_item[STOCK_NAME_KEY] in allowed_stocks:
+                            old_row = current_overview.get(instrument_name)
+                            if instrument_name in current_overview:
+                                for key, value in ov_item.items():
+                                    current_overview[instrument_name][key] = value
+                            else:
+                                current_overview[instrument_name] = dict(ov_item)
 
-                        if "put_orderbook" not in current_overview[instrument_name]:
-                            current_overview[instrument_name]["put_orderbook"] = {}
-                        if "call_orderbook" not in current_overview[instrument_name]:
-                            current_overview[instrument_name]["call_orderbook"] = {}
+                            if "put_orderbook" not in current_overview[instrument_name]:
+                                current_overview[instrument_name]["put_orderbook"] = {}
+                            if "call_orderbook" not in current_overview[instrument_name]:
+                                current_overview[instrument_name]["call_orderbook"] = {}
 
-                        # Some overview rows may not include uaInsCode (tests / partial payloads).
-                        # Keep this optional and prefer explicit underlying jobs for durability.
-                        if "underlying_code" not in current_overview[instrument_name]:
-                            current_overview[instrument_name]["underlying_code"] = current_overview[instrument_name].get("uaInsCode")
+                            if "underlying_code" not in current_overview[instrument_name]:
+                                current_overview[instrument_name]["underlying_code"] = current_overview[instrument_name].get("uaInsCode")
 
-                        ob_ts = int(time())
-                        ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                        row_changed = overview_row_changed(old_row, current_overview[instrument_name])
-                        apply_fetch_and_change_stamps(
-                            current_overview[instrument_name],
-                            now_ts=ob_ts,
-                            now_dt=ob_dt,
-                            content_changed=row_changed,
-                        )
-                        recompute_strike_aggregate_stamps(current_overview[instrument_name])
-
-                        # Persist raw-symbol -> insCode mapping for consumers (so they can query by symbol or insCode)
-                        # underlying_symbol = None
-                        # if isinstance(item.data, dict):
-                        #     underlying_symbol = item.data.get("instrument")
-                        # else:
-                        #     underlying_symbol = getattr(item.data, "instrument", None)
-                        # if underlying_symbol:
-                        #     underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
-
-                        # underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = current_overview[instrument_name]["uaInsCode"]
-
-                        # if current_overview[instrument_name]["uaInsCode"] not in underlying_overview:
-                        #     underlying_overview[current_overview[instrument_name]["uaInsCode"]] = {}
-
-                        ua_inscode = current_overview[instrument_name].get("uaInsCode")
-                        if ua_inscode:
-                            underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = ua_inscode
-                            if ua_inscode not in underlying_overview:
-                                underlying_overview[ua_inscode] = {}
-
-                        # Only touch underlying_overview when uaInsCode exists (some overview rows/tests omit it).
-                        if ua_inscode and ua_inscode in underlying_overview:
-                            old_under = underlying_overview.get(ua_inscode)
-                            if "data" not in underlying_overview[ua_inscode]:
-                                underlying_overview[ua_inscode]["data"] = {}
-                            under_changed = underlying_data_changed(old_under, underlying_overview[ua_inscode])
+                            ob_ts = int(time())
+                            ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                            row_changed = overview_row_changed(old_row, current_overview[instrument_name])
                             apply_fetch_and_change_stamps(
-                                underlying_overview[ua_inscode],
+                                current_overview[instrument_name],
                                 now_ts=ob_ts,
                                 now_dt=ob_dt,
-                                content_changed=under_changed,
+                                content_changed=row_changed,
                             )
+                            recompute_strike_aggregate_stamps(current_overview[instrument_name])
 
+                            ua_inscode = current_overview[instrument_name].get("uaInsCode")
+                            if ua_inscode:
+                                underlying_symbol_to_inscode[get_instrument_name(current_overview[instrument_name])] = ua_inscode
+                                if ua_inscode not in underlying_overview:
+                                    underlying_overview[ua_inscode] = {}
 
+                            if ua_inscode and ua_inscode in underlying_overview:
+                                old_under = underlying_overview.get(ua_inscode)
+                                if "data" not in underlying_overview[ua_inscode]:
+                                    underlying_overview[ua_inscode]["data"] = {}
+                                under_changed = underlying_data_changed(old_under, underlying_overview[ua_inscode])
+                                apply_fetch_and_change_stamps(
+                                    underlying_overview[ua_inscode],
+                                    now_ts=ob_ts,
+                                    now_dt=ob_dt,
+                                    content_changed=under_changed,
+                                )
 
+                            changed = True
+
+                # Process orderbook
+                elif item.type == QueueTypeENUM.ORDERBOOK:
+                    orderbook = result
+                    if not orderbook:
+                        orderbook_errors += 1
+                        items_acked_dropped += 1
+                        logger.warning(f"Empty orderbook for queue item {item}")
+                        continue
+
+                    instrument_name = item.instrument
+                    if instrument_name not in current_overview:
+                        current_overview[instrument_name] = {}
+
+                    ob_ts = int(time())
+                    ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                    if item.data.orderbook_type == OrderBookENUM.CALL:
+                        old_ob = current_overview[instrument_name].get("call_orderbook")
+                        book_changed = orderbook_changed(old_ob, orderbook)
+                        current_overview[instrument_name]["call_orderbook"] = orderbook
+                        apply_fetch_and_change_stamps(
+                            current_overview[instrument_name]["call_orderbook"],
+                            now_ts=ob_ts,
+                            now_dt=ob_dt,
+                            content_changed=book_changed,
+                        )
+                    else:
+                        old_ob = current_overview[instrument_name].get("put_orderbook")
+                        book_changed = orderbook_changed(old_ob, orderbook)
+                        current_overview[instrument_name]["put_orderbook"] = orderbook
+                        apply_fetch_and_change_stamps(
+                            current_overview[instrument_name]["put_orderbook"],
+                            now_ts=ob_ts,
+                            now_dt=ob_dt,
+                            content_changed=book_changed,
+                        )
+                    recompute_strike_aggregate_stamps(current_overview[instrument_name])
+                    orderbook_applied += 1
+                    row = current_overview.get(instrument_name) or {}
+                    if ahrm_ob_sample is None and get_instrument_name(row) == "اهرم":
+                        side_key = (
+                            "call_orderbook"
+                            if item.data.orderbook_type == OrderBookENUM.CALL
+                            else "put_orderbook"
+                        )
+                        ob = row.get(side_key) or {}
+                        ahrm_ob_sample = {
+                            "instrument_key": instrument_name,
+                            "side": item.data.orderbook_type.name,
+                            "last_fetched_timestamp": ob.get("last_fetched_timestamp"),
+                            "last_fetched_datetime": ob.get("last_fetched_datetime"),
+                            "last_changed_timestamp": ob.get("last_changed_timestamp"),
+                            "last_changed_datetime": ob.get("last_changed_datetime"),
+                        }
                     changed = True
 
-            # Process orderbook
-            elif item.type == QueueTypeENUM.ORDERBOOK:
-                orderbook = result
-                if not orderbook:
-                    orderbook_errors += 1
-                    continue
+                elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
+                    underlying = result
+                    if underlying == {}:
+                        items_acked_dropped += 1
+                        logger.warning(f"Empty underlying search for queue item {item}")
+                        continue
 
-                instrument_name = item.instrument
-                if instrument_name not in current_overview:
-                    current_overview[instrument_name] = {}
+                    instrument_name = item.instrument
+                    if instrument_name not in current_overview:
+                        current_overview[instrument_name] = {}
 
-                ob_ts = int(time())
-                ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                if item.data.orderbook_type == OrderBookENUM.CALL:
-                    old_ob = current_overview[instrument_name].get("call_orderbook")
-                    book_changed = orderbook_changed(old_ob, orderbook)
-                    current_overview[instrument_name]["call_orderbook"] = orderbook
+                    current_overview[instrument_name]["underlying_code"] = underlying["insCode"]
+
+                    underlying_symbol = None
+                    if isinstance(item.data, dict):
+                        underlying_symbol = item.data.get("instrument")
+                    else:
+                        underlying_symbol = getattr(item.data, "instrument", None)
+                    if underlying_symbol:
+                        underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
+
+                    if underlying["insCode"] not in underlying_overview:
+                        underlying_overview[underlying["insCode"]] = {}
+
+                    ins_code = underlying["insCode"]
+                    old_under = underlying_overview.get(ins_code)
+                    underlying_overview[ins_code]["data"] = underlying
+                    ob_ts = int(time())
+                    ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                    under_changed = underlying_data_changed(old_under, underlying_overview[ins_code])
                     apply_fetch_and_change_stamps(
-                        current_overview[instrument_name]["call_orderbook"],
+                        underlying_overview[ins_code],
                         now_ts=ob_ts,
                         now_dt=ob_dt,
-                        content_changed=book_changed,
+                        content_changed=under_changed,
                     )
-                else:
-                    old_ob = current_overview[instrument_name].get("put_orderbook")
-                    book_changed = orderbook_changed(old_ob, orderbook)
-                    current_overview[instrument_name]["put_orderbook"] = orderbook
+                    changed = True
+
+                elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
+                    underlying = result
+                    if underlying == {}:
+                        items_acked_dropped += 1
+                        logger.warning(f"Empty underlying fetch for queue item {item}")
+                        continue
+
+                    instrument_name = item.instrument
+                    if instrument_name not in underlying_overview:
+                        underlying_overview[instrument_name] = {}
+
+                    old_under = underlying_overview.get(instrument_name)
+                    underlying_overview[instrument_name]["data"] = underlying
+                    ob_ts = int(time())
+                    ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
+                    under_changed = underlying_data_changed(old_under, underlying_overview[instrument_name])
                     apply_fetch_and_change_stamps(
-                        current_overview[instrument_name]["put_orderbook"],
+                        underlying_overview[instrument_name],
                         now_ts=ob_ts,
                         now_dt=ob_dt,
-                        content_changed=book_changed,
+                        content_changed=under_changed,
                     )
-                recompute_strike_aggregate_stamps(current_overview[instrument_name])
-                orderbook_applied += 1
-                row = current_overview.get(instrument_name) or {}
-                if ahrm_ob_sample is None and get_instrument_name(row) == "اهرم":
-                    side_key = (
-                        "call_orderbook"
-                        if item.data.orderbook_type == OrderBookENUM.CALL
-                        else "put_orderbook"
-                    )
-                    ob = row.get(side_key) or {}
-                    ahrm_ob_sample = {
-                        "instrument_key": instrument_name,
-                        "side": item.data.orderbook_type.name,
-                        "last_fetched_timestamp": ob.get("last_fetched_timestamp"),
-                        "last_fetched_datetime": ob.get("last_fetched_datetime"),
-                        "last_changed_timestamp": ob.get("last_changed_timestamp"),
-                        "last_changed_datetime": ob.get("last_changed_datetime"),
-                    }
-                changed = True
-            
-            elif item.type == QueueTypeENUM.SEARCH_UNDERLYING:
-                underlying = result
-                if underlying == {}:
-                    continue
-
-                instrument_name = item.instrument
-                if instrument_name not in current_overview:
-                    current_overview[instrument_name] = {}
-                
-                current_overview[instrument_name]["underlying_code"] = underlying["insCode"]
-
-                # Persist raw-symbol -> insCode mapping for consumers (so they can query by symbol or insCode)
-                underlying_symbol = None
-                if isinstance(item.data, dict):
-                    underlying_symbol = item.data.get("instrument")
-                else:
-                    underlying_symbol = getattr(item.data, "instrument", None)
-                if underlying_symbol:
-                    underlying_symbol_to_inscode[underlying_symbol] = underlying["insCode"]
-
-                if underlying["insCode"] not in underlying_overview:
-                    underlying_overview[underlying["insCode"]] = {}
-
-                ins_code = underlying["insCode"]
-                old_under = underlying_overview.get(ins_code)
-                underlying_overview[ins_code]["data"] = underlying
-                ob_ts = int(time())
-                ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                under_changed = underlying_data_changed(old_under, underlying_overview[ins_code])
-                apply_fetch_and_change_stamps(
-                    underlying_overview[ins_code],
-                    now_ts=ob_ts,
-                    now_dt=ob_dt,
-                    content_changed=under_changed,
-                )
-                changed = True
-            
-            elif item.type == QueueTypeENUM.FETCH_UNDERLYING:
-                
-                underlying = result
-                if underlying == {}:
-                    continue
-
-                instrument_name = item.instrument
-                if instrument_name not in underlying_overview:
-                    underlying_overview[instrument_name] = {}
-                
-                
-                old_under = underlying_overview.get(instrument_name)
-                underlying_overview[instrument_name]["data"] = underlying
-                ob_ts = int(time())
-                ob_dt = datetime.now().strftime('%Y/%m/%dT%H:%M:%S')
-                under_changed = underlying_data_changed(old_under, underlying_overview[instrument_name])
-                apply_fetch_and_change_stamps(
-                    underlying_overview[instrument_name],
-                    now_ts=ob_ts,
-                    now_dt=ob_dt,
-                    content_changed=under_changed,
-                )
-
-                changed = True
+                    changed = True
 
 
 
@@ -462,8 +469,8 @@ class TsetmcService:
 
             
 
-            # acknowledge processed item
-            self.queue_manager.remove_from_processing(raw_payload)
+            finally:
+                self._finish_queue_item(raw_payload)
 
         # region agent log
         agent_debug_log(
@@ -471,8 +478,11 @@ class TsetmcService:
             message="process_queue batch finished",
             data={
                 "processed_items": len(valid_items),
+                "unique_fetches": len(fetch_keys),
+                "http_success_count": success_count,
                 "orderbook_applied": orderbook_applied,
                 "orderbook_errors": orderbook_errors,
+                "items_acked_dropped": items_acked_dropped,
                 "queue_length_after": self.queue_manager.get_queue_length(),
                 "ahrm_orderbook_sample": ahrm_ob_sample,
             },

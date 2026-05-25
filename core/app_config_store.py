@@ -42,6 +42,7 @@ ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
     "rate_limit_max_items",
     "rate_limit_window",
     "max_batch_size",
+    "max_concurrent_http",
     "commission_defaults",
     "scheduling",
     "tsetmc_http_metrics_last_n",
@@ -141,6 +142,7 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
         ("rate_limit_max_items", 1, 1_000_000),
         ("rate_limit_window", 1, 86_400),
         ("max_batch_size", 1, 10_000),
+        ("max_concurrent_http", 1, 500),
         ("tsetmc_http_metrics_last_n", 1, 100_000),
         ("tsetmc_http_metrics_last_m", 0, 1_000),
     ):

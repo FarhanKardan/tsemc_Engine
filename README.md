@@ -78,6 +78,7 @@ Create a `.env` file (see [.env](.env) for a minimal template):
 | Arb symbols | `arb_underlyings` | `ARB_UNDERLYINGS` |
 | Sort | `sort_by` | `SORT_BY` |
 | Rate limits | Redis `app_config` keys at request time | `.env` defaults first, then Redis override (see `core/rate_limiter.py` — different precedence than scheduling) |
+| HTTP concurrency cap | `max_concurrent_http` | `MAX_CONCURRENT_HTTP` (default 50; shared `aiohttp` session in `TsetmcClient`) |
 | Commissions | `commission_defaults` / `commissions_by_symbol` | `DEFAULT_*_COMMISSION_PCT` env vars |
 | HTTP metrics window | `tsetmc_http_metrics_last_n` | `TSETMC_HTTP_METRICS_LAST_N` |
 | HTTP metrics recent URLs | `tsetmc_http_metrics_last_m` | `TSETMC_HTTP_METRICS_LAST_M` |

@@ -22,6 +22,17 @@ def _minimal_config(**overrides):
     return base
 
 
+def test_validate_accepts_max_concurrent_http():
+    cfg = _minimal_config(max_concurrent_http=50)
+    validate_app_config(cfg)
+
+
+def test_validate_rejects_max_concurrent_http_out_of_range():
+    cfg = _minimal_config(max_concurrent_http=0)
+    with pytest.raises(AppConfigValidationError):
+        validate_app_config(cfg)
+
+
 def test_validate_rejects_unknown_keys():
     cfg = _minimal_config(unknown_field=1)
     with pytest.raises(AppConfigValidationError, match="unknown"):

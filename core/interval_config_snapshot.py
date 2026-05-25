@@ -13,6 +13,7 @@ from core.app_config_utils import (
 from core.app_config_store import get_config_source
 from core.configurations import DEBUG, TEST_Mode
 from core.rate_limiter import RateLimiter
+from core.http_concurrency import resolve_max_concurrent_http
 from core.runtime_config import (
     FETCH_DEFAULT_SECONDS,
     get_celery_beat_interval_seconds,
@@ -164,18 +165,22 @@ def _build_fetch_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
 def _build_rate_limit_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     limiter = RateLimiter()
     max_items, window, max_batch_size, config_source = limiter._resolve_limits()
+    max_concurrent_http, http_config_source = resolve_max_concurrent_http()
     return {
         "app_config_keys": {
             "rate_limit_max_items": app_config.get("rate_limit_max_items"),
             "rate_limit_window": app_config.get("rate_limit_window"),
             "max_batch_size": app_config.get("max_batch_size"),
+            "max_concurrent_http": app_config.get("max_concurrent_http"),
         },
         "effective": {
             "max_items": max_items,
             "window_seconds": window,
             "max_batch_size": max_batch_size,
+            "max_concurrent_http": max_concurrent_http,
         },
         "config_source": config_source,
+        "http_concurrency_config_source": http_config_source,
     }
 
 

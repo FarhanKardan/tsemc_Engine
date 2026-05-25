@@ -13,6 +13,8 @@ For strategy conventions and opportunity fields, see `docs/CONVENTIONS.md` and `
 - **Cache + Queue Processing Service**: `services/tsetmc_service.py`
   - Maintains Redis-backed `overview` and `latest_optionchain`
   - Uses a shared Redis token bucket (`tsetmc:rate_limit`) plus `RedisQueueManager` (`tsetmc:queue`) to batch external calls across all Celery workers and the API
+  - Enqueue dedupe: Redis SET `tsetmc:queue:pending` blocks duplicate logical jobs while queued or in `tsetmc:processing` (see `core/queue_dedupe.py`)
+  - `process_queue` dedupes fetches within a batch, charges rate-limit tokens only after successful HTTP, and always acks items (including empty/failed responses)
 - **Arbitrage Scanner (Celery)**: `services/arbitrage_scanner_service.py`
   - Scheduled Long Box scan via `solon_strategy.strategies.box.LongBoxStrategy`
   - Dispatches via `services/arb_opportunity_sink.py` → `services/reader_webhook_client.py` or JSONL logs
@@ -71,6 +73,7 @@ The repo supports an underlying pipeline:
   - Enqueue orderbook refreshes
 - **`GET /utils/process_queue`**
   - Processes queued tasks (overview/orderbook) and updates Redis
+  - Pops up to `min(max_batch_size, available_tokens)` items; runs one HTTP fetch per dedupe key; `rate_limiter.consume(success_count)` after fetches
 - **`GET /utils/get_rate_limit`**
   - Returns shared token-bucket status (`tsetmc:rate_limit`) and Redis queue depth
 
@@ -115,6 +118,12 @@ The repo supports an underlying pipeline:
 - **`metrics:staleness`**: cache freshness metrics (overview/orderbooks/underlying); see `docs/METRICS.md`
 - **`metrics:tsetmc_http:events`**: rolling list of recent TSETMC HTTP outcomes (status per operation); see `docs/METRICS.md`
 - **`sent_opp:*`**: dedupe keys for arb dispatch (Redis, ~30 minutes)
+- **`tsetmc:queue`**: main work queue (LIST)
+- **`tsetmc:processing`**: in-flight items moved via `RPOPLPUSH` (LIST)
+- **`tsetmc:queue:pending`**: dedupe keys for enqueue (SET); cleared on ack via `remove_from_processing`
+- **`tsetmc:rate_limit`**: shared token-bucket state (HASH)
+
+If a worker crashes after pop but before ack, the pending dedupe key remains until manual `SREM` on `tsetmc:queue:pending` (or a future reaper).
 
 ## Redis data shapes
 

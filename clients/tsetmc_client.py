@@ -1,21 +1,41 @@
 import aiohttp
 from fastapi import HTTPException
 from yarl import URL
-from datetime import datetime, timedelta
-import time
-from typing import Tuple
 import asyncio
 import json
+from typing import Optional
 from core.custom_logger import get_logger
+from core.http_concurrency import resolve_max_concurrent_http
 from services.tsetmc_http_metrics import record_tsetmc_http_event
 
-logger=get_logger()
+logger = get_logger()
+
 
 class TsetmcClient:
     BASE_URL = "http://cdn.tsetmc.com"
 
     def __init__(self):
-        pass
+        self._session: Optional[aiohttp.ClientSession] = None
+        self._semaphore: Optional[asyncio.Semaphore] = None
+        self._semaphore_limit: Optional[int] = None
+
+    def _ensure_semaphore(self) -> asyncio.Semaphore:
+        limit, _ = resolve_max_concurrent_http()
+        if self._semaphore is None or self._semaphore_limit != limit:
+            self._semaphore = asyncio.Semaphore(limit)
+            self._semaphore_limit = limit
+        return self._semaphore
+
+    async def _get_session(self) -> aiohttp.ClientSession:
+        if self._session is None or self._session.closed:
+            timeout = aiohttp.ClientTimeout(total=60)
+            self._session = aiohttp.ClientSession(timeout=timeout)
+        return self._session
+
+    async def close(self) -> None:
+        if self._session is not None and not self._session.closed:
+            await self._session.close()
+        self._session = None
 
     async def fetch_data(
         self,
@@ -27,7 +47,9 @@ class TsetmcClient:
         request_url = str(URL(url).with_query(params)) if params else url
         status_code = 0
         try:
-            async with aiohttp.ClientSession() as session:
+            session = await self._get_session()
+            sem = self._ensure_semaphore()
+            async with sem:
                 async with session.get(url, params=params) as response:
                     status_code = response.status
                     if response.status != 200:
@@ -48,12 +70,10 @@ class TsetmcClient:
             logger.error(f"Error in fetch_data: {e}")
         finally:
             record_tsetmc_http_event(operation, status_code, request_url)
-    
 
     async def get_overview(self) -> dict:
-        #https://cdn.tsetmc.com/api/Instrument/GetInstrumentOptionMarketWatch/1
         try:
-            res1, res2,res3 = await asyncio.gather(
+            res1, res2, res3 = await asyncio.gather(
                 self.fetch_data(
                     "api/Instrument/GetInstrumentOptionMarketWatch/0",
                     operation="get_overview",
@@ -68,7 +88,7 @@ class TsetmcClient:
                 ),
             )
 
-            final_list=[]
+            final_list = []
 
             if res1:
                 final_list.extend(res1.get("instrumentOptMarketWatch", []) or [])
@@ -76,21 +96,18 @@ class TsetmcClient:
                 final_list.extend(res2.get("instrumentOptMarketWatch", []) or [])
             elif res3:
                 final_list.extend(res3.get("instrumentOptMarketWatch", []) or [])
-            
-            return {"instrumentOptMarketWatch": final_list}
 
+            return {"instrumentOptMarketWatch": final_list}
 
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error in get_overview: {e}")
-            #raise HTTPException(status_code=500, detail="Internal Server Error")
             return {"instrumentOptMarketWatch": []}
 
     async def get_orderbook(self, stock_id: str) -> dict:
-        #https://cdn.tsetmc.com/api/BestLimits/44743274118027120
         try:
-            res= await self.fetch_data(
+            res = await self.fetch_data(
                 f"api/BestLimits/{stock_id}",
                 operation="get_orderbook",
             )
@@ -99,54 +116,34 @@ class TsetmcClient:
             raise
         except Exception as e:
             logger.error(f"Error in get_orderbook: {e}")
-            #raise HTTPException(status_code=500, detail="Internal Server Error")
             return None
-    
-    async def search_underlying(self, instrument: str) -> dict:
-        
 
+    async def search_underlying(self, instrument: str) -> dict:
         try:
-            res= await self.fetch_data(
+            res = await self.fetch_data(
                 f"api/Instrument/GetInstrumentSearch/{instrument}",
                 operation="search_underlying",
             )
-            if "instrumentSearch" in res:
+            if res and "instrumentSearch" in res:
                 return res["instrumentSearch"][0] if len(res["instrumentSearch"]) > 0 else {}
             return {}
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error in search_underlying: {e}")
-            #raise HTTPException(status_code=500, detail="Internal Server Error")
             return {}
-    
-    async def fetch_underlying(self, insCode: str) -> dict:
-        # https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/17914401175772326
 
+    async def fetch_underlying(self, insCode: str) -> dict:
         try:
-            res= await self.fetch_data(
+            res = await self.fetch_data(
                 f"api/ClosingPrice/GetClosingPriceInfo/{insCode}",
                 operation="fetch_underlying",
             )
-            if "closingPriceInfo" in res:
+            if res and "closingPriceInfo" in res:
                 return res["closingPriceInfo"]
             return {}
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error in search_underlying: {e}")
-            #raise HTTPException(status_code=500, detail="Internal Server Error")
+            logger.error(f"Error in fetch_underlying: {e}")
             return {}
-
-    # async def get_stock_info(self, stock_id: str) -> dict:
-    #     cache_key = f"stock_info:{stock_id}"
-    #     cached_data = self.redis_client.get(cache_key)
-    #     if cached_data:
-    #         return json.loads(cached_data)
-
-    #     endpoint = "api/StockInfo"
-    #     params = {"id": stock_id}
-    #     data = await self.fetch_data(endpoint, params)
-
-    #     self.redis_client.set(cache_key, json.dumps(data), ex=3600)  # Cache for 1 hour
-    #     return data
