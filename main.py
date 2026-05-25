@@ -74,6 +74,9 @@ def _configure_security_middleware() -> None:
     app.add_middleware(IPCheckMiddleware, allowed_ips=allowed_ips)
 
 
+_configure_security_middleware()
+
+
 def _get_app_config() -> Dict[str, Any]:
     return get_effective_app_config(redact_secrets=False)
 
@@ -162,7 +165,6 @@ async def put_app_config_endpoint(
 
 @app.on_event("startup")
 async def startup_event():
-    _configure_security_middleware()
     await init_config()
 
 @app.get(
