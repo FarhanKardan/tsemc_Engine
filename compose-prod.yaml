@@ -119,6 +119,7 @@ services:
       - redis
       - aggregator_node
 
+  # Reverse proxy: host 80/443 -> nginx 80/443 -> aggregator_node:8000 (/docs, API, etc.)
   nginx:
     image: nginx:alpine
     container_name: nginx_reader_prod

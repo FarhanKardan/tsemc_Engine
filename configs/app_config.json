@@ -10,7 +10,7 @@
   "arb_underlyings": [],
   "allowed_stocks_by_config_no": {
     "1": [
-      "آهرم"
+      "خودرو"
     ],
     "2": [
       "وبملت"
@@ -102,6 +102,6 @@
     }
   },
   "allowed_stocks": [
-    "آهرم"
+    "خودرو"
   ]
 }
