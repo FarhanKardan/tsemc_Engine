@@ -15,7 +15,7 @@ certs/
 
 1. Copy [`.env.certs.example`](../.env.certs.example) to `.env.certs` at the repo root.
 2. Create DNS API credentials at `secrets/dns-credentials.ini` (see plugin docs in `.env.certs.example`).
-3. From repo root:
+3. From repo root (full guide: [`scripts/certs/README.md`](../scripts/certs/README.md)):
 
    ```bash
    ./scripts/certs/issue.sh

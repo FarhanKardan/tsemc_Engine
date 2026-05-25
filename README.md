@@ -153,7 +153,7 @@ Public URL: `https://node1.rclabs.ir` (configure DNS to point at the VPS).
 
 The VPS does not need outbound internet. Issue and renew certificates on a machine with Docker and internet, then copy PEMs into `certs/`.
 
-1. **One-time setup (local machine)**  
+1. **One-time setup (local machine)** — see **[`scripts/certs/README.md`](scripts/certs/README.md)** for the full walkthrough.  
    - Copy [`.env.certs.example`](.env.certs.example) → `.env.certs` (do not commit).  
    - Create `secrets/dns-credentials.ini` for your DNS provider (see comments in `.env.certs.example` and [certbot DNS plugin docs](https://eff-certbot.readthedocs.io/en/stable/using.html#dns-plugins)).
 
