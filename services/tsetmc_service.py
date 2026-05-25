@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from typing import Optional
+from fastapi import HTTPException
 from core.custom_logger import get_logger
 from core.decorators import require_allowed_symbol_name
 from factories.tsetmc_factory import create_client
@@ -128,9 +129,11 @@ class TsetmcService:
     async def _get_orderbook(self, stock_id: str) -> tuple:
         try:
             return await self.client.get_orderbook(stock_id, include_raw=True)
+        except HTTPException as exc:
+            return None, None, exc.status_code
         except Exception as e:
             logger.exception(f"_get_orderbook: failed to fetch orderbook for {stock_id}: {e}")
-            return None, None
+            return None, None, 0
     
     async def _search_underlying(self, instrument: str) -> dict:
         try:
@@ -340,15 +343,26 @@ class TsetmcService:
 
                 # Process orderbook
                 elif item.type == QueueTypeENUM.ORDERBOOK:
-                    orderbook, raw_body = result if isinstance(result, tuple) else (result, None)
+                    if isinstance(result, tuple) and len(result) == 3:
+                        orderbook, raw_body, http_status = result
+                    elif isinstance(result, tuple):
+                        orderbook, raw_body = result
+                        http_status = 0
+                    else:
+                        orderbook, raw_body, http_status = result, None, 0
                     if not orderbook:
                         orderbook_errors += 1
                         items_acked_dropped += 1
                         ins_code = item.data.id if item.data else None
                         logger.warning(
-                            "Empty orderbook for queue item %s",
+                            "Empty orderbook for queue item %s http_status=%s",
                             item,
-                            extra={"raw_response": raw_body, "ins_code": ins_code},
+                            http_status,
+                            extra={
+                                "raw_response": raw_body,
+                                "ins_code": ins_code,
+                                "http_status": http_status,
+                            },
                         )
                         continue
 

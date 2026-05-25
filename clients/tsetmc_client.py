@@ -180,7 +180,7 @@ class TsetmcClient:
         operation: str = "unknown",
         *,
         include_raw_body: bool = False,
-    ) -> Union[dict, Tuple[Optional[dict], Optional[str]]]:
+    ) -> Union[dict, Tuple[Optional[dict], Optional[str], int]]:
         url = f"{self.BASE_URL}/{endpoint}"
         request_url = str(URL(url).with_query(params)) if params else url
         status_code = 0
@@ -203,7 +203,7 @@ class TsetmcClient:
                             session, url, params
                         )
                         if include_raw_body:
-                            return data, raw_text
+                            return data, raw_text, status_code
                         return data
                     except (OSError, aiohttp.ClientError) as bind_err:
                         logger.warning(
@@ -219,14 +219,17 @@ class TsetmcClient:
                     session, url, params
                 )
                 if include_raw_body:
-                    return data, raw_text
+                    return data, raw_text, status_code
                 return data
-        except HTTPException:
+        except HTTPException as exc:
+            status_code = exc.status_code
+            if include_raw_body:
+                return None, None, status_code
             raise
         except Exception as e:
             logger.error("Error in fetch_data: %s", e)
             if include_raw_body:
-                return None, None
+                return None, None, status_code
         finally:
             record_tsetmc_http_event(
                 operation,
@@ -273,22 +276,24 @@ class TsetmcClient:
     async def get_orderbook(self, stock_id: str, *, include_raw: bool = False):
         try:
             if include_raw:
-                res, raw_text = await self.fetch_data(
+                res, raw_text, http_status = await self.fetch_data(
                     f"api/BestLimits/{stock_id}",
                     operation="get_orderbook",
                     include_raw_body=True,
                 )
-                return res, raw_text
+                return res, raw_text, http_status
             res = await self.fetch_data(
                 f"api/BestLimits/{stock_id}",
                 operation="get_orderbook",
             )
             return res
-        except HTTPException:
+        except HTTPException as exc:
+            if include_raw:
+                return None, None, exc.status_code
             raise
         except Exception as e:
             logger.error(f"Error in get_orderbook: {e}")
-            return (None, None) if include_raw else None
+            return (None, None, 0) if include_raw else None
 
     async def search_underlying(self, instrument: str) -> dict:
         try:

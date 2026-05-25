@@ -2,6 +2,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 
 from clients.tsetmc_client import TsetmcClient
 
@@ -90,3 +91,30 @@ async def test_bind_fallback_on_oserror(monkeypatch):
                 await client.fetch_data("api/x", operation="op")
     default_sess.get.assert_called_once()
     assert record_mock.call_args.kwargs.get("bind_fallback") is True
+
+
+@pytest.mark.asyncio
+async def test_fetch_data_include_raw_body_non_200_returns_status(monkeypatch):
+    monkeypatch.setattr(
+        "clients.tsetmc_client.resolve_egress_ips",
+        lambda: ([], "none", 1),
+    )
+    client = TsetmcClient()
+
+    async def fake_request(session, url, params):
+        raise HTTPException(status_code=404, detail="Error fetching data from Tsetmc")
+
+    with patch.object(client, "_request_with_session", side_effect=fake_request):
+        with patch.object(client, "_get_default_session", AsyncMock(return_value=MagicMock())):
+            with patch("clients.tsetmc_client.record_tsetmc_http_event") as record_mock:
+                data, raw_text, http_status = await client.fetch_data(
+                    "api/BestLimits/1",
+                    operation="get_orderbook",
+                    include_raw_body=True,
+                )
+
+    assert data is None
+    assert raw_text is None
+    assert http_status == 404
+    record_mock.assert_called_once()
+    assert record_mock.call_args[0][1] == 404

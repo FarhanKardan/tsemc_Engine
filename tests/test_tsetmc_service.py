@@ -165,7 +165,7 @@ async def test_process_queue_records_batch_metrics():
 @pytest.mark.asyncio
 async def test_process_queue_consume_matches_successful_http():
     mock_client = AsyncMock()
-    mock_client.get_orderbook.return_value = ({"bestLimits": []}, '{"bestLimits":[]}')
+    mock_client.get_orderbook.return_value = ({"bestLimits": []}, '{"bestLimits":[]}', 200)
 
     mock_redis = MagicMock()
     mock_redis.get.return_value = None
@@ -199,7 +199,7 @@ async def test_process_queue_consume_matches_successful_http():
 @pytest.mark.asyncio
 async def test_process_queue_empty_orderbook_still_acks():
     mock_client = AsyncMock()
-    mock_client.get_orderbook.return_value = (None, None)
+    mock_client.get_orderbook.return_value = (None, None, 0)
 
     mock_redis = MagicMock()
     mock_redis.get.return_value = None
@@ -234,7 +234,7 @@ async def test_process_queue_empty_orderbook_still_acks():
 async def test_process_queue_empty_orderbook_logs_raw_response():
     mock_client = AsyncMock()
     raw_body = "{}"
-    mock_client.get_orderbook.return_value = (None, raw_body)
+    mock_client.get_orderbook.return_value = (None, raw_body, 404)
 
     mock_redis = MagicMock()
     mock_redis.get.return_value = None
@@ -263,6 +263,9 @@ async def test_process_queue_empty_orderbook_logs_raw_response():
         await service.process_queue()
 
         mock_logger.warning.assert_called_once()
+        warning_args = mock_logger.warning.call_args.args
         call_kwargs = mock_logger.warning.call_args.kwargs
+        assert warning_args[2] == 404
         assert call_kwargs["extra"]["raw_response"] == raw_body
         assert call_kwargs["extra"]["ins_code"] == "31681969084754469"
+        assert call_kwargs["extra"]["http_status"] == 404

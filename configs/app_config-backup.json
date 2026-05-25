@@ -4,9 +4,9 @@
   "sort_by": "qTotTran5J_P",
   "rate_limit_max_items": 2000,
   "rate_limit_window": 60,
-  "max_batch_size": 300,
-  "max_concurrent_http": 50,
-  "tsetmc_request_timeout_seconds": 60,
+  "max_batch_size": 50,
+  "max_concurrent_http": 15,
+  "tsetmc_request_timeout_seconds": 5,
   "egress_ips": [],
   "tsetmc_http_metrics_last_n": 2000,
   "tsetmc_http_metrics_last_m": 50,
@@ -82,10 +82,10 @@
   "scheduling": {
     "fetch_default_seconds": 1,
     "celery_beat": {
-      "update_overview": 1,
-      "update_orderbook": 1,
+      "update_overview": 10,
+      "update_orderbook": 2,
       "process_queue": 1,
-      "scan_arbitrage": 20
+      "scan_arbitrage": 0
     }
   },
   "metrics": {
