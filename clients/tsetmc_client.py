@@ -1,5 +1,6 @@
 import aiohttp
 from fastapi import HTTPException
+from yarl import URL
 from datetime import datetime, timedelta
 import time
 from typing import Tuple
@@ -23,6 +24,7 @@ class TsetmcClient:
         operation: str = "unknown",
     ) -> dict:
         url = f"{self.BASE_URL}/{endpoint}"
+        request_url = str(URL(url).with_query(params)) if params else url
         status_code = 0
         try:
             async with aiohttp.ClientSession() as session:
@@ -45,7 +47,7 @@ class TsetmcClient:
         except Exception as e:
             logger.error(f"Error in fetch_data: {e}")
         finally:
-            record_tsetmc_http_event(operation, status_code)
+            record_tsetmc_http_event(operation, status_code, request_url)
     
 
     async def get_overview(self) -> dict:

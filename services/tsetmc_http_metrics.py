@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from core.custom_logger import get_logger
 from core.redis_client import get_redis_client
-from core.runtime_config import get_tsetmc_http_metrics_last_n
+from core.runtime_config import get_tsetmc_http_metrics_last_m, get_tsetmc_http_metrics_last_n
 
 logger = get_logger()
 
@@ -26,10 +26,18 @@ _MIN_WINDOW = 10
 _MAX_WINDOW = 10_000
 _DEFAULT_WINDOW = 100
 
+_MIN_LAST_M = 0
+_MAX_LAST_M = 1_000
+
 
 def get_http_metrics_window_size() -> int:
     n = get_tsetmc_http_metrics_last_n()
     return max(_MIN_WINDOW, min(_MAX_WINDOW, n))
+
+
+def get_http_metrics_last_m() -> int:
+    m = get_tsetmc_http_metrics_last_m()
+    return max(_MIN_LAST_M, min(_MAX_LAST_M, m))
 
 
 def _parse_total_requests(raw: Optional[Any]) -> int:
@@ -43,10 +51,41 @@ def _parse_total_requests(raw: Optional[Any]) -> int:
         return 0
 
 
+def _event_to_last_request(ev: Dict[str, Any]) -> Dict[str, Any]:
+    status = ev.get("status", 0)
+    try:
+        status_int = int(status)
+    except (TypeError, ValueError):
+        status_int = 0
+
+    ts_raw = ev.get("ts")
+    ts_val: Optional[float] = None
+    if ts_raw is not None:
+        try:
+            ts_val = float(ts_raw)
+        except (TypeError, ValueError):
+            ts_val = None
+
+    url = ev.get("url")
+    return {
+        "url": url if isinstance(url, str) else None,
+        "status": status_int,
+        "op": ev.get("op") or "unknown",
+        "ts": ts_val,
+    }
+
+
+def build_last_requests(events: List[Dict[str, Any]], last_m: int) -> List[Dict[str, Any]]:
+    if last_m <= 0:
+        return []
+    return [_event_to_last_request(ev) for ev in events[:last_m]]
+
+
 def build_tsetmc_http_metrics_payload(
     events: List[Dict[str, Any]],
     window_size: int,
     total_requests: int = 0,
+    last_m: Optional[int] = None,
 ) -> Dict[str, Any]:
     total: Counter[str] = Counter()
     by_op: Dict[str, Counter[str]] = {op: Counter() for op in KNOWN_OPERATIONS}
@@ -64,8 +103,12 @@ def build_tsetmc_http_metrics_payload(
             by_op[op] = Counter()
         by_op[op][status_key] += 1
 
+    m = get_http_metrics_last_m() if last_m is None else max(_MIN_LAST_M, min(_MAX_LAST_M, last_m))
+
     return {
         "window_size": window_size,
+        "last_m": m,
+        "last_requests": build_last_requests(events, m),
         "event_count": len(events),
         "total_requests": total_requests,
         "total_by_status": dict(total),
@@ -74,20 +117,20 @@ def build_tsetmc_http_metrics_payload(
     }
 
 
-def record_tsetmc_http_event(operation: str, status_code: int) -> None:
+def record_tsetmc_http_event(operation: str, status_code: int, url: str = "") -> None:
     client = get_redis_client()
     if client is None:
         return
 
     window_size = get_http_metrics_window_size()
-    payload = json.dumps(
-        {
-            "op": operation,
-            "status": int(status_code),
-            "ts": datetime.now(timezone.utc).timestamp(),
-        },
-        ensure_ascii=False,
-    )
+    event: Dict[str, Any] = {
+        "op": operation,
+        "status": int(status_code),
+        "ts": datetime.now(timezone.utc).timestamp(),
+    }
+    if url:
+        event["url"] = url
+    payload = json.dumps(event, ensure_ascii=False)
     try:
         pipe = client.pipeline()
         pipe.lpush(REDIS_EVENTS_KEY, payload)

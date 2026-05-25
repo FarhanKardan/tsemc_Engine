@@ -6,9 +6,11 @@
   "rate_limit_window": 60,
   "max_batch_size": 300,
   "tsetmc_http_metrics_last_n": 2000,
-  "arb_underlyings": ["اهرم"],
+  "tsetmc_http_metrics_last_m": 50,
+  "tsetmc_http_metrics_last_m": 50,
+  "arb_underlyings": [],
   "allowed_stocks_by_config_no": {
-    "1": ["اهرم"],
+    "1": ["اطلس"],
     "6": [
       "اهرم",
       "خودرو",
@@ -18,7 +20,6 @@
       "ذوب",
       "وبصادر",
       "فولاد",
-      "اخابر",
       "شپنا",
       "وتجارت",
       "شتاب",
@@ -45,7 +46,8 @@
       "هم تراز",
       "وتعاون",
       "وغدیر",
-      "کاریس"
+      "کاریس",
+      "اخابر"
     ],
     "2": ["وبملت"],
     "3": ["اهرم"],

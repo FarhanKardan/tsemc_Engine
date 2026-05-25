@@ -24,13 +24,15 @@ Important: this is **staleness** (age of cached snapshots), not “price correct
   - `total_by_status`: counts across all operations in that window.
   - `by_operation`: same counts split by client operation (`get_overview`, `get_orderbook`, `search_underlying`, `fetch_underlying`). Per-operation stats are derived from the global window, not separate per-op buffers.
   - `N` is set by `app_config.tsetmc_http_metrics_last_n` when present, else env `TSETMC_HTTP_METRICS_LAST_N` (default 100, clamped 10–10000).
+  - `last_m` / `last_requests`: newest **M** request records from the same Redis window (independent of N). Each item is `{ url, status, op, ts }` (newest first). `url` is the full request URL including query string when present; legacy events without `url` return `null`.
+  - `M` is set by `app_config.tsetmc_http_metrics_last_m` when present, else env `TSETMC_HTTP_METRICS_LAST_M` (default 50, clamped 0–1000). `M=0` yields an empty `last_requests` list.
 
 All metrics endpoints require the `api-token` header (same as other protected routes).
 
 ## Redis keys
 
 - `metrics:tsetmc_http:events`
-  - Redis LIST (newest first) of JSON events `{ "op", "status", "ts" }`, trimmed to `TSETMC_HTTP_METRICS_LAST_N`.
+  - Redis LIST (newest first) of JSON events `{ "op", "status", "ts", "url" }`, trimmed to the configured last-N window.
   - Appended by `clients/tsetmc_client.py` on each `fetch_data` call (all Celery workers and the API process share this list).
 - `metrics:tsetmc_http:total_requests`
   - Redis integer (INCR on each `fetch_data`). Monotonic cluster-wide total; resets when Redis data is cleared or Redis is recreated.
@@ -44,8 +46,10 @@ All metrics endpoints require the `api-token` header (same as other protected ro
 
 Configuration:
 
-- `app_config.tsetmc_http_metrics_last_n`: primary source for the rolling window size.
+- `app_config.tsetmc_http_metrics_last_n`: primary source for the rolling window size (histograms).
 - `.env` `TSETMC_HTTP_METRICS_LAST_N`: fallback when the app_config key is missing (default `100`).
+- `app_config.tsetmc_http_metrics_last_m`: how many recent requests to include in `last_requests` (default `50`).
+- `.env` `TSETMC_HTTP_METRICS_LAST_M`: fallback when the app_config key is missing (default `50`).
 
 Status `0` means a non-HTTP failure (timeout, connection error, etc.) before a response status was available.
 

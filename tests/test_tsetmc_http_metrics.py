@@ -9,14 +9,25 @@ from services import tsetmc_http_metrics as metrics
 
 def test_build_payload_global_window_and_by_operation():
     events = [
-        {"op": "get_orderbook", "status": 200},
-        {"op": "get_orderbook", "status": 404},
-        {"op": "get_overview", "status": 200},
-        {"op": "fetch_underlying", "status": 0},
+        {"op": "get_orderbook", "status": 200, "url": "http://cdn.tsetmc.com/a", "ts": 1.0},
+        {"op": "get_orderbook", "status": 404, "url": "http://cdn.tsetmc.com/b", "ts": 2.0},
+        {"op": "get_overview", "status": 200, "url": "http://cdn.tsetmc.com/c", "ts": 3.0},
+        {"op": "fetch_underlying", "status": 0, "url": "http://cdn.tsetmc.com/d", "ts": 4.0},
     ]
-    payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=100, total_requests=42)
+    payload = metrics.build_tsetmc_http_metrics_payload(
+        events, window_size=100, total_requests=42, last_m=2
+    )
 
     assert payload["window_size"] == 100
+    assert payload["last_m"] == 2
+    assert len(payload["last_requests"]) == 2
+    assert payload["last_requests"][0] == {
+        "url": "http://cdn.tsetmc.com/a",
+        "status": 200,
+        "op": "get_orderbook",
+        "ts": 1.0,
+    }
+    assert payload["last_requests"][1]["url"] == "http://cdn.tsetmc.com/b"
     assert payload["event_count"] == 4
     assert payload["total_requests"] == 42
     assert payload["total_by_status"] == {"200": 2, "404": 1, "0": 1}
@@ -25,6 +36,22 @@ def test_build_payload_global_window_and_by_operation():
     assert payload["by_operation"]["fetch_underlying"] == {"0": 1}
     assert payload["by_operation"]["search_underlying"] == {}
     assert "updated_at" in payload
+
+
+def test_legacy_event_without_url():
+    events = [{"op": "get_overview", "status": 200, "ts": 1.5}]
+    payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=10, last_m=1)
+    assert payload["last_requests"] == [
+        {"url": None, "status": 200, "op": "get_overview", "ts": 1.5},
+    ]
+
+
+def test_build_last_requests_empty_when_m_zero():
+    events = [{"op": "get_overview", "status": 200, "url": "http://x", "ts": 1.0}]
+    assert metrics.build_last_requests(events, 0) == []
+    payload = metrics.build_tsetmc_http_metrics_payload(events, window_size=10, last_m=0)
+    assert payload["last_m"] == 0
+    assert payload["last_requests"] == []
 
 
 def test_get_http_metrics_window_size_clamps(monkeypatch):
@@ -39,15 +66,36 @@ def test_get_http_metrics_window_size_clamps(monkeypatch):
     assert metrics.get_http_metrics_window_size() == 50
 
 
+def test_get_http_metrics_last_m_clamps(monkeypatch):
+    monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
+    monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_M", "5000")
+    assert metrics.get_http_metrics_last_m() == 1000
+
+    monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_M", "0")
+    assert metrics.get_http_metrics_last_m() == 0
+
+    monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_M", "25")
+    assert metrics.get_http_metrics_last_m() == 25
+
+
 def test_record_and_get_round_trip(monkeypatch):
     client = fakeredis.FakeRedis(decode_responses=True)
     monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
     monkeypatch.setattr("services.tsetmc_http_metrics.get_redis_client", lambda: client)
     monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_N", "5")
+    monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_M", "5")
 
-    metrics.record_tsetmc_http_event("get_orderbook", 200)
-    metrics.record_tsetmc_http_event("get_orderbook", 404)
-    metrics.record_tsetmc_http_event("search_underlying", 200)
+    metrics.record_tsetmc_http_event(
+        "get_orderbook", 200, "http://cdn.tsetmc.com/api/BestLimits/1"
+    )
+    metrics.record_tsetmc_http_event(
+        "get_orderbook", 404, "http://cdn.tsetmc.com/api/BestLimits/2"
+    )
+    metrics.record_tsetmc_http_event(
+        "search_underlying",
+        200,
+        "http://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/foo",
+    )
 
     payload = metrics.get_tsetmc_http_metrics()
 
@@ -55,12 +103,38 @@ def test_record_and_get_round_trip(monkeypatch):
     assert payload["total_requests"] == 3
     assert payload["total_by_status"] == {"200": 2, "404": 1}
     assert payload["by_operation"]["get_orderbook"] == {"200": 1, "404": 1}
+    assert len(payload["last_requests"]) == 3
+    assert payload["last_requests"][0]["url"].endswith("GetInstrumentSearch/foo")
+    assert payload["last_requests"][0]["op"] == "search_underlying"
+    assert payload["last_requests"][0]["status"] == 200
 
     raw = client.lrange(metrics.REDIS_EVENTS_KEY, 0, -1)
     assert len(raw) == 3
     newest = json.loads(raw[0])
     assert newest["op"] == "search_underlying"
     assert newest["status"] == 200
+    assert "url" in newest
+
+
+def test_last_m_less_than_n(monkeypatch):
+    client = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr("core.runtime_config.get_effective_app_config_dict", lambda: {})
+    monkeypatch.setattr("services.tsetmc_http_metrics.get_redis_client", lambda: client)
+    monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_N", "10")
+    monkeypatch.setenv("TSETMC_HTTP_METRICS_LAST_M", "3")
+
+    for i in range(10):
+        metrics.record_tsetmc_http_event(
+            "get_overview", 200, f"http://cdn.tsetmc.com/api/watch/{i}"
+        )
+
+    payload = metrics.get_tsetmc_http_metrics()
+    assert payload["event_count"] == 10
+    assert payload["total_requests"] == 10
+    assert len(payload["last_requests"]) == 3
+    assert payload["last_requests"][0]["url"] == "http://cdn.tsetmc.com/api/watch/9"
+    assert payload["last_requests"][1]["url"] == "http://cdn.tsetmc.com/api/watch/8"
+    assert payload["last_requests"][2]["url"] == "http://cdn.tsetmc.com/api/watch/7"
 
 
 def test_ltrim_keeps_only_last_n(monkeypatch):

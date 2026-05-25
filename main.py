@@ -346,7 +346,7 @@ async def get_staleness_metrics(_: None = Depends(require_incoming_api_token)):
 @app.get(
     "/metrics/get_tsetmc_http",
     tags=["metrics"],
-    summary="Get TSETMC HTTP status histograms (last N) and lifetime total_requests",
+    summary="Get TSETMC HTTP status histograms (last N), last M request URLs, and lifetime total_requests",
     responses={},
 )
 async def get_tsetmc_http_metrics_endpoint(_: None = Depends(require_incoming_api_token)):

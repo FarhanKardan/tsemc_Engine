@@ -135,3 +135,11 @@ def get_tsetmc_http_metrics_last_n(app_config: Optional[Dict[str, Any]] = None) 
     if raw is not None:
         return max(1, _to_int(raw, 100))
     return max(1, _env_int("TSETMC_HTTP_METRICS_LAST_N", 100))
+
+
+def get_tsetmc_http_metrics_last_m(app_config: Optional[Dict[str, Any]] = None) -> int:
+    cfg = app_config if isinstance(app_config, dict) else get_effective_app_config_dict()
+    raw = cfg.get("tsetmc_http_metrics_last_m")
+    if raw is not None:
+        return max(0, _to_int(raw, 50))
+    return max(0, _env_int("TSETMC_HTTP_METRICS_LAST_M", 50))

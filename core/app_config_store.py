@@ -41,6 +41,7 @@ ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
     "commission_defaults",
     "scheduling",
     "tsetmc_http_metrics_last_n",
+    "tsetmc_http_metrics_last_m",
 }
 
 REDACTED_KEY = "***"
@@ -100,6 +101,7 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
         ("rate_limit_window", 1, 86_400),
         ("max_batch_size", 1, 10_000),
         ("tsetmc_http_metrics_last_n", 1, 100_000),
+        ("tsetmc_http_metrics_last_m", 0, 1_000),
     ):
         if int_key in payload:
             _validate_positive_int(payload[int_key], int_key, min_val, max_val)
