@@ -3,9 +3,10 @@ from core.app_config_store import (
     AppConfigValidationError,
     get_config_source,
     get_effective_app_config,
+    normalize_put_app_config_payload,
     set_app_config,
 )
-from fastapi import FastAPI, Query, Request, HTTPException, Header, Depends
+from fastapi import Body, FastAPI, Query, Request, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from models.enums.queue_type import QueueTypeENUM
@@ -124,11 +125,18 @@ async def get_app_config_endpoint(_: None = Depends(require_incoming_api_token))
     responses={},
 )
 async def put_app_config_endpoint(
-    body: Dict[str, Any],
+    body: Dict[str, Any] = Body(
+        ...,
+        description=(
+            "Full app_config object. You may paste the GET /config/app_config JSON "
+            "(the whole response or only the `data` object). Env-only keys "
+            "(incoming_api_key, allowed_ips, allowed_origins) are ignored."
+        ),
+    ),
     _: None = Depends(require_incoming_api_token),
 ):
     try:
-        _, source = set_app_config(body)
+        _, source = set_app_config(normalize_put_app_config_payload(body))
     except AppConfigValidationError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except RuntimeError as e:

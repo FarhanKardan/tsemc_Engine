@@ -50,6 +50,20 @@ ALLOWED_TOP_LEVEL_KEYS: Set[str] = {
 
 REDACTED_KEY = "***"
 
+PUT_RESPONSE_WRAPPER_KEYS: Set[str] = {
+    "status",
+    "message",
+    "config_source",
+}
+
+_CONFIG_SHAPE_KEYS: Set[str] = {
+    "reader_type",
+    "config_no",
+    "allowed_stocks_by_config_no",
+    "sort_by",
+    "scheduling",
+}
+
 REQUIRED_TOP_LEVEL_KEYS: Tuple[str, ...] = ()
 
 
@@ -76,6 +90,29 @@ def redact_app_config_for_response(cfg: Dict[str, Any]) -> Dict[str, Any]:
     out = copy.deepcopy(cfg)
     if "incoming_api_key" in out:
         out["incoming_api_key"] = REDACTED_KEY
+    return out
+
+
+def normalize_put_app_config_payload(raw: Any) -> Dict[str, Any]:
+    """
+    Accept a bare config object or a GET /config/app_config response.
+
+    - Unwraps ``data`` when the body looks like an API envelope.
+    - Drops env-only keys and response metadata so a GET payload can be PUT back.
+    """
+    if not isinstance(raw, dict):
+        raise AppConfigValidationError("app_config must be a JSON object")
+
+    payload: Dict[str, Any] = raw
+    data = raw.get("data")
+    if isinstance(data, dict) and _CONFIG_SHAPE_KEYS & set(data.keys()):
+        payload = data
+
+    out = copy.deepcopy(payload)
+    for key in PUT_RESPONSE_WRAPPER_KEYS:
+        out.pop(key, None)
+    for key in ENV_ONLY_TOP_LEVEL_KEYS:
+        out.pop(key, None)
     return out
 
 

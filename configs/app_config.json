@@ -7,10 +7,23 @@
   "max_batch_size": 300,
   "tsetmc_http_metrics_last_n": 2000,
   "tsetmc_http_metrics_last_m": 50,
-  "tsetmc_http_metrics_last_m": 50,
   "arb_underlyings": [],
   "allowed_stocks_by_config_no": {
-    "1": ["اطلس"],
+    "1": [
+      "آهرم"
+    ],
+    "2": [
+      "وبملت"
+    ],
+    "3": [
+      "اهرم"
+    ],
+    "4": [
+      "خودرو"
+    ],
+    "5": [
+      "وبملت"
+    ],
     "6": [
       "اهرم",
       "خودرو",
@@ -48,11 +61,7 @@
       "وغدیر",
       "کاریس",
       "اخابر"
-    ],
-    "2": ["وبملت"],
-    "3": ["اهرم"],
-    "4": ["خودرو"],
-    "5": ["وبملت"]
+    ]
   },
   "commission_defaults": {
     "underlying_buy": 0.00125,
@@ -79,12 +88,20 @@
     }
   },
   "metrics": {
-    "staleness_thresholds_seconds": [10, 30, 60, 300]
+    "staleness_thresholds_seconds": [
+      10,
+      30,
+      60,
+      300
+    ]
   },
   "stocks_configs": {},
   "stocks_configs_backup": {
     "اهرم1028": {
       "fetch_interval_seconds": 10
     }
-  }
+  },
+  "allowed_stocks": [
+    "آهرم"
+  ]
 }

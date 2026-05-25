@@ -1,0 +1,98 @@
+{
+  "status": true,
+  "message": "",
+  "data": {
+    "reader_type": "IranStock",
+    "config_no": "1",
+    "sort_by": "qTotTran5J_P",
+    "rate_limit_max_items": 2000,
+    "rate_limit_window": 60,
+    "max_batch_size": 300,
+    "tsetmc_http_metrics_last_n": 2000,
+    "tsetmc_http_metrics_last_m": 50,
+    "arb_underlyings": [],
+    "allowed_stocks_by_config_no": {
+      "1": ["خگستر"],
+      "2": ["وبملت"],
+      "3": ["اهرم"],
+      "4": ["خودرو"],
+      "5": ["وبملت"],
+      "6": [
+        "اهرم",
+        "خودرو",
+        "شستا",
+        "وبملت",
+        "خساپا",
+        "ذوب",
+        "وبصادر",
+        "فولاد",
+        "شپنا",
+        "وتجارت",
+        "شتاب",
+        "موج",
+        "نارنج اهرم",
+        "آساس",
+        "اطلس",
+        "امين شهر",
+        "بساما",
+        "تاصیکو",
+        "توان",
+        "تیام",
+        "جهش",
+        "خبهمن",
+        "خودران",
+        "خگستر",
+        "سامان",
+        "طعام",
+        "فارس",
+        "فرابورس",
+        "فزر",
+        "فصبا",
+        "فملی",
+        "هم تراز",
+        "وتعاون",
+        "وغدیر",
+        "کاریس",
+        "اخابر"
+      ]
+    },
+    "commission_defaults": {
+      "underlying_buy": 0.00125,
+      "underlying_sell": 0.00125,
+      "option_buy": 0.0015,
+      "option_sell": 0.0015
+    },
+    "commissions_by_symbol": {},
+    "commissions_by_symbol_backup": {
+      "اهرم": {
+        "underlying_buy": 0.00125,
+        "underlying_sell": 0.00125,
+        "option_buy": 0.0015,
+        "option_sell": 0.0015
+      }
+    },
+    "scheduling": {
+      "fetch_default_seconds": 1,
+      "celery_beat": {
+        "update_overview": 1,
+        "update_orderbook": 1,
+        "process_queue": 1,
+        "scan_arbitrage": 20
+      }
+    },
+    "metrics": {
+      "staleness_thresholds_seconds": [10, 30, 60, 300]
+    },
+    "stocks_configs": {},
+    "stocks_configs_backup": {
+      "اهرم1028": {
+        "fetch_interval_seconds": 10
+      }
+    },
+    "allowed_stocks": ["اطلس"],
+    "incoming_api_key": "***",
+    "allowed_ips": ["*"],
+    "allowed_origins": ["*"]
+  },
+  "config_source": "redis"
+}

@@ -34,14 +34,57 @@ def test_get_app_config_redacts_key(client):
     assert body["data"]["incoming_api_key"] == "***"
 
 
-def test_put_app_config_validates(client, monkeypatch):
+def test_put_app_config_accepts_get_response_wrapper(client, monkeypatch):
+    written = {}
+
+    def fake_set_app_config(body, **kwargs):
+        written.update(body)
+        return body, "redis"
+
+    monkeypatch.setattr(main, "set_app_config", fake_set_app_config)
+
     r = client.put(
         "/config/app_config",
         headers={"api-token": "test-token-123"},
-        json={"allowed_ips": ["*"]},
+        json={
+            "status": True,
+            "message": "",
+            "data": {"reader_type": "IranStock", "config_no": "5"},
+            "config_source": "redis",
+        },
     )
-    assert r.status_code == 400
+    assert r.status_code == 200
+    assert written["config_no"] == "5"
+    assert "incoming_api_key" not in written
 
+
+def test_put_app_config_strips_env_only_keys_from_get_data(client, monkeypatch):
+    written = {}
+
+    def fake_set_app_config(body, **kwargs):
+        written.update(body)
+        return body, "redis"
+
+    monkeypatch.setattr(main, "set_app_config", fake_set_app_config)
+
+    r = client.put(
+        "/config/app_config",
+        headers={"api-token": "test-token-123"},
+        json={
+            "reader_type": "IranStock",
+            "config_no": "2",
+            "incoming_api_key": "***",
+            "allowed_ips": ["*"],
+            "allowed_origins": ["*"],
+        },
+    )
+    assert r.status_code == 200
+    assert written["config_no"] == "2"
+    assert "incoming_api_key" not in written
+    assert "allowed_ips" not in written
+
+
+def test_put_app_config_validates(client, monkeypatch):
     written = {}
 
     def fake_set_app_config(body, **kwargs):

@@ -7,6 +7,7 @@ import pytest
 from core.app_config_store import (
     AppConfigValidationError,
     get_effective_app_config,
+    normalize_put_app_config_payload,
     redact_app_config_for_response,
     set_app_config,
     validate_app_config,
@@ -25,6 +26,23 @@ def test_validate_rejects_unknown_keys():
     cfg = _minimal_config(unknown_field=1)
     with pytest.raises(AppConfigValidationError, match="unknown"):
         validate_app_config(cfg)
+
+
+def test_normalize_unwraps_get_response_and_strips_env_keys():
+    wrapped = {
+        "status": True,
+        "data": {
+            "reader_type": "IranStock",
+            "config_no": "1",
+            "incoming_api_key": "***",
+            "allowed_ips": ["*"],
+        },
+        "config_source": "redis",
+    }
+    out = normalize_put_app_config_payload(wrapped)
+    assert out["config_no"] == "1"
+    assert "incoming_api_key" not in out
+    assert "status" not in out
 
 
 def test_validate_rejects_env_only_keys():
