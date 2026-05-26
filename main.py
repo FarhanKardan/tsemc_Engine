@@ -172,7 +172,7 @@ async def get_overview(
 
 
 @app.get(
-    "/data/get_overview_by_symbol",
+    "/data/get_overview_by_contract_name",
     tags=["data"],
     summary="Instrument overview slice for one symbol",
     description=(
@@ -181,8 +181,8 @@ async def get_overview(
     ),
     responses={},
 )
-@require_allowed_symbol_name()
-async def get_overview_by_symbol(
+
+async def get_overview_by_contract_name(
     symbol_name: str,
     _: None = Depends(require_incoming_api_token),
     response_mode: ResponseMode = response_mode_query,
@@ -209,14 +209,14 @@ async def get_underlying_overview(
 
 
 @app.get(
-    "/data/get_underlying_overview_by_contract_name",
+    "/data/get_underlying_overview_by_symbol",
     tags=["data"],
-    summary="Underlying snapshot for one contract",
+    summary="Underlying snapshot for one symbol",
     description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
     responses=main_metadata.OPENAPI_GET_UNDERLYING_OVERVIEW_BY_SYMBOL,
 )
-
-async def get_underlying_overview_by_contract_name(
+@require_allowed_symbol_name()
+async def get_underlying_overview_by_symbol(
     symbol_name: str,
     _: None = Depends(require_incoming_api_token),
     response_mode: ResponseMode = response_mode_query,
