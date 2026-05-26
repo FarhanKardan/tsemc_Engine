@@ -358,7 +358,7 @@ class TsetmcService:
                         orderbook_errors += 1
                         items_acked_dropped += 1
                         ins_code = item.data.id if item.data else None
-                        logger.warning(
+                        logger.info(
                             "Empty orderbook for queue item %s http_status=%s",
                             item,
                             http_status,
@@ -458,7 +458,7 @@ class TsetmcService:
                     underlying = result
                     if underlying == {}:
                         items_acked_dropped += 1
-                        logger.warning(f"Empty underlying fetch for queue item {item}")
+                        logger.info(f"Empty underlying fetch for queue item {item}")
                         continue
 
                     instrument_name = item.instrument
@@ -549,7 +549,7 @@ class TsetmcService:
             logger.exception(f"get_overview: failed to get overview from redis: {e}")
             return {}
     
-    @require_allowed_symbol_name()
+    
     async def get_overview_by_symbol(self,symbol_name: str):
         overview = get_value_json("overview") 
         if not overview:

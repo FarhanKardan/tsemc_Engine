@@ -32,6 +32,8 @@ from services.reader_response_mappers import (
     serialize_generic,
 )
 from services.tsetmc_service import TsetmcService
+from utils.instrument_utils import filter_optionchain_all, filter_optionchain_for_symbol
+from utils.instrument_utils import filter_optionchain_all, filter_optionchain_for_symbol
 from services.tsetmc_http_metrics import get_tsetmc_http_metrics as fetch_tsetmc_http_metrics
 from services.strategy_scanner_service import StrategyScanRequest, StrategyScannerService
 from services.arb_logs import delete_all_arb_logs, build_arb_logs_zip
@@ -100,6 +102,10 @@ ResponseMode = Literal["generic", "provider"]
 response_mode_query = Query(
     "generic",
     description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+)
+include_expireds_query = Query(
+    False,
+    description="When false (default), expiry buckets that are expired are omitted.",
 )
 
 
@@ -231,14 +237,21 @@ async def get_underlying_overview_by_symbol(
     "/data/get_optionchain",
     tags=["data"],
     summary="Latest option chain for all symbols",
-    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+    description=(
+        main_metadata.DATA_RESPONSE_MODE_DESCRIPTION
+        + " Set `include_expireds=true` to return expired expiry buckets; default excludes them."
+    ),
     responses={},
 )
 async def get_optionchain(
     _: None = Depends(require_incoming_api_token),
     response_mode: ResponseMode = response_mode_query,
+    include_expireds: bool = include_expireds_query,
 ):
     raw = get_value_json("latest_optionchain") or {}
+    if not include_expireds:
+        overview = await tsetmc_service.get_overview()
+        raw = filter_optionchain_all(raw, include_expireds=False, overview=overview)
     if response_mode == "provider":
         return raw
     return serialize_generic(map_tsetmc_optionchain_all(raw))
@@ -248,7 +261,10 @@ async def get_optionchain(
     "/data/get_optionchain_by_symbol",
     tags=["data"],
     summary="Option chain for one symbol",
-    description=main_metadata.DATA_RESPONSE_MODE_DESCRIPTION,
+    description=(
+        main_metadata.DATA_RESPONSE_MODE_DESCRIPTION
+        + " Set `include_expireds=true` to return expired expiry buckets; default excludes them."
+    ),
     responses=main_metadata.OPENAPI_GET_OPTIONCHAIN_BY_SYMBOL,
 )
 @require_allowed_symbol_name()
@@ -256,8 +272,17 @@ async def get_optionchain_by_symbol(
     symbol_name: str,
     _: None = Depends(require_incoming_api_token),
     response_mode: ResponseMode = response_mode_query,
+    include_expireds: bool = include_expireds_query,
 ):
     raw = await tsetmc_service.get_optionchain_by_symbol(symbol_name)
+    if not include_expireds:
+        overview = await tsetmc_service.get_overview()
+        raw = filter_optionchain_for_symbol(
+            raw,
+            include_expireds=False,
+            symbol=symbol_name,
+            overview=overview,
+        )
     if response_mode == "provider":
         return raw
     return map_tsetmc_option_chain_by_symbol(symbol_name, raw).model_dump(mode="json")

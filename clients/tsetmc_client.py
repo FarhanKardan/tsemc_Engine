@@ -227,7 +227,7 @@ class TsetmcClient:
                 return None, None, status_code
             raise
         except Exception as e:
-            logger.error("Error in fetch_data: %s", e)
+            logger.info("Error in fetch_data: %s", e)
             if include_raw_body:
                 return None, None, status_code
         finally:

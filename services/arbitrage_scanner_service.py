@@ -28,6 +28,7 @@ from solon_strategy.interface import StrategyConfig, StrategyContext
 from solon_strategy.models import Opportunity
 from solon_strategy.strategies.box import LongBoxStrategy
 from utils.data_aggregator import DataAggregator
+from utils.instrument_utils import is_expiry_expired
 
 logger = get_logger()
 
@@ -104,6 +105,19 @@ class ArbitrageScannerService:
 
         expiries = grouped_data[symbol]
         for expiry in expiries.keys():
+            chain_items = expiries.get(expiry) or []
+            end_date = None
+            if isinstance(chain_items, list):
+                for item in chain_items:
+                    if isinstance(item, dict) and item.get("endDate"):
+                        end_date = str(item["endDate"])
+                        break
+            if end_date and is_expiry_expired(
+                expiry_yyyymmdd=end_date,
+                overview_items=chain_items if isinstance(chain_items, list) else None,
+                symbol=symbol,
+            ):
+                continue
             try:
                 await self._analyze_expiry(
                     symbol, expiry, overview_lookup, webhook_session

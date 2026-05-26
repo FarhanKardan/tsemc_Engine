@@ -131,6 +131,8 @@ If a worker crashes after pop but before ack, the pending dedupe key remains unt
 
 Served by `GET /overview/get_optionchain` (and `/data/*` with `response_mode`). Built by `services/tsetmc_service.py:update_optionchain` using `utils/instrument_utils.py:get_info_for_optionchain_item`.
 
+Redis stores all expiries. `GET /data/get_optionchain` and `GET /data/get_optionchain_by_symbol` accept `include_expireds` (default `false`) to omit expired expiry buckets at read time (`utils/instrument_utils.py`). The Celery Long Box arb scanner always skips expired expiries when scanning.
+
 - Top-level: **underlying symbol** (e.g. `"اهرم"`)
 - Second-level: **expiry date** (e.g. `"20251217"`, from overview `endDate`)
 - Third-level: **strike price** as **string key** (e.g. `"13000"`)
