@@ -18,6 +18,13 @@ def app_config_sample():
         "stocks_configs": {"اهرم1028": {"fetch_interval_seconds": 10}},
         "stocks_configs_backup": {"foo": {"fetch_interval_seconds": 99}},
         "allowed_stocks_by_config_no": {"2": ["اهرم", "خودرو"]},
+        "market_hours": {
+            "enforce": False,
+            "timezone": "Asia/Tehran",
+            "start": "09:00",
+            "end": "13:00",
+            "excluded_weekdays": [3, 4],
+        },
     }
 
 
@@ -28,6 +35,21 @@ def test_scan_arbitrage_disabled_in_snapshot(monkeypatch, app_config_sample):
     assert arb["interval_seconds"] == 0
     assert arb["enabled"] is False
     assert arb["beat_registered"] is False
+
+
+def test_build_fetch_section_includes_tiers(app_config_sample):
+    cfg = {
+        **app_config_sample,
+        "allowed_stocks": [{"symbol": "اهرم", "tier": "A"}],
+        "scheduling": {
+            "fetch_default_seconds": 3,
+            "fetch_seconds_by_tier": {"A": 1, "B": 5, "C": 10},
+        },
+    }
+    snap = build_interval_config_snapshot(cfg)
+    assert snap["fetch"]["fetch_seconds_by_tier_effective"] == {"A": 1, "B": 5, "C": 10}
+    assert snap["fetch"]["stock_tier_by_symbol"] == {"اهرم": "A"}
+    assert snap["fetch"]["effective_interval_by_symbol"]["اهرم"] == 1
 
 
 def test_build_interval_config_snapshot_celery_env(monkeypatch, app_config_sample):

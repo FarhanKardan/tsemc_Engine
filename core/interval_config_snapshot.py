@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, TypedDict
 
 from core.app_config_utils import (
+    build_stock_tier_by_symbol,
     get_allowed_stocks_from_config,
     get_arb_underlyings_from_config,
     get_config_no_from_env,
@@ -20,9 +21,11 @@ from core.runtime_config import (
     FETCH_DEFAULT_SECONDS,
     get_celery_beat_interval_seconds,
     get_fetch_default_seconds,
+    get_fetch_seconds_by_tier,
     get_scan_arbitrage_interval_seconds,
     get_sort_by,
     is_scan_arbitrage_enabled,
+    resolve_fetch_interval_seconds,
 )
 
 
@@ -131,6 +134,19 @@ def _extract_per_symbol_fetch_intervals(stocks_configs: Any) -> Dict[str, int]:
     return per_symbol
 
 
+def _build_effective_interval_by_symbol(app_config: Dict[str, Any]) -> Dict[str, int]:
+    config_no = get_config_no_from_env()
+    allowed = get_allowed_stocks_from_config(app_config, config_no=config_no)
+    out: Dict[str, int] = {}
+    for sym in allowed:
+        out[sym] = resolve_fetch_interval_seconds(
+            app_config,
+            symbol=sym,
+            config_bucket="stocks_configs",
+        )
+    return out
+
+
 def _build_fetch_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     stocks_configs = app_config.get("stocks_configs")
     app_configs_typo = app_config.get("app_configs")
@@ -143,14 +159,28 @@ def _build_fetch_section(app_config: Dict[str, Any]) -> Dict[str, Any]:
     default_seconds = get_fetch_default_seconds(app_config)
     scheduling = app_config.get("scheduling")
     config_fetch = None
+    fetch_seconds_by_tier_config = None
     if isinstance(scheduling, dict):
         config_fetch = scheduling.get("fetch_default_seconds")
+        fetch_seconds_by_tier_config = scheduling.get("fetch_seconds_by_tier")
+
+    tier_by_symbol = build_stock_tier_by_symbol(app_config)
 
     return {
         "default_env_var": FETCH_DEFAULT_ENV_VAR,
         "default_config_value": config_fetch,
         "default_interval_seconds": default_seconds,
         "default_default_seconds": FETCH_DEFAULT_SECONDS,
+        "fetch_seconds_by_tier_config": fetch_seconds_by_tier_config,
+        "fetch_seconds_by_tier_effective": get_fetch_seconds_by_tier(app_config),
+        "stock_tier_by_symbol": tier_by_symbol,
+        "stock_tier_by_symbol_count": len(tier_by_symbol),
+        "effective_interval_by_symbol": _build_effective_interval_by_symbol(app_config),
+        "fetch_resolution_precedence": [
+            "stocks_configs / app_configs per-key fetch_interval_seconds",
+            "scheduling.fetch_seconds_by_tier for symbol tier (A/B/C)",
+            "scheduling.fetch_default_seconds",
+        ],
         "per_symbol": _extract_per_symbol_fetch_intervals(stocks_configs),
         "per_symbol_source": "app_config.stocks_configs",
         "stocks_configs_keys_count": len(stocks_configs) if isinstance(stocks_configs, dict) else 0,
@@ -266,6 +296,8 @@ def build_interval_config_summary(app_config: Dict[str, Any]) -> Dict[str, Any]:
             entry["beat_key"]: entry["interval_seconds"] for entry in celery
         },
         "fetch_default_interval_seconds": fetch["default_interval_seconds"],
+        "fetch_seconds_by_tier": fetch.get("fetch_seconds_by_tier_effective"),
+        "stock_tier_by_symbol_count": fetch.get("stock_tier_by_symbol_count"),
         "config_no": profile["config_no"],
         "allowed_stocks_count": profile["allowed_stocks_count"],
         "staleness_thresholds_seconds": get_staleness_thresholds_seconds(app_config),

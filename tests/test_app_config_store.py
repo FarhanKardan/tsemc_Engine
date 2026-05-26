@@ -137,6 +137,34 @@ def test_set_app_config_resolves_allowed_stocks_from_config_no(monkeypatch, tmp_
     assert on_disk["allowed_stocks"] == ["اهرم", "خودرو"]
 
 
+def test_validate_fetch_seconds_by_tier():
+    cfg = _minimal_config(
+        scheduling={
+            "fetch_seconds_by_tier": {"A": 1, "B": 5, "C": 10},
+        }
+    )
+    validate_app_config(cfg)
+
+
+def test_validate_rejects_unknown_tier_in_allowed_list():
+    cfg = _minimal_config(
+        scheduling={"fetch_seconds_by_tier": {"A": 1, "B": 5}},
+        allowed_stocks=[{"symbol": "اهرم", "tier": "C"}],
+    )
+    with pytest.raises(AppConfigValidationError, match="tier"):
+        validate_app_config(cfg)
+
+
+def test_validate_rejects_conflicting_tiers():
+    cfg = _minimal_config(
+        scheduling={"fetch_seconds_by_tier": {"A": 1, "B": 5}},
+        allowed_stocks=[{"symbol": "اهرم", "tier": "A"}],
+        allowed_stocks_by_config_no={"2": [{"symbol": "اهرم", "tier": "B"}]},
+    )
+    with pytest.raises(AppConfigValidationError, match="conflicting"):
+        validate_app_config(cfg)
+
+
 def test_get_effective_app_config_prefers_redis(monkeypatch):
     monkeypatch.setattr(
         "core.app_config_store.get_value_json",

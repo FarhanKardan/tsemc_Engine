@@ -1,10 +1,142 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, Tuple, TypedDict
 
 from core.redis_client import get_value_json
 from core.runtime_config import get_commission_defaults, get_config_no as resolve_config_no
+
+
+class StockTierConflictError(ValueError):
+    """Raised when the same symbol is assigned different tiers in app_config."""
+
+
+def normalize_allowed_stock_entry(entry: Any) -> Optional[str]:
+    """Extract underlying symbol from a plain string or {symbol, tier} object."""
+    if entry is None:
+        return None
+    if isinstance(entry, str):
+        sym = entry.strip()
+        return sym or None
+    if isinstance(entry, dict):
+        raw = entry.get("symbol")
+        if raw is None:
+            return None
+        sym = str(raw).strip()
+        return sym or None
+    sym = str(entry).strip()
+    return sym or None
+
+
+def parse_allowed_stock_entry_with_tier(entry: Any) -> Tuple[Optional[str], Optional[str]]:
+    """Return (symbol, tier) where tier is set only for {symbol, tier} objects."""
+    if entry is None:
+        return None, None
+    if isinstance(entry, str):
+        sym = entry.strip()
+        return (sym or None), None
+    if isinstance(entry, dict):
+        sym = normalize_allowed_stock_entry(entry)
+        tier_raw = entry.get("tier")
+        if tier_raw is None:
+            return sym, None
+        tier = str(tier_raw).strip().upper() or None
+        return sym, tier
+    sym = str(entry).strip()
+    return (sym or None), None
+
+
+def parse_allowed_stock_list(raw: Any) -> List[str]:
+    """Symbols only from a list that may contain plain strings or tier objects."""
+    if isinstance(raw, str):
+        return [x.strip() for x in raw.split(",") if x.strip()]
+    if not isinstance(raw, list):
+        return []
+    out: List[str] = []
+    for entry in raw:
+        sym = normalize_allowed_stock_entry(entry)
+        if sym:
+            out.append(sym)
+    return out
+
+
+def iter_allowed_stock_lists(app_config: Dict[str, Any]) -> List[Tuple[str, Any]]:
+    """Yield (source_label, list_or_csv_value) for every allowed-stocks list in config."""
+    sources: List[Tuple[str, Any]] = []
+    allowed = app_config.get("allowed_stocks")
+    if allowed is not None:
+        sources.append(("allowed_stocks", allowed))
+    profiles = app_config.get("allowed_stocks_by_config_no")
+    if isinstance(profiles, dict):
+        for profile_id, val in profiles.items():
+            sources.append((f"allowed_stocks_by_config_no.{profile_id}", val))
+    return sources
+
+
+def build_stock_tier_by_symbol(
+    app_config: Dict[str, Any],
+    *,
+    raise_on_conflict: bool = False,
+) -> Dict[str, str]:
+    """
+    Global symbol -> tier map from all allowed_stocks lists.
+    Plain string entries have no tier and are omitted.
+    """
+    tier_by_symbol: Dict[str, str] = {}
+    conflicts: List[str] = []
+
+    for source, raw in iter_allowed_stock_lists(app_config):
+        if isinstance(raw, str):
+            entries: List[Any] = [x.strip() for x in raw.split(",") if x.strip()]
+        elif isinstance(raw, list):
+            entries = raw
+        else:
+            continue
+
+        for entry in entries:
+            sym, tier = parse_allowed_stock_entry_with_tier(entry)
+            if not sym or not tier:
+                continue
+            prev = tier_by_symbol.get(sym)
+            if prev is None:
+                tier_by_symbol[sym] = tier
+            elif prev != tier:
+                conflicts.append(
+                    f"{sym!r}: tier {prev!r} vs {tier!r} (from {source})"
+                )
+
+    if conflicts and raise_on_conflict:
+        raise StockTierConflictError(
+            "conflicting stock tiers: " + "; ".join(conflicts)
+        )
+    return tier_by_symbol
+
+
+def get_stock_tier_for_symbol(app_config: Dict[str, Any], symbol: Optional[str]) -> Optional[str]:
+    sym = (symbol or "").strip()
+    if not sym:
+        return None
+    return build_stock_tier_by_symbol(app_config).get(sym)
+
+
+def resolve_underlying_symbol_for_fetch(
+    key: str,
+    *,
+    symbol_to_inscode: Optional[Dict[str, Any]] = None,
+    tier_by_symbol: Optional[Dict[str, str]] = None,
+) -> Optional[str]:
+    """Map underlying_overview key (insCode or symbol) to underlying symbol name."""
+    k = (key or "").strip()
+    if not k:
+        return None
+    tiers = tier_by_symbol or {}
+    if k in tiers:
+        return k
+    mapping = symbol_to_inscode or {}
+    for sym, code in mapping.items():
+        if code is not None and str(code) == k:
+            return str(sym).strip() or None
+    return None
 
 
 class CommissionRatesPct(TypedDict, total=False):
@@ -87,18 +219,9 @@ def get_allowed_stocks_from_config(
     cn = (config_no or "").strip() or None
     profiles = app_config.get("allowed_stocks_by_config_no")
     if cn and isinstance(profiles, dict) and cn in profiles:
-        val = profiles.get(cn)
-        if isinstance(val, list):
-            return [str(x) for x in val if x is not None]
-        if isinstance(val, str):
-            return [x.strip() for x in val.split(",") if x.strip()]
+        return parse_allowed_stock_list(profiles.get(cn))
 
-    allowed = app_config.get("allowed_stocks", []) or []
-    if isinstance(allowed, list):
-        return [str(x) for x in allowed if x is not None]
-    if isinstance(allowed, str):
-        return [x.strip() for x in allowed.split(",") if x.strip()]
-    return []
+    return parse_allowed_stock_list(app_config.get("allowed_stocks", []) or [])
 
 
 def _parse_symbol_list(val: Any) -> List[str]:

@@ -73,7 +73,8 @@ Create a `.env` file (see [.env](.env) for a minimal template):
 |---------|---------|----------|
 | Celery beat intervals | `scheduling.celery_beat.<beat_key>` | `UPDATE_OVERVIEW_TASK_INTERVAL`, `UPDATE_ORDERBOOK_TASK_INTERVAL`, `PROCESS_QUEUE_TASK_INTERVAL`, `SCAN_ARBITRAGE_TASK_INTERVAL` |
 | Default fetch throttle | `scheduling.fetch_default_seconds` | `FETCH_INTERVAL_SECONDS` |
-| Per-symbol fetch | `stocks_configs` / `app_configs` → `fetch_interval_seconds` | — |
+| Tier fetch throttle (A/B/C) | `scheduling.fetch_seconds_by_tier` + `{symbol, tier}` in allowed lists | — |
+| Per-symbol fetch override | `stocks_configs` / `app_configs` → `fetch_interval_seconds` | — (wins over tier) |
 | Profile / allowed stocks | `config_no` + `allowed_stocks_by_config_no` | `CONFIG_NO`, `ALLOWED_STOCKS` (bootstrap in loader) |
 | Arb symbols | `arb_underlyings` | `ARB_UNDERLYINGS` |
 | Sort | `sort_by` | `SORT_BY` |

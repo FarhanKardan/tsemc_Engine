@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from core.app_config_loader import load_app_config
 from core.redis_client import get_value_json
+
+ConfigBucket = Literal["stocks_configs", "app_configs"]
 
 # Celery beat_key -> legacy env var (bootstrap fallback only)
 CELERY_BEAT_ENV_VARS: Dict[str, str] = {
@@ -74,6 +76,54 @@ def get_fetch_default_seconds(app_config: Optional[Dict[str, Any]] = None) -> in
         if raw is not None:
             return max(0, _to_int(raw, FETCH_DEFAULT_SECONDS))
     return _env_int("FETCH_INTERVAL_SECONDS", FETCH_DEFAULT_SECONDS)
+
+
+def get_fetch_seconds_by_tier(app_config: Optional[Dict[str, Any]] = None) -> Dict[str, int]:
+    """Tier name (uppercase) -> fetch interval seconds from scheduling.fetch_seconds_by_tier."""
+    cfg = app_config if isinstance(app_config, dict) else get_effective_app_config_dict()
+    scheduling = cfg.get("scheduling")
+    if not isinstance(scheduling, dict):
+        return {}
+    raw = scheduling.get("fetch_seconds_by_tier")
+    if not isinstance(raw, dict):
+        return {}
+    out: Dict[str, int] = {}
+    for tier, seconds in raw.items():
+        tier_key = str(tier).strip().upper()
+        if not tier_key:
+            continue
+        out[tier_key] = max(0, _to_int(seconds, 0))
+    return out
+
+
+def resolve_fetch_interval_seconds(
+    app_config: Dict[str, Any],
+    *,
+    symbol: Optional[str] = None,
+    config_key: Optional[str] = None,
+    config_bucket: ConfigBucket = "stocks_configs",
+) -> int:
+    """
+    Resolve per-fetch throttle interval:
+    1) stocks_configs / app_configs per-key fetch_interval_seconds
+    2) scheduling.fetch_seconds_by_tier for symbol's tier
+    3) scheduling.fetch_default_seconds
+    """
+    bucket = app_config.get(config_bucket)
+    if config_key and isinstance(bucket, dict):
+        entry = bucket.get(config_key)
+        if isinstance(entry, dict) and entry.get("fetch_interval_seconds") is not None:
+            return max(0, _to_int(entry.get("fetch_interval_seconds"), FETCH_DEFAULT_SECONDS))
+
+    from core.app_config_utils import get_stock_tier_for_symbol
+
+    tier = get_stock_tier_for_symbol(app_config, symbol)
+    if tier:
+        by_tier = get_fetch_seconds_by_tier(app_config)
+        if tier in by_tier:
+            return by_tier[tier]
+
+    return get_fetch_default_seconds(app_config)
 
 
 def get_celery_beat_interval_seconds(

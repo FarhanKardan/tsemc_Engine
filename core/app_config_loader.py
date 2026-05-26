@@ -24,6 +24,28 @@ def _parse_allowed_list_env(env_name: str, *, default: Optional[List[str]] = Non
     return parts if parts else (list(default) if default is not None else [])
 
 
+def _symbols_from_allowed_profile(raw: Any) -> List[str]:
+    """Symbol names only from profile list (strings or {symbol, tier} objects)."""
+    if isinstance(raw, str):
+        return _split_csv(raw)
+    if not isinstance(raw, list):
+        return []
+    out: List[str] = []
+    for entry in raw:
+        if isinstance(entry, str):
+            sym = entry.strip()
+            if sym:
+                out.append(sym)
+        elif isinstance(entry, dict):
+            sym_raw = entry.get("symbol")
+            if sym_raw is None:
+                continue
+            sym = str(sym_raw).strip()
+            if sym:
+                out.append(sym)
+    return out
+
+
 def apply_env_security_overrides(base: Dict[str, Any]) -> Dict[str, Any]:
     """
     Inject security-sensitive settings from environment (not persisted in app_config.json).
@@ -66,11 +88,9 @@ def apply_config_profile_derivations(base: Dict[str, Any]) -> Dict[str, Any]:
         if config_no:
             profiles = out.get("allowed_stocks_by_config_no")
             if isinstance(profiles, dict) and str(config_no) in profiles:
-                prof_val = profiles.get(str(config_no))
-                if isinstance(prof_val, list):
-                    out["allowed_stocks"] = prof_val
-                elif isinstance(prof_val, str):
-                    out["allowed_stocks"] = _split_csv(prof_val)
+                out["allowed_stocks"] = _symbols_from_allowed_profile(
+                    profiles.get(str(config_no))
+                )
 
     arb_csv = os.getenv("ARB_UNDERLYINGS")
     if arb_csv:

@@ -15,9 +15,13 @@ from models.enums.queue_type import QueueTypeENUM
 from models.enums.orderbook_type import OrderBookENUM
 from core.rate_limiter import RateLimiter
 from core.queue_manager import RedisQueueManager
-from core.app_config_utils import get_allowed_stocks
-from core.app_config_utils import get_staleness_thresholds_seconds
-from core.runtime_config import get_fetch_default_seconds, get_sort_by
+from core.app_config_utils import (
+    build_stock_tier_by_symbol,
+    get_allowed_stocks,
+    get_staleness_thresholds_seconds,
+    resolve_underlying_symbol_for_fetch,
+)
+from core.runtime_config import get_sort_by, resolve_fetch_interval_seconds
 from services.staleness_metrics import build_staleness_metrics
 from services.tsetmc_http_metrics import record_process_queue_batch
 from core.queue_dedupe import item_dedupe_key
@@ -625,9 +629,12 @@ class TsetmcService:
         ahrm_staleness = []
 
         for key, value in current_overview.items():
-            fetch_interval_seconds = app_config.get("stocks_configs", {}) \
-                .get(key, {}) \
-                .get("fetch_interval_seconds", get_fetch_default_seconds(app_config))
+            fetch_interval_seconds = resolve_fetch_interval_seconds(
+                app_config,
+                symbol=get_instrument_name(value),
+                config_key=key,
+                config_bucket="stocks_configs",
+            )
 
             logger.info(f"Checking orderbook update for {key} with interval {fetch_interval_seconds} seconds")
 
@@ -724,16 +731,26 @@ class TsetmcService:
         last_update_time_diffs = []
         now = time()
 
-        
+        symbol_to_inscode = get_value_json("underlying_symbol_to_inscode") or {}
+        if not isinstance(symbol_to_inscode, dict):
+            symbol_to_inscode = {}
+        tier_by_symbol = build_stock_tier_by_symbol(app_config)
 
         for key, value in underlying_overview.items():
             
             underlying_key=f'underlying_{key}'
 
-
-            fetch_interval_seconds = app_config.get("app_configs", {}) \
-                .get(underlying_key, {}) \
-                .get("fetch_interval_seconds", get_fetch_default_seconds(app_config))
+            underlying_symbol = resolve_underlying_symbol_for_fetch(
+                key,
+                symbol_to_inscode=symbol_to_inscode,
+                tier_by_symbol=tier_by_symbol,
+            )
+            fetch_interval_seconds = resolve_fetch_interval_seconds(
+                app_config,
+                symbol=underlying_symbol,
+                config_key=underlying_key,
+                config_bucket="app_configs",
+            )
 
             logger.info(f"Checking underlying update for {underlying_key} with interval {fetch_interval_seconds} seconds")
             

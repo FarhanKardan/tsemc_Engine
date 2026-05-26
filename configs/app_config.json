@@ -19,8 +19,9 @@
     "4": ["خودرو"],
     "5": ["وبملت"],
     "6": [
-      "اهرم",
-      "خودرو",
+      { "symbol": "اهرم", "tier": "A" },
+      { "symbol": "خودرو", "tier": "B" },
+      { "symbol": "فولاد", "tier": "C" },
       "شستا",
       "وبملت",
       "خساپا",
@@ -81,8 +82,13 @@
   },
   "scheduling": {
     "fetch_default_seconds": 1,
+    "fetch_seconds_by_tier": {
+      "A": 1,
+      "B": 5,
+      "C": 10
+    },
     "celery_beat": {
-      "update_overview": 10,
+      "update_overview": 5,
       "update_orderbook": 2,
       "process_queue": 1,
       "scan_arbitrage": 0

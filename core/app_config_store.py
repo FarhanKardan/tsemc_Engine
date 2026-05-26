@@ -13,6 +13,13 @@ from core.app_config_loader import (
     apply_env_security_overrides,
     load_app_config,
 )
+from core.app_config_utils import (
+    StockTierConflictError,
+    build_stock_tier_by_symbol,
+    iter_allowed_stock_lists,
+    normalize_allowed_stock_entry,
+    parse_allowed_stock_entry_with_tier,
+)
 from core.market_hours import parse_hh_mm
 from zoneinfo import ZoneInfo
 from core.custom_logger import get_logger
@@ -170,6 +177,9 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
                 0,
                 86_400,
             )
+        fetch_by_tier = scheduling.get("fetch_seconds_by_tier")
+        if fetch_by_tier is not None:
+            _validate_fetch_seconds_by_tier(fetch_by_tier)
         celery = scheduling.get("celery_beat")
         if celery is not None:
             if not isinstance(celery, dict):
@@ -193,7 +203,96 @@ def validate_app_config(payload: Any) -> Dict[str, Any]:
     if market_hours is not None:
         _validate_market_hours(market_hours)
 
+    fetch_seconds_by_tier = _get_fetch_seconds_by_tier_from_payload(payload)
+    _validate_allowed_stock_lists(payload, fetch_seconds_by_tier)
+    try:
+        build_stock_tier_by_symbol(payload, raise_on_conflict=True)
+    except StockTierConflictError as e:
+        raise AppConfigValidationError(str(e)) from e
+
     return copy.deepcopy(payload)
+
+
+def _get_fetch_seconds_by_tier_from_payload(payload: Dict[str, Any]) -> Dict[str, int]:
+    scheduling = payload.get("scheduling")
+    if not isinstance(scheduling, dict):
+        return {}
+    raw = scheduling.get("fetch_seconds_by_tier")
+    if not isinstance(raw, dict):
+        return {}
+    out: Dict[str, int] = {}
+    for tier, seconds in raw.items():
+        tier_key = str(tier).strip().upper()
+        if not tier_key:
+            continue
+        try:
+            out[tier_key] = int(seconds)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _validate_fetch_seconds_by_tier(val: Any) -> None:
+    if not isinstance(val, dict):
+        raise AppConfigValidationError("scheduling.fetch_seconds_by_tier must be an object")
+    if not val:
+        raise AppConfigValidationError("scheduling.fetch_seconds_by_tier must not be empty")
+    for tier, seconds in val.items():
+        tier_key = str(tier).strip()
+        if not tier_key:
+            raise AppConfigValidationError(
+                "scheduling.fetch_seconds_by_tier keys must be non-empty strings"
+            )
+        _validate_positive_int(
+            seconds,
+            f"scheduling.fetch_seconds_by_tier.{tier_key}",
+            0,
+            86_400,
+        )
+
+
+def _validate_allowed_stock_lists(
+    payload: Dict[str, Any],
+    fetch_seconds_by_tier: Dict[str, int],
+) -> None:
+    known_tiers = set(fetch_seconds_by_tier.keys())
+
+    for source, raw in iter_allowed_stock_lists(payload):
+        if isinstance(raw, str):
+            entries: List[Any] = [x.strip() for x in raw.split(",") if x.strip()]
+        elif isinstance(raw, list):
+            entries = raw
+        else:
+            raise AppConfigValidationError(f"{source} must be a list or comma-separated string")
+
+        for idx, entry in enumerate(entries):
+            if isinstance(entry, str):
+                sym = entry.strip()
+                if not sym:
+                    raise AppConfigValidationError(
+                        f"{source}[{idx}] must be a non-empty string or {{symbol, tier}} object"
+                    )
+                continue
+            if isinstance(entry, dict):
+                sym = normalize_allowed_stock_entry(entry)
+                if not sym:
+                    raise AppConfigValidationError(
+                        f"{source}[{idx}] object must include non-empty symbol"
+                    )
+                _, tier = parse_allowed_stock_entry_with_tier(entry)
+                if not tier:
+                    raise AppConfigValidationError(
+                        f"{source}[{idx}] object must include tier when using object form"
+                    )
+                if known_tiers and tier not in known_tiers:
+                    raise AppConfigValidationError(
+                        f"{source}[{idx}] tier {tier!r} is not defined in "
+                        "scheduling.fetch_seconds_by_tier"
+                    )
+                continue
+            raise AppConfigValidationError(
+                f"{source}[{idx}] must be a string or {{symbol, tier}} object"
+            )
 
 
 def _validate_market_hours(val: Any) -> None:

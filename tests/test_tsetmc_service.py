@@ -231,6 +231,93 @@ async def test_process_queue_empty_orderbook_still_acks():
 
 
 @pytest.mark.asyncio
+async def test_check_for_orderbook_updates_uses_tier_interval():
+    app_config = {
+        "allowed_stocks": [{"symbol": "اهرم", "tier": "B"}],
+        "scheduling": {
+            "fetch_default_seconds": 1,
+            "fetch_seconds_by_tier": {"A": 1, "B": 5, "C": 10},
+        },
+        "stocks_configs": {},
+    }
+    overview = {
+        "contract1": {
+            STOCK_NAME_KEY: "اهرم",
+            "insCode_C": "1",
+            "insCode_P": "2",
+            "call_orderbook": {"last_fetched_timestamp": 0},
+            "put_orderbook": {"last_fetched_timestamp": 0},
+            "underlying_code": "ua1",
+        }
+    }
+
+    mock_redis = MagicMock()
+
+    def fake_get_value_json(key):
+        if key == "app_config":
+            return app_config
+        if key == "overview":
+            return overview
+        return None
+
+    with patch("services.tsetmc_service.get_value_json", side_effect=fake_get_value_json), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis), \
+         patch("services.tsetmc_service.get_value", return_value=None), \
+         patch("services.tsetmc_service.set_value"), \
+         patch.object(TsetmcService, "_refresh_staleness_metrics"), \
+         patch.object(TsetmcService, "add_to_queue", new_callable=AsyncMock):
+
+        service = TsetmcService()
+        await service.check_for_orderbook_updates()
+
+        mock_redis.setex.assert_called_once()
+        assert mock_redis.setex.call_args[0][1] == 5
+
+
+@pytest.mark.asyncio
+async def test_check_for_orderbook_updates_stocks_configs_override():
+    app_config = {
+        "allowed_stocks": [{"symbol": "اهرم", "tier": "B"}],
+        "scheduling": {
+            "fetch_default_seconds": 1,
+            "fetch_seconds_by_tier": {"A": 1, "B": 5, "C": 10},
+        },
+        "stocks_configs": {"contract1": {"fetch_interval_seconds": 99}},
+    }
+    overview = {
+        "contract1": {
+            STOCK_NAME_KEY: "اهرم",
+            "insCode_C": "1",
+            "insCode_P": "2",
+            "call_orderbook": {"last_fetched_timestamp": 0},
+            "put_orderbook": {"last_fetched_timestamp": 0},
+            "underlying_code": "ua1",
+        }
+    }
+
+    mock_redis = MagicMock()
+
+    def fake_get_value_json(key):
+        if key == "app_config":
+            return app_config
+        if key == "overview":
+            return overview
+        return None
+
+    with patch("services.tsetmc_service.get_value_json", side_effect=fake_get_value_json), \
+         patch("services.tsetmc_service.get_redis_client", return_value=mock_redis), \
+         patch("services.tsetmc_service.get_value", return_value=None), \
+         patch("services.tsetmc_service.set_value"), \
+         patch.object(TsetmcService, "_refresh_staleness_metrics"), \
+         patch.object(TsetmcService, "add_to_queue", new_callable=AsyncMock):
+
+        service = TsetmcService()
+        await service.check_for_orderbook_updates()
+
+        assert mock_redis.setex.call_args[0][1] == 99
+
+
+@pytest.mark.asyncio
 async def test_process_queue_empty_orderbook_logs_raw_response():
     mock_client = AsyncMock()
     raw_body = "{}"
