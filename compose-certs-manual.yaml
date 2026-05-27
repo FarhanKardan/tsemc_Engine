@@ -1,0 +1,12 @@
+# Manual DNS-01 issuance (no DNS provider API). Interactive: certbot prints a TXT record;
+# you add it in ArvanCloud (or any DNS panel), then press Enter in the terminal.
+# Usage: scripts/certs/issue-manual.ps1 | scripts/certs/issue-manual.sh
+
+services:
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - ./certbot-config:/etc/letsencrypt
+      - ./secrets:/secrets
+      - ./scripts/certs/manual-dns-auth.sh:/hooks/manual-dns-auth.sh:ro
+      - ./scripts/certs/manual-dns-cleanup.sh:/hooks/manual-dns-cleanup.sh:ro

@@ -6,7 +6,7 @@ Set-Location $Root
 
 $EnvFile = Join-Path $Root ".env.certs"
 if (-not (Test-Path $EnvFile)) {
-    Write-Error "Missing .env.certs — copy .env.certs.example to .env.certs and configure it."
+    Write-Error "Missing .env.certs - copy .env.certs.example to .env.certs and configure it."
 }
 
 Get-Content $EnvFile | ForEach-Object {

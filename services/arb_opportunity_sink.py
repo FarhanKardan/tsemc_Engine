@@ -90,7 +90,7 @@ async def dispatch_opportunity(
     Returns True if POST succeeded when post_enabled, else True when file write ran.
     """
     cfg = config or resolve_arb_sink_config()
-    body = {**payload, "source_reader": SOURCE_READER}
+    body = {**payload, "source": SOURCE_READER}
 
     post_ok = True
     if cfg.post_enabled:

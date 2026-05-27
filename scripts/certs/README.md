@@ -82,6 +82,36 @@ Ensure `node1.rclabs.ir` (or your `DOMAIN`) points to the **VPS IP** in DNS (A/A
 
 ## Issue a new certificate (first time)
 
+### Semi-manual DNS-01 (no API token — ArvanCloud panel)
+
+Use this when your DNS provider has **no API token** (or you prefer not to use one). Certbot prints a **TXT** record; you create it in the ArvanCloud DNS UI, wait for propagation, then press **Enter** in the terminal.
+
+Only **DOMAIN** and **EMAIL** are required in `.env.certs` (no `CERTBOT_DNS_PLUGIN`, no `secrets/dns-credentials.ini`).
+
+**Windows (PowerShell):**
+
+```powershell
+.\scripts\certs\issue-manual.ps1
+```
+
+**Linux / macOS / Git Bash:**
+
+```bash
+chmod +x scripts/certs/issue-manual.sh
+./scripts/certs/issue-manual.sh
+```
+
+**ArvanCloud steps (each time certbot pauses):**
+
+1. Open your domain DNS zone in [ArvanCloud panel](https://panel.arvancloud.ir).
+2. Add a **TXT** record exactly as certbot shows (`_acme-challenge.test.node1.rclabs.ir` → the long random value).
+3. Wait 1–2 minutes (sometimes longer), then press **Enter** in the certbot terminal.
+4. Certbot may ask you to add a **second** TXT for renewal validation — repeat if prompted.
+
+Renewal later is also manual (re-run the same script, or use `certbot renew` with manual hooks). For production, consider switching to an API-based plugin when available.
+
+### Automated DNS-01 (API token)
+
 ### Linux / macOS / Git Bash
 
 ```bash
