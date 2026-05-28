@@ -8,6 +8,7 @@ from core.app_config_store import (
 )
 from fastapi import Body, FastAPI, Query, Request, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
 from models.enums.queue_type import QueueTypeENUM
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -69,15 +70,16 @@ class IPCheckMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def _configure_security_middleware() -> None:
+def _configure_middleware() -> None:
     cfg = load_app_config()
     allowed_origins = cfg.get("allowed_origins") or ["*"]
     allowed_ips = cfg.get("allowed_ips") or ["*"]
     app.add_middleware(CORSMiddleware, allow_origins=allowed_origins)
     app.add_middleware(IPCheckMiddleware, allowed_ips=allowed_ips)
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 
 
-_configure_security_middleware()
+_configure_middleware()
 
 
 def _get_app_config() -> Dict[str, Any]:

@@ -17,6 +17,8 @@ flowchart LR
   API --> SSCAN --> SF --> R
 ```
 
+**HTTP gzip**: `main.py` registers `GZipMiddleware` outermost (`minimum_size=1000`, `compresslevel=6`) so large `/data/*` and scanner JSON responses are gzipped when clients send `Accept-Encoding: gzip`. Safe with nginx/Dokku reverse proxies.
+
 Optional **egress IP rotation** ([`core/egress_config.py`](../core/egress_config.py), [`clients/tsetmc_client.py`](../clients/tsetmc_client.py)): when `egress_ips` is non-empty, `TsetmcClient` round-robins `local_addr` per IPv4 and the shared Redis rate limit uses `max_items × len(egress_ips)`. Disabled by default (`egress_ips: []`). Deploy notes: [`docs/EGRESS_IPS.md`](../docs/EGRESS_IPS.md).
 
 ## Data pipelines

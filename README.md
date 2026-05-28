@@ -67,6 +67,8 @@ Create a `.env` file (see [.env](.env) for a minimal template):
 | Redis key `app_config` | Runtime effective config after `PUT /config/app_config` |
 | `GET` / `PUT /config/app_config` | Read or replace operational config (`api-token` header = `incoming_api_key`) |
 
+Large JSON responses are **gzip-compressed** when the client sends `Accept-Encoding: gzip` (built-in middleware in `main.py`; default threshold 1000 bytes). Browsers and `curl --compressed` do this automatically; custom clients should set the header to save bandwidth on `/data/*` and `/scanner/scan`.
+
 **Precedence** for most operational keys: Redis `app_config` (after PUT) → JSON file at bootstrap → legacy `.env` fallbacks (only when the corresponding `app_config` key is missing).
 
 | Setting | Primary | Fallback |
