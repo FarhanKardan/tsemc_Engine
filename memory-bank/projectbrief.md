@@ -7,7 +7,7 @@ This repository delivers a **TSETMC-backed engine** for the Tehran equity option
 ## Primary goals
 
 1. Fetch and normalize market data from `cdn.tsetmc.com` (option market watch, best limits, closing price info for underlyings).
-2. Provide stable API access to cached chains and metrics (staleness, etc.).
+2. Provide stable API access to cached chains and metrics (staleness, etc.), including bandwidth-efficient JSON via optional **gzip** (`GZipMiddleware` in `main.py`).
 3. Implement many option strategies behind a **registry** and HTTP scanner (`/scanner/scan`, `/scanner/get_available_strategies`).
 4. Support operational tooling: Celery workers, reader webhook alerts for Long Box arb, Docker Compose.
 

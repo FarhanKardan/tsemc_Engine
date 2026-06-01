@@ -17,7 +17,17 @@ flowchart LR
   API --> SSCAN --> SF --> R
 ```
 
-**HTTP gzip**: `main.py` registers `GZipMiddleware` outermost (`minimum_size=1000`, `compresslevel=6`) so large `/data/*` and scanner JSON responses are gzipped when clients send `Accept-Encoding: gzip`. Safe with nginx/Dokku reverse proxies.
+## FastAPI middleware stack (`main.py`)
+
+Registered in `_configure_middleware()` (last listed = outermost):
+
+| Order | Middleware | Role |
+|-------|------------|------|
+| Inner | `CORSMiddleware` | `allowed_origins` |
+| Middle | `IPCheckMiddleware` | `allowed_ips` (403 if not allowed) |
+| Outer | `GZipMiddleware` | gzip JSON when `Accept-Encoding: gzip` and body ≥ 1000 bytes (`compresslevel=6`) |
+
+Large **`GET /data/*`** and **`POST /scanner/scan`** benefit most. **`GET /arbitrage/logs/download`** (`application/zip`) is not gzip-compressed by default types. Safe behind compose-prod nginx and Dokku (proxies pass through `Content-Encoding: gzip`).
 
 Optional **egress IP rotation** ([`core/egress_config.py`](../core/egress_config.py), [`clients/tsetmc_client.py`](../clients/tsetmc_client.py)): when `egress_ips` is non-empty, `TsetmcClient` round-robins `local_addr` per IPv4 and the shared Redis rate limit uses `max_items × len(egress_ips)`. Disabled by default (`egress_ips: []`). Deploy notes: [`docs/EGRESS_IPS.md`](../docs/EGRESS_IPS.md).
 
