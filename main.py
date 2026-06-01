@@ -81,6 +81,10 @@ def _configure_middleware() -> None:
 
 _configure_middleware()
 
+from solon_otel.fastapi_setup import configure_fastapi
+
+configure_fastapi("iran_tsetmc_reader", app=app, instrument_aiohttp_client=True)
+
 
 def _get_app_config() -> Dict[str, Any]:
     return get_effective_app_config(redact_secrets=False)
