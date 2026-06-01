@@ -31,42 +31,37 @@
       "class": "logging.handlers.RotatingFileHandler",
       "level": "INFO",
       "formatter": "json",
-      "filename": "logs/celery_worker.log.jsonl",
+      "filename": "logs/app.log.jsonl",
       "maxBytes": 10000000,
       "backupCount": 3
-    },
-    "queue_handler": {
-      "class": "logging.handlers.QueueHandler",
-      "handlers": ["file_json"],
-      "respect_handler_level": true
     }
   },
   "loggers": {
     "root": {
       "level": "INFO",
-      "handlers": ["stderr"]
+      "handlers": ["stderr", "file_json"]
     },
     "flights_node_release": {
       "level": "INFO",
-      "handlers": ["stderr"]
+      "handlers": ["stderr", "file_json"]
     },
     "flights_node_development": {
       "level": "INFO",
-      "handlers": ["stderr"]
+      "handlers": ["stderr", "file_json"]
     },
     "celery": {
       "level": "INFO",
-      "handlers": ["stderr"],
+      "handlers": ["stderr", "file_json"],
       "propagate": true
     },
     "celery.task": {
       "level": "INFO",
-      "handlers": ["stderr"],
+      "handlers": ["stderr", "file_json"],
       "propagate": false
     },
     "celery.worker": {
       "level": "INFO",
-      "handlers": ["stderr"],
+      "handlers": ["stderr", "file_json"],
       "propagate": true
     }
   }

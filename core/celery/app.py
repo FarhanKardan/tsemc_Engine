@@ -2,40 +2,36 @@ import os
 from celery import Celery
 from kombu import Queue
 from celery.signals import after_setup_logger, after_setup_task_logger
-from core.custom_logger import setup_logging, get_logger, MyJSONFormatter
-from core.redis_client import init as redis_init
+from core.custom_logger import setup_logging, MyJSONFormatter
+
+_CELERY_JSON_FMT_KEYS = {
+    "level": "levelname",
+    "message": "message",
+    "timestamp": "timestamp",
+    "logger": "name",
+    "module": "module",
+    "function": "funcName",
+    "line": "lineno",
+    "thread_name": "threadName",
+}
+
 
 def configure_celery_logging(**kwargs):
-    """
-    Configures Celery logging to use our custom JSON formatter and logger.
-    """
-    # Re-apply config to root logger
-    redis_init()
+    """Configure Celery loggers to use our JSON file handler and formatter."""
     setup_logging()
-    
-    task_logger = kwargs.get('logger', None)
+
+    task_logger = kwargs.get("logger", None)
     if task_logger:
-        # Clear existing handlers
         for handler in task_logger.handlers[:]:
             task_logger.removeHandler(handler)
-            
-        # Add queue_handler if available
+
         from logging import getHandlerByName
-        queue_handler = getHandlerByName("queue_handler")
-        if queue_handler:
-            task_logger.addHandler(queue_handler)
-            
-        # Set formatter
-        json_formatter = MyJSONFormatter(fmt_keys={
-            "level": "levelname",
-            "message": "message",
-            "timestamp": "timestamp",
-            "logger": "name",
-            "module": "module",
-            "function": "funcName",
-            "line": "lineno",
-            "thread_name": "threadName"
-        })
+
+        file_json = getHandlerByName("file_json")
+        if file_json:
+            task_logger.addHandler(file_json)
+
+        json_formatter = MyJSONFormatter(fmt_keys=_CELERY_JSON_FMT_KEYS)
         for handler in task_logger.handlers:
             handler.setFormatter(json_formatter)
 

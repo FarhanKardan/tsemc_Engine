@@ -3,16 +3,13 @@ import datetime as dt
 import json
 import logging
 import logging.config
-import atexit
-import pathlib
 import os
+import pathlib
 from typing_extensions import override
 from zoneinfo import ZoneInfo
-import datetime as dt
 
 TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
-# Built-in LogRecord attributes to ignore when including extras
 LOG_RECORD_BUILTIN_ATTRS = {
     "args", "asctime", "created", "exc_info", "exc_text", "filename",
     "funcName", "levelname", "levelno", "lineno", "module", "msecs",
@@ -20,9 +17,7 @@ LOG_RECORD_BUILTIN_ATTRS = {
     "relativeCreated", "stack_info", "thread", "threadName", "taskName",
 }
 
-# -------------------------------
-# Custom JSON Formatter
-# -------------------------------
+
 class MyJSONFormatter(logging.Formatter):
     def __init__(self, *, fmt_keys: dict[str, str] | None = None):
         super().__init__()
@@ -35,9 +30,11 @@ class MyJSONFormatter(logging.Formatter):
 
     def _prepare_log_dict(self, record: logging.LogRecord):
         always_fields = {
-        "message": record.getMessage(),
-        "timestamp": dt.datetime.fromtimestamp(record.created, tz=TEHRAN_TZ).isoformat(timespec="seconds"),
-    }
+            "message": record.getMessage(),
+            "timestamp": dt.datetime.fromtimestamp(
+                record.created, tz=TEHRAN_TZ
+            ).isoformat(timespec="seconds"),
+        }
 
         if record.exc_info is not None:
             always_fields["exc_info"] = self.formatException(record.exc_info)
@@ -51,29 +48,33 @@ class MyJSONFormatter(logging.Formatter):
         }
         message.update(always_fields)
 
-        # Include any extra attributes
         for key, val in record.__dict__.items():
             if key not in LOG_RECORD_BUILTIN_ATTRS:
                 message[key] = val
 
         return message
 
-# -------------------------------
-# Optional filter example
-# -------------------------------
+
 class NonErrorFilter(logging.Filter):
     """Allow logs with level < ERROR (DEBUG, INFO, WARNING)"""
+
     @override
     def filter(self, record: logging.LogRecord) -> bool:
         return record.levelno < logging.ERROR
 
-# -------------------------------
-# Setup logging function
-# -------------------------------
+
+def _apply_celery_log_basename(config: dict) -> None:
+    """Set per-worker Celery log file from CELERY_LOG_BASENAME (prod compose)."""
+    basename = os.getenv("CELERY_LOG_BASENAME", "celery_worker")
+    handlers = config.get("handlers") or {}
+    file_json = handlers.get("file_json")
+    if isinstance(file_json, dict):
+        file_json["filename"] = f"logs/{basename}.log.jsonl"
+
+
 def setup_logging(auto_setup: bool = False):
     """
-    Call this early in your program (main entrypoint)
-    before importing modules that use logging.
+    Call early in the program entrypoint before modules that use logging.
     """
     debug_env = os.getenv("DEBUG", "False").lower() in ("1", "true", "yes")
     config_file = pathlib.Path(
@@ -89,31 +90,19 @@ def setup_logging(auto_setup: bool = False):
     if not debug_env:
         _apply_celery_log_basename(config)
 
+    for spec in (config.get("handlers") or {}).values():
+        if not isinstance(spec, dict):
+            continue
+        if spec.get("class") == "logging.handlers.RotatingFileHandler":
+            fn = spec.get("filename")
+            if fn:
+                pathlib.Path(fn).parent.mkdir(parents=True, exist_ok=True)
+
     logging.config.dictConfig(config)
 
 
-def _apply_celery_log_basename(config: dict) -> None:
-    """Set per-worker Celery log file from CELERY_LOG_BASENAME (prod compose)."""
-    basename = os.getenv("CELERY_LOG_BASENAME", "celery_worker")
-    handlers = config.get("handlers") or {}
-    file_json = handlers.get("file_json")
-    if isinstance(file_json, dict):
-        file_json["filename"] = f"logs/{basename}.log.jsonl"
-
-    # If you use a QueueHandler + QueueListener in your config:
-    # listener = getattr(logging.getLogger(), "listener", None)
-    # if listener:
-    #     listener.start()
-    #     atexit.register(listener.stop)
-
-# -------------------------------
-# Get logger safely
-# -------------------------------
 def get_logger(name: str | None = None) -> logging.Logger:
-    """
-    Returns a logger named <LOGGER_NAME>_<environment>.
-    Use __name__ in modules that import this.
-    """
+    """Returns a logger named <LOGGER_NAME>_<environment>."""
     logger_name = name or os.getenv("LOGGER_NAME", "flights_node")
     env = "release" if os.getenv("DEBUG", "False") == "False" else "development"
     return logging.getLogger(f"{logger_name}_{env}")
