@@ -40,23 +40,18 @@ _GZIP = {"Accept-Encoding": "gzip"}
 _IDENTITY = {"Accept-Encoding": "identity"}
 
 
-def test_large_json_gzip_when_accept_encoding(client):
-    r_gzip = client.get(
+def test_large_json_never_gzipped_even_with_accept_encoding(client):
+    """Internal reader contract: no HTTP gzip; compression is at user_backend only."""
+    r = client.get(
         "/data/get_underlying_overview",
         headers={**_AUTH, **_GZIP},
     )
-    r_plain = client.get(
-        "/data/get_underlying_overview",
-        headers={**_AUTH, **_IDENTITY},
-    )
-    assert r_gzip.status_code == 200
-    assert r_plain.status_code == 200
-    assert r_gzip.headers.get("content-encoding") == "gzip"
-    assert r_plain.headers.get("content-encoding") is None
-    assert len(r_plain.content) >= 1000
+    assert r.status_code == 200
+    assert r.headers.get("content-encoding") is None
+    assert len(r.content) >= 1000
 
 
-def test_large_json_no_gzip_without_accept_encoding(client):
+def test_large_json_uncompressed_with_identity(client):
     r = client.get(
         "/data/get_underlying_overview",
         headers={**_AUTH, **_IDENTITY},

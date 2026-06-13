@@ -105,7 +105,7 @@ The repo supports an underlying pipeline:
 
 **CORS / IP middleware**: `allowed_ips` and `allowed_origins` are loaded from file at API startup; changes via PUT require an API restart to affect middleware.
 
-**Response compression**: `GZipMiddleware` in `main.py` compresses JSON (and other compressible types) when the client sends `Accept-Encoding: gzip` and the response body is at least 1000 bytes (`compresslevel=6`). Works behind compose-prod nginx and Dokku (upstream `Content-Encoding: gzip` is passed through; no double compression). Custom HTTP clients must send `Accept-Encoding: gzip` to receive compressed bodies.
+**Response compression**: This service does **not** gzip HTTP responses. It is reached only via **`iran_reader_proxy`** on a private network. External clients receive gzip from **`user_backend`** (`ENABLE_RESPONSE_GZIP`, default on).
 
 ## Redis Keys (Important)
 

@@ -6,7 +6,7 @@
 |-------|--------|
 | Runtime | Python 3.12+ (`README`) |
 | API | FastAPI (`main.py`), Uvicorn |
-| Middleware | CORS, IP allowlist (`BaseHTTPMiddleware`), **`GZipMiddleware`** (`minimum_size=1000`, `compresslevel=6`) |
+| Middleware | CORS, IP allowlist (`BaseHTTPMiddleware`) — **no HTTP gzip** |
 | Observability | `solon_otel.fastapi_setup.configure_fastapi` (FastAPI + aiohttp client) |
 | Async HTTP | aiohttp (`clients/tsetmc_client.py`, `services/reader_webhook_client.py`) |
 | Cache / broker | Redis (queues, caches, dedupe); Celery (`workers/celery_worker.py`) |
@@ -44,9 +44,8 @@ Registration order (last added = outermost on request):
 
 1. `CORSMiddleware` — `allowed_origins` from app config
 2. `IPCheckMiddleware` — `allowed_ips` from app config
-3. `GZipMiddleware` — compresses responses when `Accept-Encoding` includes `gzip` and body ≥ 1000 bytes
 
-Setup function: `_configure_middleware()` (runs at import). No nginx gzip required for compose-prod or Dokku.
+No HTTP response gzip on this service (proxy-only; compression at `user_backend` for external clients). Setup function: `_configure_middleware()` (runs at import).
 
 ## OpenAPI / examples
 
@@ -55,6 +54,6 @@ Setup function: `_configure_middleware()` (runs at import). No nginx gzip requir
 ## Running locally
 
 - Docker Compose stack: `compose.yaml` (Redis, single Celery worker with `--concurrency=4`, app with bind mount and `--reload`).
-- Production bare-metal: `compose-prod.yaml` — three workers (`-Q arb|pipeline|queue`), `cpuset` across four CPUs, `./logs:/app/logs`, no source bind mount. Task routes in `core/celery/app.py`; per-worker logs via `CELERY_LOG_BASENAME`. HTTPS via nginx; gzip from app, not nginx.
-- Dokku: `Procfile` web process = uvicorn; app gzip works without extra proxy config.
+- Production bare-metal: `compose-prod.yaml` — three workers (`-Q arb|pipeline|queue`), `cpuset` across four CPUs, `./logs:/app/logs`, no source bind mount. Task routes in `core/celery/app.py`; per-worker logs via `CELERY_LOG_BASENAME`. HTTPS via nginx; no app-level HTTP gzip.
+- Dokku: `Procfile` web process = uvicorn.
 - Local: `pip install -r requirements.txt`, Redis up, Celery worker, optionally `uvicorn main:app --reload`.

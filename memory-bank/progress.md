@@ -1,6 +1,6 @@
 # Progress — What Works & What Remains
 
-**Last aligned with codebase**: 2026-05-28 (memory bank updated after HTTP gzip)
+**Last aligned with codebase**: 2026-06-06 (HTTP gzip removed; single-hop policy at user_backend)
 
 ## Working / established
 
@@ -11,7 +11,7 @@
 | Staleness metrics | `docs/METRICS.md`, `/metrics/get_staleness` |
 | Config observability | `/metrics/get_info`, `config_intervals_summary` on staleness; `GET/PUT /config/app_config` |
 | **Config documentation** | README Configuration + ARCHITECTURE layers; app_config precedence vs legacy `.env` |
-| **HTTP gzip** | `GZipMiddleware` in `main.py`; `tests/test_gzip_middleware.py`; README + ARCHITECTURE notes |
+| **HTTP responses** | Uncompressed JSON (proxy-only); `tests/test_gzip_middleware.py`; README + ARCHITECTURE notes |
 | **Strategy framework** (`solon_strategy_framework`) — models, pricing, registry, scanner rules | Implemented; registry in `solon_strategy.default_registry` |
 | **HTTP scanner API** (`/scanner/scan`, `/scanner/get_available_strategies`) | Wired in `main.py` → `StrategyScannerService` |
 | **`GET /data/*` + `response_mode`** (`generic` / `provider`) | `main.py` + `main_metadata.py` + `reader_response_mappers.py` + `solon_strategy.generic_reader` |
@@ -30,4 +30,3 @@
 
 - External API availability and rate limits (handled via queue/rate limiting in service layer).
 - Margin fields may remain null where conventions defer to future formulas (`docs/CONVENTIONS.md`).
-- **Gzip CPU** on uvicorn workers for very large `/data/*` payloads; mitigated by `compresslevel=6` and `minimum_size=1000`.

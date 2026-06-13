@@ -25,9 +25,9 @@ Registered in `_configure_middleware()` (last listed = outermost):
 |-------|------------|------|
 | Inner | `CORSMiddleware` | `allowed_origins` |
 | Middle | `IPCheckMiddleware` | `allowed_ips` (403 if not allowed) |
-| Outer | `GZipMiddleware` | gzip JSON when `Accept-Encoding: gzip` and body ≥ 1000 bytes (`compresslevel=6`) |
+| Outer | CORS + IP allowlist | No HTTP gzip — internal service; compression at `user_backend` only |
 
-Large **`GET /data/*`** and **`POST /scanner/scan`** benefit most. **`GET /arbitrage/logs/download`** (`application/zip`) is not gzip-compressed by default types. Safe behind compose-prod nginx and Dokku (proxies pass through `Content-Encoding: gzip`).
+Large **`GET /data/*`** and **`POST /scanner/scan`** payloads travel as plain JSON to `iran_reader_proxy`. **`GET /arbitrage/logs/download`** (`application/zip`) is unchanged.
 
 Optional **egress IP rotation** ([`core/egress_config.py`](../core/egress_config.py), [`clients/tsetmc_client.py`](../clients/tsetmc_client.py)): when `egress_ips` is non-empty, `TsetmcClient` round-robins `local_addr` per IPv4 and the shared Redis rate limit uses `max_items × len(egress_ips)`. Disabled by default (`egress_ips: []`). Deploy notes: [`docs/EGRESS_IPS.md`](../docs/EGRESS_IPS.md).
 

@@ -1,7 +1,7 @@
 {
   "reader_name": "Node1",
   "reader_type": "IranStock",
-  "config_no": "2",
+  "config_no": "1",
   "sort_by": "qTotTran5J_P",
   "rate_limit_max_items": 2000,
   "rate_limit_window": 60,
